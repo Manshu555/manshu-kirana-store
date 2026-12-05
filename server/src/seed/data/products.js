@@ -3,8 +3,16 @@
  * Variant tuple: [label, unitValue, unit, mrp, price, stock]
  * Flags: b = best seller, d = daily essential, f = featured (recommended)
  */
-const P = (name, brand, category, variants, flags = '', tags = [], description = '') => ({
-  name, brand, category, variants, flags, tags, description,
+const P = (name, brand, category, variants, flags = '', tags = [], description = '', extra = {}) => ({
+  name, brand, category, variants, flags, tags, description, ...extra,
+});
+
+const L = (skuSuffix, loose, stock, label) => ({
+  kind: 'loose',
+  skuSuffix,
+  loose,
+  stock,
+  label,
 });
 
 export const products = [
@@ -43,7 +51,20 @@ export const products = [
   P('Sona Masoori Rice', 'Manshu Staples', 'atta-rice-dal', [['5 kg', 5, 'kg', 420, 365, 30]], '', ['chawal', 'rice']),
   P('Tata Sampann Toor Dal', 'Tata Sampann', 'atta-rice-dal', [['1 kg', 1, 'kg', 210, 179, 50], ['500 g', 500, 'g', 108, 95, 40]], 'bd', ['arhar dal', 'tur dal', 'pigeon pea']),
   P('Tata Sampann Moong Dal', 'Tata Sampann', 'atta-rice-dal', [['1 kg', 1, 'kg', 190, 162, 35]], '', ['moong', 'yellow dal']),
-  P('Chana Dal', 'Manshu Staples', 'atta-rice-dal', [['1 kg', 1, 'kg', 120, 99, 45]], '', ['bengal gram', 'chana']),
+  P('Chana Dal', 'Manshu Staples', 'atta-rice-dal', [
+    ['1 kg', 1, 'kg', 120, 99, 45],
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 9600, perQty: 1000 },
+      mrpRate: { pricePaise: 11000, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 10000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 35000, 'Loose (per kg)'),
+  ], '', ['bengal gram', 'chana', 'dal']),
   P('Rajma Chitra', 'Manshu Staples', 'atta-rice-dal', [['500 g', 500, 'g', 105, 89, 30]], '', ['kidney beans', 'rajmah']),
   P('Kabuli Chana', 'Manshu Staples', 'atta-rice-dal', [['1 kg', 1, 'kg', 190, 159, 25]], '', ['chickpeas', 'chole', 'chhole']),
   P('Aashirvaad Besan', 'Aashirvaad', 'atta-rice-dal', [['500 g', 500, 'g', 75, 65, 40]], '', ['gram flour', 'besan']),
@@ -134,4 +155,149 @@ export const products = [
   P('Johnson\'s Baby Oil', 'Johnson\'s', 'baby-care', [['200 ml', 200, 'ml', 245, 219, 0]], '', ['baby oil', 'massage oil']),
   P('Himalaya Baby Powder', 'Himalaya', 'baby-care', [['200 g', 200, 'g', 175, 155, 20]], '', ['baby powder', 'talc']),
   P('Dabur Lal Tail Baby Massage Oil', 'Dabur', 'baby-care', [['200 ml', 200, 'ml', 210, 189, 3]], '', ['massage oil', 'baby oil']),
+
+  // ── Loose / Open Staples (Phase 2B) ──────────────────────────────────
+  P('Loose Pure Sugar', 'Manshu Staples', 'oil-masala', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 5000, perQty: 1000 },
+      mrpRate: { pricePaise: 5600, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 10000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 50000, 'Loose (per kg)'),
+  ], 'bdf', ['loose', 'sugar', 'cheeni', 'chini', 'shakkar'], 'Clean crystal sugar weighed fresh to your chosen quantity.', {
+    imageKey: 'madhur-pure-sugar',
+    searchKeywordsHi: ['चीनी', 'शक्कर', 'शकर'],
+  }),
+  P('Loose Toor Dal', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 16000, perQty: 1000 },
+      mrpRate: { pricePaise: 18000, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 10000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 42500, 'Loose (per kg)'),
+  ], 'df', ['loose', 'toor dal', 'arhar dal', 'tur dal', 'tuar', 'dal'], 'Unpolished farm-grade toor (arhar) dal weighed fresh to order.', {
+    imageKey: 'tata-sampann-toor-dal',
+    searchKeywordsHi: ['तूर', 'अरहर', 'तुअर', 'दाल'],
+  }),
+  P('Loose Moong Dal', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 14000, perQty: 1000 },
+      mrpRate: { pricePaise: 16000, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 10000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 30000, 'Loose (per kg)'),
+  ], 'd', ['loose', 'moong dal', 'mung', 'yellow dal', 'dal'], 'Fresh split yellow moong dal, cleaned and weighed to order.', {
+    imageKey: 'tata-sampann-moong-dal',
+    searchKeywordsHi: ['मूंग', 'मूँग', 'दाल'],
+  }),
+  P('Loose Sona Masoori Rice', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 6800, perQty: 1000 },
+      mrpRate: { pricePaise: 7800, perQty: 1000 },
+      minQty: 250,
+      stepQty: 250,
+      maxQty: 25000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 80000, 'Loose (per kg)'),
+  ], 'bd', ['loose', 'rice', 'chawal', 'chaawal', 'chaval', 'sona masoori'], 'Aged Sona Masoori rice for daily meals, weighed fresh.', {
+    imageKey: 'sona-masoori-rice',
+    searchKeywordsHi: ['चावल', 'चाँवल'],
+  }),
+  P('Loose Basmati Rice', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 12000, perQty: 1000 },
+      mrpRate: { pricePaise: 14000, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 25000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 40000, 'Loose (per kg)'),
+  ], 'f', ['loose', 'basmati', 'rice', 'chawal'], 'Long-grain aromatic basmati rice weighed to your requirement.', {
+    imageKey: 'india-gate-basmati-rice-classic',
+    searchKeywordsHi: ['बासमती', 'चावल', 'चाँवल'],
+  }),
+  P('Loose Chakki Wheat Atta', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 4200, perQty: 1000 },
+      mrpRate: { pricePaise: 4800, perQty: 1000 },
+      minQty: 500,
+      stepQty: 250,
+      maxQty: 25000,
+      presetQtys: [500, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 100000, 'Loose (per kg)'),
+  ], 'bd', ['loose', 'atta', 'aata', 'wheat flour', 'gehun'], 'Freshly stone-ground MP wheat chakki atta, weighed to order.', {
+    imageKey: 'aashirvaad-shudh-chakki-atta',
+    searchKeywordsHi: ['आटा', 'गेहूँ', 'गेहूं', 'चक्की आटा'],
+  }),
+  P('Loose Besan (Gram Flour)', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 11000, perQty: 1000 },
+      mrpRate: { pricePaise: 12500, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 10000,
+      presetQtys: [250, 500, 750, 1000, 2000],
+      allowCustomQty: true,
+    }, 20000, 'Loose (per kg)'),
+  ], '', ['loose', 'besan', 'gram flour'], 'Fine chana besan milled fresh and weighed to your quantity.', {
+    searchKeywordsHi: ['बेसन'],
+  }),
+  P('Loose Poha', 'Manshu Staples', 'atta-rice-dal', [
+    L('LOOSE', {
+      baseUnit: 'g',
+      displayUnit: 'kg',
+      rate: { pricePaise: 6000, perQty: 1000 },
+      mrpRate: { pricePaise: 7000, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 5000,
+      presetQtys: [250, 500, 1000, 2000],
+      allowCustomQty: true,
+    }, 1800, 'Loose (per kg)'),
+  ], '', ['loose', 'poha', 'chivda', 'flattened rice'], 'Medium-flake poha for breakfast, weighed fresh.', {
+    imageKey: 'poha-medium',
+    searchKeywordsHi: ['पोहा', 'चिवड़ा'],
+  }),
+  P('Loose Kachi Ghani Mustard Oil', 'Manshu Staples', 'oil-masala', [
+    L('LOOSE', {
+      baseUnit: 'ml',
+      displayUnit: 'l',
+      rate: { pricePaise: 16000, perQty: 1000 },
+      mrpRate: { pricePaise: 18000, perQty: 1000 },
+      minQty: 250,
+      stepQty: 50,
+      maxQty: 10000,
+      presetQtys: [250, 500, 750, 1000, 2000, 5000],
+      allowCustomQty: true,
+    }, 25000, 'Loose (per L)'),
+  ], '', ['loose', 'mustard oil', 'sarson tel', 'tel', 'oil'], 'Pure cold-pressed mustard oil measured fresh in food-grade packs.', {
+    imageKey: 'fortune-sunlite-refined-sunflower-oil',
+    searchKeywordsHi: ['सरसों', 'तेल'],
+  }),
 ];

@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { validate } from '../middleware/validate.js';
 import { homeSections, listCategories } from '../controllers/catalog.controller.js';
-import { getProduct, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
+import { getProduct, lineQuote, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
 import { checkDelivery, publicSettings, storeStatus } from '../controllers/store.controller.js';
 
 const router = Router();
@@ -65,6 +67,26 @@ router.get(
   '/delivery/check',
   validate({ query: z.object({ pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode') }) }),
   checkDelivery,
+);
+
+const lineQuoteLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: env.isTest ? 1000 : 60,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { success: false, code: 'RATE_LIMITED', message: 'Too many requests. Please slow down.' },
+});
+
+router.post(
+  '/cart/line-quote',
+  lineQuoteLimiter,
+  validate({
+    body: z.object({
+      variantId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid variant id'),
+      qty: z.any(),
+    }),
+  }),
+  lineQuote,
 );
 
 export default router;

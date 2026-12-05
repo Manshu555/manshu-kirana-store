@@ -112,6 +112,24 @@ const storeSettingsSchema = new mongoose.Schema(
 
     // Inventory
     defaultLowStockThreshold: { type: Number, default: 5, min: 0 },
+    defaultLooseLowStock: {
+      g: { type: Number, default: 2000, min: 0 },
+      ml: { type: Number, default: 2000, min: 0 },
+      piece: { type: Number, default: 20, min: 0 },
+    },
+    defaultPresets: {
+      g: { type: [Number], default: () => [250, 500, 750, 1000, 2000, 5000] },
+      ml: { type: [Number], default: () => [250, 500, 1000, 2000] },
+      piece: { type: [Number], default: () => [6, 12] },
+    },
+    defaultStep: {
+      g: { type: Number, default: 50, min: 1 },
+      ml: { type: Number, default: 50, min: 1 },
+      piece: { type: Number, default: 1, min: 1 },
+    },
+
+    // Search (Rev 3.1)
+    hindiFuzzySearchEnabled: { type: Boolean, default: true },
 
     // Content
     banners: [bannerSchema],

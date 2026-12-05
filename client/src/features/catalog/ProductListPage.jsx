@@ -14,6 +14,8 @@ import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { FiltersPanel } from '../../components/catalog/FiltersPanel.jsx';
 import { ActiveFilters } from '../../components/catalog/ActiveFilters.jsx';
 import { InfiniteSentinel } from '../../components/catalog/InfiniteSentinel.jsx';
+import { SubcategoryPictureBar } from '../../components/catalog/SubcategoryPictureBar.jsx';
+import { PictureModeToggle } from '../../components/prefs/PictureModeToggle.jsx';
 import { useProductListing } from './useProductListing.js';
 
 const SORT_OPTIONS = ['relevance', 'popular', 'price_asc', 'price_desc', 'newest', 'discount'];
@@ -76,6 +78,7 @@ export default function ProductListPage({ mode = 'all' }) {
   const l = useLocalized();
   const errorText = useErrorText();
   const q = (params.get('q') || '').trim();
+  const sub = mode === 'category' ? (params.get('sub') || '').trim() : '';
   const sort = params.get('sort') || '';
   const filters = useMemo(() => readFilters(params, mode === 'category' ? slug : null), [params, slug, mode]);
   const needsQuery = mode === 'search' && !q;
@@ -83,14 +86,14 @@ export default function ProductListPage({ mode = 'all' }) {
   const apiParams = useMemo(
     () => ({
       category: filters.category || undefined,
-      q: mode === 'search' ? q : undefined,
+      q: mode === 'search' ? q : (sub || undefined),
       brand: filters.brands.length ? filters.brands.join(',') : undefined,
       minPrice: filters.minPrice ?? undefined,
       maxPrice: filters.maxPrice ?? undefined,
       inStock: filters.inStock ? 'true' : undefined,
       sort: sort || undefined,
     }),
-    [filters, q, sort, mode],
+    [filters, q, sub, sort, mode],
   );
   const listing = useProductListing(apiParams, { enabled: !needsQuery });
   const { status, items, total, facets, category, search } = listing;
@@ -118,6 +121,7 @@ export default function ProductListPage({ mode = 'all' }) {
       if ('inStock' in patch) set('inStock', patch.inStock ? 'true' : null);
       if ('category' in patch) set('category', patch.category);
       if ('sort' in patch) set('sort', patch.sort);
+      if ('sub' in patch) set('sub', patch.sub);
       setParams(next, { replace: false });
     },
     [params, setParams],
@@ -207,6 +211,10 @@ export default function ProductListPage({ mode = 'all' }) {
         </p>
       )}
 
+      {mode === 'category' && (
+        <SubcategoryPictureBar categorySlug={slug} activeSub={sub} onSelect={(val) => update({ sub: val })} />
+      )}
+
       <div className="mt-5 lg:grid lg:grid-cols-[248px_1fr] lg:gap-6">
         <aside className="hidden lg:block" aria-label={t('list.filters')}>
           <div className="sticky top-[150px] max-h-[calc(100dvh-170px)] overflow-y-auto rounded-2xl border border-ink-100 bg-white p-4">
@@ -216,7 +224,7 @@ export default function ProductListPage({ mode = 'all' }) {
 
         <div className="min-w-0">
           {/* Toolbar */}
-          <div className="sticky top-[150px] z-10 -mx-4 mb-4 flex items-center gap-2 border-b border-ink-100 bg-surface/95 px-4 py-2 backdrop-blur md:top-[124px] lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <div className="sticky top-[150px] z-10 -mx-4 mb-4 flex flex-wrap items-center gap-2 border-b border-ink-100 bg-surface/95 px-4 py-2 backdrop-blur md:top-[124px] lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
@@ -229,6 +237,7 @@ export default function ProductListPage({ mode = 'all' }) {
             <div className="hidden min-w-0 flex-1 lg:block">
               <ActiveFilters value={filters} categoryName={mode !== 'category' ? categoryName : null} onChange={update} onClearAll={clearAll} />
             </div>
+            <PictureModeToggle compact />
             <label className="ml-auto flex items-center gap-2 text-sm">
               <span className="hidden text-ink-500 sm:inline">{t('list.sortBy')}</span>
               <select
@@ -272,7 +281,7 @@ export default function ProductListPage({ mode = 'all' }) {
             )
           ) : (
             <div className={status === 'loading' && items.length ? 'opacity-60 transition-opacity' : undefined} aria-busy={status === 'loading'}>
-              <ProductGrid layout="sidebar" products={items} loading={status === 'loading' && !items.length} />
+              <ProductGrid layout="sidebar" products={items} loading={status === 'loading' && !items.length} allowPictureMode />
             </div>
           )}
 

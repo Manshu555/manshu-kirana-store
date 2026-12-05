@@ -37,6 +37,7 @@ export async function listCategories(_req, res) {
 export async function homeSections(_req, res) {
   const settings = await StoreSettings.get();
   const threshold = settings.defaultLowStockThreshold;
+  const looseLow = settings.defaultLooseLowStock;
   const active = { isActive: true };
   const populate = { path: 'category', select: 'name nameHi slug color' };
 
@@ -84,7 +85,7 @@ export async function homeSections(_req, res) {
   const offerOrder = new Map(offerIds.map((o, i) => [String(o._id), i]));
   offerDocs.sort((a, b) => offerOrder.get(String(a._id)) - offerOrder.get(String(b._id)));
 
-  const map = (list) => list.map((p) => toProductCardDTO(p, threshold));
+  const map = (list) => list.map((p) => toProductCardDTO(p, threshold, looseLow));
   res.json({
     success: true,
     data: [

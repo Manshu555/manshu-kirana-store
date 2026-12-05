@@ -2,29 +2,41 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { BadgeCheck, CircleCheck, Clock, Heart, MapPin, PackageX, Plus, ShieldCheck, Star, Store, Truck } from 'lucide-react';
+import { isSafeInt } from '@mks/shared/limits';
+import { lineMrp, linePrice } from '@mks/shared/pricing';
+import { validateLooseQty } from '@mks/shared/looseRules';
 import { get } from '../../api/client.js';
 import { ProductImage } from '../../components/product/ProductImage.jsx';
 import { ProductRail } from '../../components/product/ProductRail.jsx';
+import { LooseQuantityPicker } from '../../components/product/LooseQuantityPicker.jsx';
 import { QuantityStepper } from '../../components/ui/QuantityStepper.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../../components/ui/States.jsx';
-import { addItem, decrementItem, incrementItem, MAX_PER_ITEM, selectQtyByVariant } from '../cart/cartSlice.js';
+import { addItem, decrementItem, incrementItem, MAX_PER_ITEM, selectQtyByVariant, setLooseQty } from '../cart/cartSlice.js';
 import { toggleWishlist } from '../wishlist/wishlistSlice.js';
 import { cn, formatPrice } from '../../utils/format.js';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocalized } from '../../i18n/localized.js';
 import { useVariantLabel } from '../../i18n/variantLabel.js';
-import { formatWindow } from '../../i18n/formatters.js';
+import { useQuantityLabel, formatWindow } from '../../i18n/formatters.js';
 import { useErrorText } from '../../hooks/useErrorText.js';
 
-function Gallery({ images, alts, name, tint }) {
+function Gallery({ images, alts, name, tint, icon }) {
   const { t, i18n } = useTranslation('product');
   const [active, setActive] = useState(0);
   const src = images[active] || images[0];
   return (
     <div>
-      <ProductImage src={src} alt={(i18n.language === 'hi' ? alts?.[active]?.hi : alts?.[active]?.en) || name} label={name} tint={tint} className="aspect-square w-full rounded-3xl" imgClassName="p-8 sm:p-12" />
+      <ProductImage
+        src={src}
+        alt={(i18n.language === 'hi' ? alts?.[active]?.hi : alts?.[active]?.en) || name}
+        label={name}
+        tint={tint}
+        icon={icon}
+        className="aspect-square w-full rounded-3xl"
+        imgClassName="p-8 sm:p-12"
+      />
       {images.length > 1 && (
         <div className="mt-3 flex gap-2">
           {images.map((img, i) => (
@@ -36,7 +48,7 @@ function Gallery({ images, alts, name, tint }) {
               aria-current={i === active}
               className={cn('h-16 w-16 overflow-hidden rounded-xl ring-2 transition', i === active ? 'ring-brand-700' : 'ring-transparent hover:ring-ink-300')}
             >
-              <ProductImage src={img} alt="" tint={tint} size="sm" className="h-full w-full" />
+              <ProductImage src={img} alt="" tint={tint} icon={icon} size="sm" className="h-full w-full" />
             </button>
           ))}
         </div>
@@ -47,14 +59,17 @@ function Gallery({ images, alts, name, tint }) {
 
 function StockLine({ variant }) {
   const { t } = useTranslation('product');
+  const ql = useQuantityLabel();
   if (variant.stockStatus === 'out_of_stock')
     return (
       <p className="flex items-center gap-1.5 text-base font-semibold text-red-700">
         <PackageX className="h-5 w-5" aria-hidden="true" /> {t('outOfStock')}
       </p>
     );
-  if (variant.stockStatus === 'low_stock')
-    return <p className="text-base font-semibold text-saffron-700">{t('hurry', { qty: variant.stock })}</p>;
+  if (variant.stockStatus === 'low_stock') {
+    const qtyLabel = variant.kind === 'loose' && variant.loose ? ql(variant.stock, variant.loose.baseUnit) : variant.stock;
+    return <p className="text-base font-semibold text-saffron-700">{t('hurry', { qty: qtyLabel })}</p>;
+  }
   return (
     <p className="flex items-center gap-1.5 text-base font-semibold text-brand-700">
       <CircleCheck className="h-5 w-5" aria-hidden="true" /> {t('inStock')}
@@ -175,12 +190,14 @@ export default function ProductDetailPage() {
   const { t, i18n } = useTranslation('product');
   const l = useLocalized();
   const variantLabel = useVariantLabel();
+  const ql = useQuantityLabel();
   const errorText = useErrorText();
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const dispatch = useDispatch();
   const [state, setState] = useState({ status: 'loading', data: null, error: null, notFound: false });
   const [reload, setReload] = useState(0);
+  const [serverQuote, setServerQuote] = useState(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -204,9 +221,27 @@ export default function ProductDetailPage() {
   const qty = useSelector(selectQtyByVariant(variant?.id));
   const wished = useSelector((s) => (product ? s.wishlist.ids.includes(product.id) : false));
 
+  const isLoose = (variant?.kind || 'packaged') === 'loose' && Boolean(variant?.loose);
+  const defaultLooseQty = isLoose
+    ? (variant.loose.presetQtys?.find((q) => q <= variant.stock) ?? variant.loose.minQty)
+    : 1;
+  const [looseQty, setLooseQty] = useState(qty > 0 && isLoose ? qty : defaultLooseQty);
+
+  useEffect(() => {
+    if (isLoose) {
+      setLooseQty(qty > 0 ? qty : defaultLooseQty);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant?.id, qty]);
+
   useEffect(() => {
     if (!product) return;
-    document.title = t('common:pageTitle', { title: `${l(product)}${variant ? ` ${variantLabel(variant.label)}` : ''}` });
+    const suffix = variant
+      ? isLoose
+        ? ` ${t('perUnit', { price: formatPrice(variant.price), unit: t(`units:${variant.loose.displayUnit}`) })}`
+        : ` ${variantLabel(variant.label)}`
+      : '';
+    document.title = t('common:pageTitle', { title: `${l(product)}${suffix}` });
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute('content', (l(product, 'description') || '').slice(0, 155));
   }, [product, variant, i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -231,16 +266,74 @@ export default function ProductDetailPage() {
   if (!product || !variant) return null;
 
   const out = variant.stockStatus === 'out_of_stock';
-  const max = Math.min(variant.stock, MAX_PER_ITEM);
+  const max = isLoose ? Math.min(variant.stock, variant.loose.maxQty) : Math.min(variant.stock, MAX_PER_ITEM);
+  const looseValid =
+    isLoose && isSafeInt(looseQty) && validateLooseQty(variant.loose, looseQty) === null && looseQty <= variant.stock;
+
+  const displayPrice = isLoose
+    ? serverQuote?.qty === looseQty
+      ? serverQuote.lineTotal
+      : looseValid
+        ? linePrice(variant, looseQty)
+        : variant.price
+    : variant.price;
+  const displayMrp = isLoose
+    ? serverQuote?.qty === looseQty
+      ? (serverQuote.lineMrp ?? displayPrice)
+      : looseValid
+        ? (lineMrp(variant, looseQty) ?? displayPrice)
+        : variant.mrp
+    : variant.mrp;
+
+  const rateText = isLoose
+    ? t('perUnit', { price: formatPrice(variant.price), unit: t(`units:${variant.loose.displayUnit}`) })
+    : '';
+  const selectedLabel = isLoose ? ql(looseQty, variant.loose.baseUnit) : variantLabel(variant.label);
+
   const selectVariant = (id) => {
     const next = new URLSearchParams(params);
     next.set('v', id);
     setParams(next, { replace: true });
   };
-  const add = () => dispatch(addItem({ product, variant }));
+  const add = () => dispatch(addItem({ product, variant, qty: isLoose ? looseQty : undefined }));
+  const updateLoose = () => dispatch(setLooseQty({ variantId: variant.id, qty: looseQty }));
 
-  const buyControls = (big) =>
-    qty > 0 ? (
+  const buyControls = (big) => {
+    if (isLoose) {
+      if (qty > 0 && qty === looseQty) {
+        return (
+          <QuantityStepper
+            qty={qty}
+            display={ql(qty, variant.loose.baseUnit)}
+            max={max}
+            label={l(product)}
+            className={big ? 'h-12 min-w-44 text-base' : 'min-w-36'}
+            onIncrement={() => dispatch(incrementItem(variant.id))}
+            onDecrement={() => dispatch(decrementItem(variant.id))}
+          />
+        );
+      }
+      return (
+        <Button
+          size="lg"
+          onClick={qty > 0 ? updateLoose : add}
+          disabled={out || !looseValid}
+          className={big ? 'min-w-44' : 'min-w-36'}
+        >
+          {out ? (
+            t('outOfStock')
+          ) : qty > 0 ? (
+            t('updateCart')
+          ) : (
+            <>
+              <Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" /> {t('addToCart')}
+            </>
+          )}
+        </Button>
+      );
+    }
+
+    return qty > 0 ? (
       <QuantityStepper
         qty={qty}
         max={max}
@@ -254,6 +347,7 @@ export default function ProductDetailPage() {
         {out ? t('outOfStock') : (<><Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" /> {t('addToCart')}</>)}
       </Button>
     );
+  };
 
   return (
     <div className="pb-24 md:pb-0">
@@ -273,7 +367,7 @@ export default function ProductDetailPage() {
         <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-10">
           <div className="md:sticky md:top-[150px] md:self-start">
             <div className="relative">
-              <Gallery images={product.images} alts={product.imageAlts} name={l(product)} tint={product.category?.color} />
+              <Gallery images={product.images} alts={product.imageAlts} name={l(product)} tint={product.category?.color} icon={product.category?.icon} />
               {variant.discountPct > 0 && (
                 <span className="absolute left-4 top-4 rounded-lg bg-saffron-400 px-2 py-1 text-sm font-bold text-ink-900 shadow-sm">
                   {t('off', { pct: variant.discountPct })}
@@ -289,6 +383,13 @@ export default function ProductDetailPage() {
               </Link>
             )}
             <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">{l(product)}</h1>
+            {isLoose && (
+              <p className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-1 text-base font-bold text-brand-800">
+                <span>{t('looseTag')}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular">{rateText}</span>
+              </p>
+            )}
             {product.rating && (
               <p className="mt-2 inline-flex items-center gap-1.5 text-sm">
                 <span className="inline-flex items-center gap-0.5 rounded bg-brand-700 px-1.5 py-0.5 text-sm font-bold text-white">
@@ -298,49 +399,75 @@ export default function ProductDetailPage() {
               </p>
             )}
 
-            <div className="mt-5">
-              <p className="text-base font-semibold text-ink-800">{t('packSize')}</p>
-              <div role="radiogroup" aria-label={t('packSize')} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {product.variants.map((v) => {
-                  const selected = v.id === variant.id;
-                  const sold = v.stockStatus === 'out_of_stock';
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => selectVariant(v.id)}
-                      className={cn(
-                        'relative min-h-16 rounded-xl border-2 px-3 py-2.5 text-left transition',
-                        selected ? 'border-brand-700 bg-brand-50' : 'border-ink-300 bg-white hover:border-ink-400',
-                        sold && 'opacity-60',
-                      )}
-                    >
-                      <span className="block pr-9 text-base font-bold text-ink-900">{variantLabel(v.label)}</span>
-                      <span className="mt-0.5 block text-sm tabular">
-                        <span className="font-semibold">{formatPrice(v.price)}</span>
-                        {v.mrp > v.price && <span className="ml-1.5 text-sm text-ink-500 line-through">{formatPrice(v.mrp)}</span>}
-                      </span>
-                      {v.unitPrice && <span className="block text-xs text-ink-600">{t('perUnit', { price: formatPrice(v.unitPrice.value), unit: t(`units:${v.unitPrice.per}`, { defaultValue: v.unitPrice.per }) })}</span>}
-                      {sold && <span className="block text-xs font-semibold text-red-700">{t('soldOut')}</span>}
-                      {v.discountPct > 0 && !sold && (
-                        <span className="absolute right-2 top-2 rounded bg-saffron-100 px-1.5 text-xs font-bold text-ink-900">{v.discountPct}%</span>
-                      )}
-                    </button>
-                  );
-                })}
+            {(product.variants.length > 1 || !isLoose) && (
+              <div className="mt-5">
+                <p className="text-base font-semibold text-ink-800">{t('packSize')}</p>
+                <div role="radiogroup" aria-label={t('packSize')} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {product.variants.map((v) => {
+                    const selected = v.id === variant.id;
+                    const sold = v.stockStatus === 'out_of_stock';
+                    const vTitle = v.kind === 'loose' ? t('looseTag') : variantLabel(v.label);
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => selectVariant(v.id)}
+                        className={cn(
+                          'relative min-h-16 rounded-xl border-2 px-3 py-2.5 text-left transition',
+                          selected ? 'border-brand-700 bg-brand-50' : 'border-ink-300 bg-white hover:border-ink-400',
+                          sold && 'opacity-60',
+                        )}
+                      >
+                        <span className="block pr-9 text-base font-bold text-ink-900">{vTitle}</span>
+                        <span className="mt-0.5 block text-sm tabular">
+                          <span className="font-semibold">
+                            {v.kind === 'loose'
+                              ? t('perUnit', { price: formatPrice(v.price), unit: t(`units:${v.loose.displayUnit}`) })
+                              : formatPrice(v.price)}
+                          </span>
+                          {v.mrp > v.price && <span className="ml-1.5 text-sm text-ink-500 line-through">{formatPrice(v.mrp)}</span>}
+                        </span>
+                        {v.kind !== 'loose' && v.unitPrice && (
+                          <span className="block text-xs text-ink-600">
+                            {t('perUnit', { price: formatPrice(v.unitPrice.value), unit: t(`units:${v.unitPrice.per}`, { defaultValue: v.unitPrice.per }) })}
+                          </span>
+                        )}
+                        {sold && <span className="block text-xs font-semibold text-red-700">{t('soldOut')}</span>}
+                        {v.discountPct > 0 && !sold && (
+                          <span className="absolute right-2 top-2 rounded bg-saffron-100 px-1.5 text-xs font-bold text-ink-900">{v.discountPct}%</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="mt-6 flex items-end gap-3">
-              <p className="text-3xl font-extrabold tabular">{formatPrice(variant.price)}</p>
-              {variant.mrp > variant.price && (
+            {isLoose && (
+              <div className="mt-5">
+                <LooseQuantityPicker
+                  variant={variant}
+                  value={looseQty}
+                  onChange={setLooseQty}
+                  verifyServer
+                  onQuote={setServerQuote}
+                />
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap items-end gap-3" aria-live="polite">
+              <p data-testid="pdp-price" className="text-3xl font-extrabold tabular">{formatPrice(displayPrice)}</p>
+              {isLoose && isSafeInt(looseQty) && looseQty > 0 && (
+                <p className="pb-1 text-base font-bold text-brand-800">{ql(looseQty, variant.loose.baseUnit)}</p>
+              )}
+              {displayMrp > displayPrice && (
                 <>
                   <p className="pb-1 text-base text-ink-500 tabular">
-                    {t('mrp')} <span className="line-through">{formatPrice(variant.mrp)}</span>
+                    {t('mrp')} <span className="line-through">{formatPrice(displayMrp)}</span>
                   </p>
-                  <p className="pb-1 text-base font-bold text-brand-700">{t('save', { amount: formatPrice(variant.mrp - variant.price) })}</p>
+                  <p className="pb-1 text-base font-bold text-brand-700">{t('save', { amount: formatPrice(displayMrp - displayPrice) })}</p>
                 </>
               )}
             </div>
@@ -374,9 +501,14 @@ export default function ProductDetailPage() {
               <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-ink-200 bg-white p-4 text-base">
                 {product.brand && (<><dt className="text-ink-600">{t('details.brand')}</dt><dd className="font-medium">{product.brand}</dd></>)}
                 {product.category && (<><dt className="text-ink-600">{t('details.category')}</dt><dd className="font-medium">{l(product.category)}</dd></>)}
-                <dt className="text-ink-600">{t('details.packSize')}</dt>
-                <dd className="font-medium">{variantLabel(variant.label)}</dd>
-                {variant.unitPrice && (<><dt className="text-ink-600">{t('details.pricePer', { unit: t(`units:${variant.unitPrice.per}`, { defaultValue: variant.unitPrice.per }) })}</dt><dd className="font-medium tabular">{formatPrice(variant.unitPrice.value)}</dd></>)}
+                <dt className="text-ink-600">{isLoose ? t('rateLabel') : t('details.packSize')}</dt>
+                <dd className="font-medium">{isLoose ? rateText : variantLabel(variant.label)}</dd>
+                {!isLoose && variant.unitPrice && (
+                  <>
+                    <dt className="text-ink-600">{t('details.pricePer', { unit: t(`units:${variant.unitPrice.per}`, { defaultValue: variant.unitPrice.per }) })}</dt>
+                    <dd className="font-medium tabular">{formatPrice(variant.unitPrice.value)}</dd>
+                  </>
+                )}
                 <dt className="text-ink-600">{t('details.itemCode')}</dt>
                 <dd className="font-mono text-xs leading-5">{variant.sku}</dd>
               </dl>
@@ -409,10 +541,10 @@ export default function ProductDetailPage() {
       <div role="region" aria-label={t('buyBar', { name: l(product) })} className="fixed inset-x-0 bottom-[57px] z-30 border-t border-ink-100 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm text-ink-600">{variantLabel(variant.label)}</p>
+            <p className="truncate text-sm text-ink-600">{selectedLabel}</p>
             <p className="text-lg font-extrabold leading-tight tabular">
-              {formatPrice(variant.price)}
-              {variant.mrp > variant.price && <span className="ml-1.5 text-sm font-normal text-ink-500 line-through">{formatPrice(variant.mrp)}</span>}
+              {formatPrice(displayPrice)}
+              {displayMrp > displayPrice && <span className="ml-1.5 text-sm font-normal text-ink-500 line-through">{formatPrice(displayMrp)}</span>}
             </p>
           </div>
           <div className="flex items-center gap-2">

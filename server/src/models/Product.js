@@ -1,26 +1,89 @@
 import mongoose from 'mongoose';
+import { LIMITS, isSafeInt } from '@mks/shared/limits';
+import { pricePerDisplayUnit } from '@mks/shared/pricing';
+import { BASE_UNITS, DISPLAY_UNITS } from '@mks/shared/units';
+import { validateLooseConfig } from '@mks/shared/looseRules';
 import { cleanMultiline, cleanText } from '../utils/textSanitize.js';
+import { buildProductSearchIndex } from '../services/hindiDictionary.js';
 
 export const UNITS = ['kg', 'g', 'l', 'ml', 'packet', 'piece', 'dozen', 'pack'];
 
+const rateSchema = new mongoose.Schema(
+  {
+    pricePaise: {
+      type: Number,
+      required: true,
+      min: LIMITS.RATE_PRICE_MIN,
+      max: LIMITS.RATE_PRICE_MAX,
+      validate: [isSafeInt, 'Rate price must be a safe integer in paise'],
+    },
+    perQty: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: LIMITS.RATE_PER_QTY_MAX,
+      validate: [isSafeInt, 'Rate quantity must be a safe integer'],
+    },
+  },
+  { _id: false },
+);
+
+const looseConfigSchema = new mongoose.Schema(
+  {
+    baseUnit: { type: String, enum: BASE_UNITS, required: true },
+    displayUnit: { type: String, enum: DISPLAY_UNITS, required: true },
+    rate: { type: rateSchema, required: true },
+    mrpRate: { type: rateSchema, default: undefined },
+    minQty: { type: Number, required: true, min: 1, validate: [isSafeInt, 'minQty must be a safe integer'] },
+    stepQty: { type: Number, required: true, min: 1, validate: [isSafeInt, 'stepQty must be a safe integer'] },
+    maxQty: { type: Number, required: true, min: 1, validate: [isSafeInt, 'maxQty must be a safe integer'] },
+    presetQtys: {
+      type: [{ type: Number, validate: [isSafeInt, 'Preset must be a safe integer'] }],
+      required: true,
+    },
+    allowCustomQty: { type: Boolean, default: true },
+  },
+  { _id: false },
+);
+
 const variantSchema = new mongoose.Schema(
   {
-    label: { type: String, required: true, trim: true, maxlength: 40 }, // "5 kg"
+    kind: { type: String, enum: ['packaged', 'loose'], default: 'packaged' },
+    label: { type: String, required: true, trim: true, maxlength: 40 }, // "5 kg" or "1 kg"
     unitValue: { type: Number, required: true, min: 0 },
     unit: { type: String, required: true, enum: UNITS },
     sku: { type: String, required: true, trim: true, uppercase: true, maxlength: 40 },
-    // Money in paise (integers)
-    mrp: { type: Number, required: true, min: 0, validate: Number.isInteger },
-    price: { type: Number, required: true, min: 0, validate: Number.isInteger },
-    stock: { type: Number, required: true, min: 0, validate: Number.isInteger, default: 0 },
-    lowStockThreshold: { type: Number, min: 0, default: null }, // null -> store default
+    // Money in paise (integers). For loose variants, kept synced with pricePerDisplayUnit for sorting/facets.
+    mrp: { type: Number, required: true, min: 0, max: LIMITS.PACK_PRICE_MAX, validate: isSafeInt },
+    price: { type: Number, required: true, min: 0, max: LIMITS.PACK_PRICE_MAX, validate: isSafeInt },
+    stock: { type: Number, required: true, min: 0, max: LIMITS.STOCK_MAX, validate: isSafeInt, default: 0 },
+    lowStockThreshold: { type: Number, min: 0, max: LIMITS.STOCK_MAX, default: null }, // null -> store default
     isActive: { type: Boolean, default: true },
+    loose: { type: looseConfigSchema, default: undefined },
   },
   { _id: true },
 );
 
-variantSchema.pre('validate', function checkPrice() {
-  if (this.price > this.mrp) this.invalidate('price', 'Selling price cannot exceed MRP');
+variantSchema.pre('validate', function checkVariant() {
+  if (this.kind === 'loose') {
+    const plain = this.loose?.toObject ? this.loose.toObject() : this.loose;
+    const errors = validateLooseConfig(plain);
+    for (const e of errors) {
+      this.invalidate(`loose.${e.field}`, `Loose variant invalid: ${e.code}`);
+    }
+    if (errors.length === 0) {
+      const derivedPrice = pricePerDisplayUnit(plain, 'rate');
+      const derivedMrp = pricePerDisplayUnit(plain, 'mrp') ?? derivedPrice;
+      this.unit = plain.displayUnit;
+      this.unitValue = 1;
+      if (!this.label) this.label = `1 ${plain.displayUnit}`;
+      this.price = derivedPrice;
+      this.mrp = derivedMrp;
+    }
+  } else {
+    this.loose = undefined;
+    if (this.price > this.mrp) this.invalidate('price', 'Selling price cannot exceed MRP');
+  }
 });
 
 const productSchema = new mongoose.Schema(
@@ -44,9 +107,22 @@ const productSchema = new mongoose.Schema(
     ],
     tags: [{ type: String, trim: true, lowercase: true }],
     searchKeywords: [{ type: String, trim: true, lowercase: true }],
+    // Rev 3.1 Hindi search fields (§4, §22.4)
+    searchKeywordsHi: [{ type: String, maxlength: 80, set: cleanText }],
+    searchTermsHi: [{ type: String }],
+    searchAliases: [{ type: String }],
     variants: {
       type: [variantSchema],
-      validate: [(v) => Array.isArray(v) && v.length > 0, 'At least one variant is required'],
+      validate: [
+        {
+          validator: (v) => Array.isArray(v) && v.length > 0,
+          message: 'At least one variant is required',
+        },
+        {
+          validator: (v) => Array.isArray(v) && v.filter((x) => x.kind === 'loose').length <= 1,
+          message: 'A product may have at most one loose variant',
+        },
+      ],
     },
     isFeatured: { type: Boolean, default: false },
     isBestSeller: { type: Boolean, default: false },
@@ -59,11 +135,29 @@ const productSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+productSchema.pre('save', function rebuildSearchIndex() {
+  const { searchTermsHi, searchAliases } = buildProductSearchIndex(this);
+  this.searchTermsHi = searchTermsHi;
+  this.searchAliases = searchAliases;
+});
+
+productSchema.pre('insertMany', function rebuildManySearchIndexes(docs, maybeDocs) {
+  const list = Array.isArray(docs) ? docs : Array.isArray(maybeDocs) ? maybeDocs : [];
+  for (const doc of list) {
+    const { searchTermsHi, searchAliases } = buildProductSearchIndex(doc);
+    doc.searchTermsHi = searchTermsHi;
+    doc.searchAliases = searchAliases;
+  }
+});
+
 productSchema.index(
   { name: 'text', brand: 'text', tags: 'text', searchKeywords: 'text' },
   // English-only text index; language_override points at an unused field so no document can switch it (§22.4)
   { weights: { name: 10, brand: 6, searchKeywords: 4, tags: 3 }, name: 'product_text', default_language: 'english', language_override: '__textLanguage' },
 );
+productSchema.index({ searchTermsHi: 1, isActive: 1 });
+productSchema.index({ searchAliases: 1, isActive: 1 });
+productSchema.index({ 'variants.kind': 1 });
 productSchema.index({ 'variants.sku': 1 }, { unique: true });
 productSchema.index({ category: 1, isActive: 1 });
 productSchema.index({ brand: 1 });

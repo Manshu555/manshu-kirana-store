@@ -9,10 +9,13 @@ import { ProductImage } from '../../components/product/ProductImage.jsx';
 import { EmptyState } from '../../components/ui/States.jsx';
 import { useLocalized } from '../../i18n/localized.js';
 import { useVariantLabel } from '../../i18n/variantLabel.js';
+import { useQuantityLabel } from '../../i18n/formatters.js';
 import {
   closeCart,
   decrementItem,
   incrementItem,
+  itemLineMrp,
+  itemLinePrice,
   removeItem,
   selectCartCount,
   selectCartItems,
@@ -25,6 +28,7 @@ export function CartDrawer() {
   const { t } = useTranslation('cart');
   const l = useLocalized();
   const vl = useVariantLabel();
+  const ql = useQuantityLabel();
   const open = useSelector((s) => s.cart.drawerOpen);
   const items = useSelector(selectCartItems);
   const count = useSelector(selectCartCount);
@@ -112,40 +116,52 @@ export function CartDrawer() {
             </div>
           )}
           <ul className="divide-y divide-ink-100 rounded-2xl bg-white shadow-[var(--shadow-card)]">
-            {items.map((i) => (
-              <li key={i.variantId} className="flex gap-3 p-3">
-                <Link to={`/product/${i.slug}`} onClick={close} className="shrink-0" tabIndex={-1} aria-hidden="true">
-                  <ProductImage src={i.image} alt="" tint={i.categoryColor || undefined} size="sm" className="h-16 w-16 rounded-xl" />
-                </Link>
-                <div className="min-w-0 flex-1">
-                  <Link to={`/product/${i.slug}`} onClick={close} className="line-clamp-2 text-[15px] font-semibold leading-snug hover:text-brand-700">
-                    {l(i)}
+            {items.map((i) => {
+              const isLoose = i.kind === 'loose' && i.loose;
+              const lineTotal = itemLinePrice(i);
+              const lineMrpVal = itemLineMrp(i);
+              const displayQty = isLoose ? ql(i.qty, i.loose.baseUnit) : undefined;
+              const subLabel = isLoose
+                ? `${displayQty} · ${t('product:perUnit', { price: formatPrice(i.price), unit: t(`units:${i.loose.displayUnit}`) })}`
+                : vl(i.label);
+              return (
+                <li key={i.variantId} className="flex gap-3 p-3">
+                  <Link to={`/product/${i.slug}`} onClick={close} className="shrink-0" tabIndex={-1} aria-hidden="true">
+                    <ProductImage src={i.image} alt="" tint={i.categoryColor || undefined} icon={i.categoryIcon || undefined} size="sm" className="h-16 w-16 rounded-xl" />
                   </Link>
-                  <p className="text-sm text-ink-500">{vl(i.label)}</p>
-                  <p className="mt-1 text-base font-bold tabular">
-                    {formatPrice(i.price * i.qty)}
-                    {i.mrp > i.price && <span className="ml-1.5 text-sm font-normal text-ink-500 line-through">{formatPrice(i.mrp * i.qty)}</span>}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => dispatch(removeItem(i.variantId))}
-                      className="grid h-11 w-11 place-items-center rounded-xl text-ink-500 hover:bg-red-50 hover:text-red-700"
-                      aria-label={t('remove', { name: l(i) })}
-                    >
-                      <Trash2 className="h-5 w-5" />
-                    </button>
-                    <QuantityStepper
-                      className="w-36"
-                      qty={i.qty}
-                      max={i.maxQty}
-                      label={l(i)}
-                      onIncrement={() => dispatch(incrementItem(i.variantId))}
-                      onDecrement={() => dispatch(decrementItem(i.variantId))}
-                    />
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/product/${i.slug}`} onClick={close} className="line-clamp-2 text-[15px] font-semibold leading-snug hover:text-brand-700">
+                      {l(i)}
+                    </Link>
+                    <p className="text-sm text-ink-500">{subLabel}</p>
+                    <p className="mt-1 text-base font-bold tabular">
+                      {formatPrice(lineTotal)}
+                      {lineMrpVal > lineTotal && (
+                        <span className="ml-1.5 text-sm font-normal text-ink-500 line-through">{formatPrice(lineMrpVal)}</span>
+                      )}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <button
+                        onClick={() => dispatch(removeItem(i.variantId))}
+                        className="grid h-11 w-11 place-items-center rounded-xl text-ink-500 hover:bg-red-50 hover:text-red-700"
+                        aria-label={t('remove', { name: l(i) })}
+                      >
+                        <Trash2 className="h-5 w-5" />
+                      </button>
+                      <QuantityStepper
+                        className={isLoose ? 'min-w-[10.5rem]' : 'w-36'}
+                        qty={i.qty}
+                        display={displayQty}
+                        max={i.maxQty}
+                        label={l(i)}
+                        onIncrement={() => dispatch(incrementItem(i.variantId))}
+                        onDecrement={() => dispatch(decrementItem(i.variantId))}
+                      />
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

@@ -42,6 +42,10 @@ describe('loose price calculation', () => {
   it('prices the worked examples at ₹120/kg', () => {
     expect([250, 500, 750, 1000, 2500].map((q) => linePrice(toor, q))).toEqual([3000, 6000, 9000, 12000, 30000]);
   });
+  it('prices the sugar ₹50/kg example accurately in paise', () => {
+    const sugar = { ...toor, loose: { ...toor.loose, rate: { pricePaise: 5000, perQty: 1000 } } };
+    expect([250, 500, 750, 1000, 2000, 5000].map((q) => linePrice(sugar, q))).toEqual([1250, 2500, 3750, 5000, 10000, 25000]);
+  });
   it('rounds half-up once per line', () => {
     expect(rateAmount({ pricePaise: 12345, perQty: 1000 }, 250)).toBe(3086); // 3086.25
     expect(rateAmount({ pricePaise: 1, perQty: 2 }, 1)).toBe(1); // 0.5 → 1

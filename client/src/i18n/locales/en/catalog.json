@@ -11,6 +11,28 @@
     "heading": "What do you need today?",
     "aria": "Shop by category — pictures"
   },
+  "pictureMode": {
+    "label": "Picture mode",
+    "on": "Pictures: ON",
+    "off": "Picture mode",
+    "aria": "Toggle large picture cards"
+  },
+  "subcategories": {
+    "all": "All",
+    "aria": "Browse by type",
+    "atta": "Atta",
+    "rice": "Rice",
+    "dal": "Dal",
+    "besan": "Besan",
+    "oil": "Oil & Ghee",
+    "spices": "Spices",
+    "sugarSalt": "Sugar & Salt",
+    "milk": "Milk",
+    "curdPaneer": "Curd & Paneer",
+    "breadEggs": "Bread & Eggs",
+    "vegetables": "Vegetables",
+    "fruits": "Fruits"
+  },
   "hero": {
     "aria": "Offers and promotions",
     "slide": "{{n}} of {{count}}",

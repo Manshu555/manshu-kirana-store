@@ -123,6 +123,15 @@ export const productHindi = {
   "Johnson's Baby Oil": 'जॉनसन बेबी तेल',
   'Himalaya Baby Powder': 'हिमालया बेबी पाउडर',
   'Dabur Lal Tail Baby Massage Oil': 'डाबर लाल तेल (मालिश)',
+  'Loose Pure Sugar': 'खुली शुद्ध चीनी',
+  'Loose Toor Dal': 'खुली तूर दाल',
+  'Loose Moong Dal': 'खुली मूंग दाल',
+  'Loose Sona Masoori Rice': 'खुला सोना मसूरी चावल',
+  'Loose Basmati Rice': 'खुला बासमती चावल',
+  'Loose Chakki Wheat Atta': 'खुला चक्की गेहूँ आटा',
+  'Loose Besan (Gram Flour)': 'खुला बेसन',
+  'Loose Poha': 'खुला पोहा',
+  'Loose Kachi Ghani Mustard Oil': 'खुला सरसों तेल',
 };
 
 export const bannerHindi = {

@@ -16,7 +16,7 @@ export function QuantityStepper({ qty, display, onIncrement, onDecrement, max, c
       >
         <Minus className="h-5 w-5" strokeWidth={2.5} />
       </button>
-      <span className="min-w-6 px-1 text-center text-base font-bold tabular" aria-live="polite">
+      <span className="min-w-0 flex-1 px-1 text-center text-sm font-bold leading-tight tabular sm:text-base" aria-live="polite">
         {display ?? qty}
       </span>
       <button

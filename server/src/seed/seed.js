@@ -7,6 +7,8 @@ import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { slugify } from '../utils/slugify.js';
+import { pricePerDisplayUnit } from '@mks/shared/pricing';
+import { buildProductSearchIndex } from '../services/hindiDictionary.js';
 import { categories } from './data/categories.js';
 import { products } from './data/products.js';
 import { bannerHindi, categoryHindi, productHindi } from './data/hindi.js';
@@ -158,7 +160,8 @@ export async function runSeed({ quiet = false, reset = true } = {}) {
     const category = catBySlug.get(p.category);
     if (!category) throw new Error(`Unknown category ${p.category} for ${p.name}`);
     const best = p.flags.includes('b');
-    return {
+    const imgSlug = p.imageKey || slug;
+    const baseDoc = {
       name: p.name,
       nameHi: productHindi[p.name] || '',
       slug,
@@ -170,24 +173,45 @@ export async function runSeed({ quiet = false, reset = true } = {}) {
       descriptionHi: productHindi[p.name]
         ? `${productHindi[p.name]}। मनशु किराना स्टोर पर ध्यान से रखा गया, डिलीवरी वाले दिन पैक किया जाता है।`
         : '',
-      images: images[slug] ? [{ url: images[slug], altEn: p.name, altHi: productHindi[p.name] || '' }] : [],
+      images: images[imgSlug] ? [{ url: images[imgSlug], altEn: p.name, altHi: productHindi[p.name] || '' }] : [],
       tags: p.tags,
       searchKeywords: [...new Set([...p.tags, slugify(p.brand).replace(/-/g, ' ')])],
-      variants: p.variants.map(([label, unitValue, unit, mrp, price, stock]) => ({
-        label,
-        unitValue,
-        unit,
-        sku: makeSku(p.brand, p.name, label, usedSkus),
-        mrp: rupees(mrp),
-        price: rupees(price),
-        stock,
-      })),
+      searchKeywordsHi: p.searchKeywordsHi || [],
+      variants: p.variants.map((v) => {
+        if (!Array.isArray(v) && v?.kind === 'loose') {
+          const price = pricePerDisplayUnit(v.loose, 'rate');
+          const mrp = pricePerDisplayUnit(v.loose, 'mrp') ?? price;
+          return {
+            kind: 'loose',
+            label: v.label || `1 ${v.loose.displayUnit}`,
+            unitValue: 1,
+            unit: v.loose.displayUnit,
+            sku: makeSku(p.brand, p.name, v.skuSuffix || 'LOOSE', usedSkus),
+            mrp,
+            price,
+            stock: v.stock,
+            loose: v.loose,
+          };
+        }
+        const [label, unitValue, unit, mrp, price, stock] = v;
+        return {
+          kind: 'packaged',
+          label,
+          unitValue,
+          unit,
+          sku: makeSku(p.brand, p.name, label, usedSkus),
+          mrp: rupees(mrp),
+          price: rupees(price),
+          stock,
+        };
+      }),
       isBestSeller: best,
       isDailyEssential: p.flags.includes('d'),
       isFeatured: p.flags.includes('f'),
       soldCount: Math.round((best ? 300 : 40) + seeded(i) * (best ? 500 : 200)),
       createdAt: new Date(now - (products.length - i) * 3600 * 1000 * 6),
     };
+    return { ...baseDoc, ...buildProductSearchIndex(baseDoc) };
   });
   const inserted = await Product.insertMany(docs);
   log(`Inserted ${inserted.length} products (${docs.reduce((n, d) => n + d.variants.length, 0)} variants)`);

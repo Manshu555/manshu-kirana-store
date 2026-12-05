@@ -7,6 +7,7 @@ import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
 import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
 import { attachRealtime, closeRealtime } from './realtime/index.js';
+import { isShopAlertConfigured, startShopAlerts } from './services/shopAlert.service.js';
 import { ensureAdminAccount } from './services/adminAccount.service.js';
 
 async function main() {
@@ -39,6 +40,11 @@ async function main() {
   const app = createApp();
   const server = http.createServer(app);
   attachRealtime(server); // Socket.IO, CORS limited to CLIENT_ORIGIN (§13)
+  // Telegram alert to the shop owner for every new order (free; off until TELEGRAM_* are set)
+  startShopAlerts();
+  console.log(
+    `[shop-alert] Telegram new-order alerts ${isShopAlertConfigured() ? 'on' : 'off (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)'}`,
+  );
   server.listen(env.PORT, () => {
     console.log(`[api] Manshu Kirana Store API on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
   });

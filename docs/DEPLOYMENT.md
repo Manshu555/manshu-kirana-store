@@ -31,6 +31,12 @@ Set required environment variables:
 - Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - Optional: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (point Razorpay webhook directly to `https://<render-app>.onrender.com/api/v1/payments/webhook`, NOT via Cloudflare proxy, so raw body bytes stay untouched)
 - Keep `WHATSAPP_ENABLED=false` unless paid WhatsApp Cloud API templates are approved.
+- Optional (free): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — the shop owner gets a Telegram message for every new
+  COD order and every paid online order (one per order). Setup: in Telegram, message **@BotFather**, send
+  `/newbot` and copy the token; send your new bot any message; open
+  `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the number in `"chat":{"id": ...}`. To alert a group
+  instead, add the bot to the group, post a message there and use that chat id (it starts with `-`). The API log
+  shows `[shop-alert] Telegram new-order alerts on` at start when both are set.
 
 ## 4. Storefront (Cloudflare Pages)
 - Build command: `npm ci && npm run build`

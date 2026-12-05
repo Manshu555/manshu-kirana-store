@@ -40,6 +40,9 @@ const schema = z
     WHATSAPP_ENABLED: bool,
     WHATSAPP_TOKEN: z.string().trim().optional().default(''),
     WHATSAPP_PHONE_NUMBER_ID: z.string().trim().optional().default(''),
+    // Shop alerts — free Telegram message to the shop owner for every new order (off when unset)
+    TELEGRAM_BOT_TOKEN: z.string().trim().optional().default(''),
+    TELEGRAM_CHAT_ID: z.string().trim().optional().default(''),
     // Phase 8 — Cloudflare Pages proxy shared secret
     PROXY_SHARED_SECRET: z.string().trim().optional().default(''),
     // Phase 6 — admin account for the in-memory development database only (ignored with MONGODB_URI set).

@@ -7,6 +7,7 @@ import { WebhookEvent } from '../models/WebhookEvent.js';
 import { cancelOrderInTxn, runInOrderTxn, toOrderDTO } from './order.service.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
 import { ApiError } from '../utils/ApiError.js';
+import { emitToAdmins } from '../realtime/index.js';
 
 function getRazorpayCreds() {
   const keyId = process.env.RAZORPAY_KEY_ID || env.RAZORPAY_KEY_ID || '';
@@ -266,7 +267,7 @@ async function confirmCapturedPaymentInTxn({
   paidAmount,
   source = 'verify',
 }) {
-  return runInOrderTxn(async (session) => {
+  const res = await runInOrderTxn(async (session) => {
     const order = await Order.findOne(orderFilter).session(session);
     if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
 
@@ -331,6 +332,25 @@ async function confirmCapturedPaymentInTxn({
     await order.save({ session });
     return { order: order.toObject(), lateCapture: false, alreadyPaid: false };
   });
+
+  // An online order becomes a real order when its payment is first confirmed: announce it once, like a
+  // COD order at placement. Repeat confirmations (verify + webhook) come back as alreadyPaid and stay quiet.
+  if (!res.lateCapture && !res.alreadyPaid && res.order.status === 'Pending') {
+    try {
+      emitToAdmins('order:new', {
+        id: String(res.order._id),
+        orderId: res.order.orderId,
+        orderType: res.order.orderType || 'retail',
+        status: res.order.status,
+        grandTotal: res.order.pricing?.grandTotal || 0,
+        deliveryMethod: res.order.deliveryMethod,
+        createdAt: res.order.createdAt,
+      });
+    } catch {
+      // Realtime emission is best-effort
+    }
+  }
+  return res;
 }
 
 /**

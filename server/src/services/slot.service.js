@@ -1,5 +1,5 @@
 import { DeliverySlotBooking } from '../models/DeliverySlotBooking.js';
-import { StoreSettings } from '../models/StoreSettings.js';
+import { StoreSettings, effectiveWindows } from '../models/StoreSettings.js';
 import { computeStoreStatus, zonedNow } from './storeStatus.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -87,7 +87,7 @@ export async function listAvailableSlots({ method = 'home_delivery', pincode = n
   const delivery = evaluateDelivery(settings, method, pincode);
   const today = zonedNow(settings.timezone, now);
 
-  const windows = (method === 'store_pickup' ? settings.pickupWindows : settings.deliveryWindows) || [];
+  const windows = effectiveWindows(settings, method);
   const activeWindows = windows.filter((w) => w.isActive !== false);
   const maxDaysAhead = Math.max(0, Math.min(settings.maxDaysAhead ?? 2, 7));
 

@@ -1,4 +1,4 @@
-import { StoreSettings } from '../models/StoreSettings.js';
+import { StoreSettings, effectiveWindows } from '../models/StoreSettings.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export function toAdminSettingsDTO(s) {
@@ -34,7 +34,7 @@ export function toAdminSettingsDTO(s) {
     deliveryDays: [...(s.deliveryDays || [])],
     deliveryBlackoutDates: [...(s.deliveryBlackoutDates || [])],
     acceptOrdersWhenClosed: s.acceptOrdersWhenClosed !== false,
-    deliveryWindows: (s.deliveryWindows || []).map((w) => ({
+    deliveryWindows: effectiveWindows(s, 'home_delivery').map((w) => ({
       id: w.id,
       label: w.label,
       start: w.start,
@@ -58,7 +58,7 @@ export function toAdminSettingsDTO(s) {
     pickupInstructions: s.pickupInstructions || '',
     pickupInstructionsHi: s.pickupInstructionsHi || '',
     pickupAddress: s.pickupAddress || '',
-    pickupWindows: (s.pickupWindows || []).map((w) => ({
+    pickupWindows: effectiveWindows(s, 'store_pickup').map((w) => ({
       id: w.id,
       label: w.label,
       start: w.start,

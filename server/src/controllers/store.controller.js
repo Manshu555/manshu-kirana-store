@@ -1,4 +1,4 @@
-import { StoreSettings } from '../models/StoreSettings.js';
+import { StoreSettings, effectiveWindows } from '../models/StoreSettings.js';
 import { computeStoreStatus } from '../services/storeStatus.service.js';
 import { listAvailableSlots } from '../services/slot.service.js';
 
@@ -27,7 +27,7 @@ export async function publicSettings(_req, res) {
       freeDeliveryAbove: s.freeDeliveryAbove,
       minOrderAmount: s.minOrderAmount,
       deliveryAreas: s.deliveryPincodes.filter((p) => p.isActive).map((p) => ({ pincode: p.pincode, area: p.area })),
-      deliveryWindows: s.deliveryWindows.filter((w) => w.isActive).map((w) => ({ id: w.id, label: w.label, start: w.start, end: w.end })),
+      deliveryWindows: effectiveWindows(s, 'home_delivery').filter((w) => w.isActive).map((w) => ({ id: w.id, label: w.label, start: w.start, end: w.end })),
       pickupEnabled: s.pickupEnabled,
       pickupAddress: s.pickupAddress,
       pickupInstructions: s.pickupInstructions,

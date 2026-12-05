@@ -187,4 +187,32 @@ describe('delivery availability, fees, pickup & slot selection', () => {
       await StoreSettings.updateOne({ _id: 'store' }, { $set: { ordersPaused: false, pauseMessage: '' } });
     }
   });
+
+  it('offers the standard windows when the store has configured none (unseeded live database)', async () => {
+    const saved = await StoreSettings.findById('store').lean();
+    await StoreSettings.updateOne({ _id: 'store' }, { $set: { deliveryWindows: [], pickupWindows: [] } });
+    try {
+      const fixedNow = new Date('2026-12-07T01:00:00.000Z'); // 06:30 IST
+      const delivery = await listAvailableSlots({ method: 'home_delivery', now: fixedNow });
+      const pickup = await listAvailableSlots({ method: 'store_pickup', now: fixedNow });
+      expect(new Set(delivery.slots.map((s) => s.windowId))).toEqual(new Set(['morning', 'midday', 'evening']));
+      expect(pickup.slots.map((s) => s.windowId)).toContain('pickup-day');
+      expect(pickup.slots.some((s) => s.available)).toBe(true);
+
+      // An order can be validated against a default window
+      const midday = delivery.slots.find((s) => s.dayOffset === 0 && s.windowId === 'midday');
+      await expect(
+        validateSlotSelection({ method: 'home_delivery', date: midday.date, windowId: 'midday', now: fixedNow }),
+      ).resolves.toMatchObject({ windowId: 'midday', start: '11:00' });
+
+      // Public settings and admin settings show the same windows customers see
+      const pub = await request(app).get('/api/v1/settings/public').expect(200);
+      expect(pub.body.data.deliveryWindows.map((w) => w.id)).toEqual(['morning', 'midday', 'evening']);
+    } finally {
+      await StoreSettings.updateOne(
+        { _id: 'store' },
+        { $set: { deliveryWindows: saved.deliveryWindows, pickupWindows: saved.pickupWindows } },
+      );
+    }
+  });
 });

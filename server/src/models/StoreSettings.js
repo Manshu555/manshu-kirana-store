@@ -197,6 +197,26 @@ const storeSettingsSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+/**
+ * Standard time windows, used when the store has not configured its own. A live database is not
+ * seeded, so without these its checkout would offer no delivery or pickup times at all.
+ */
+export const DEFAULT_DELIVERY_WINDOWS = Object.freeze([
+  { id: 'morning', label: '7:00 AM – 10:00 AM', start: '07:00', end: '10:00', days: [], cutoffMinutes: 60, capacity: 25, isActive: true },
+  { id: 'midday', label: '11:00 AM – 2:00 PM', start: '11:00', end: '14:00', days: [], cutoffMinutes: 60, capacity: 25, isActive: true },
+  { id: 'evening', label: '5:00 PM – 8:30 PM', start: '17:00', end: '20:30', days: [], cutoffMinutes: 60, capacity: 30, isActive: true },
+]);
+export const DEFAULT_PICKUP_WINDOWS = Object.freeze([
+  { id: 'pickup-day', label: '8:00 AM – 9:00 PM', start: '08:00', end: '21:00', days: [], cutoffMinutes: 30, capacity: 0, isActive: true },
+]);
+
+/** The configured windows for a method, or the standard ones when none are configured. */
+export function effectiveWindows(settings, method = 'home_delivery') {
+  const own = method === 'store_pickup' ? settings?.pickupWindows : settings?.deliveryWindows;
+  if (Array.isArray(own) && own.length > 0) return own;
+  return method === 'store_pickup' ? DEFAULT_PICKUP_WINDOWS : DEFAULT_DELIVERY_WINDOWS;
+}
+
 storeSettingsSchema.statics.get = async function get() {
   let doc = await this.findById('store');
   if (!doc) doc = await this.create({ _id: 'store' });

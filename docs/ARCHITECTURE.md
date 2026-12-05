@@ -1,6 +1,6 @@
 # Manshu Kirana Store — Architecture & Development Plan
 
-Status: **Revision 3.1 — final draft for approval** (Phases 1 and 2 committed; nothing from Revision 3/3.1 is implemented yet — see §0.2)
+Status: **Revision 3.2 — Phase 6B (admin team & control) added**; Revision 3.1 approved (Phases 1 and 2 committed; nothing from Revision 3/3.1 is implemented yet — see §0.2)
 Date: 2026-12-05
 
 ## Revision history
@@ -11,6 +11,7 @@ Date: 2026-12-05
 | 2 | 2026-12-05 | Free-tier hosting policy (Cloudflare Pages replaces Vercel), InventoryMovement + low-stock, Excel/CSV import/export, WhatsApp click-to-chat, Socket.IO stock updates, refunds & cancellation tracking, store operations (open/pause, delivery windows, packing queue), deployment review, security hardening details, expanded test plan. See §20 for the full change list. |
 | 3 | 2026-12-05 | **Loose (weight/volume-based) products** alongside packaged products, **Hindi + English UI and product content**, **accessibility for customers who cannot read comfortably**, optional browser-native **audio assistance**. New §21–§24; conflicts with existing architecture and Phase 1 code in §24; full change list in §25. Nothing from Revisions 1–2 removed. |
 | 3.1 | 2026-12-05 | Final corrections: verified project status (§0.2), exact-quantity charging and separate weighing adjustments, explicit additive cart merge with summary/undo, Devanagari search via explicit terms and aliases (no vowel folding, no English stemming), bounded BigInt price arithmetic, development / pilot / production deployment stages with owner acceptance, audio privacy notice before permission, picture-first visual shopping, cross-reference check. Change list in §26. |
+| 3.2 | 2026-12-05 | **Phase 6B — admin team & control**: owner / manager / staff roles with a shared permission map enforced on the server, team page (promote, invite link, change role, disable, log out everywhere, last-owner protection), admin activity log, review moderation, role-aware admin navigation and a staff task card. New §27; change list in §27.9. Nothing removed. |
 
 ---
 
@@ -226,7 +227,8 @@ Money is stored as **integers in paise** (₹49.50 → 4950). Times are stored i
 | email | String, required, unique, lowercase, indexed |
 | phone | String, 10-digit Indian mobile, unique (sparse) |
 | password | String, bcrypt hash, `select:false` |
-| role | enum `customer` \| `admin`, default customer |
+| role | enum `customer` \| `admin`, default customer. *(Rev 3.2, Phase 6B)* becomes `customer` \| `staff` \| `manager` \| `owner`; existing `admin` accounts migrate to `owner` (§27.1) |
+| staffMeta *(Rev 3.2)* | { addedBy: User ref, addedAt, disabledBy, disabledAt, lastAdminActionAt } — set only for staff roles |
 | isActive | Boolean |
 | whatsappOptIn | { granted: Boolean, at: Date, source } — explicit consent, required before any API message (§12) |
 | failedLoginCount, lockUntil | brute-force lockout |
@@ -361,6 +363,12 @@ code (unique, uppercase), description, type (`percent` \| `flat`), value, maxDis
 ### WebhookEvent  *(new)*
 { provider `razorpay`, eventId (unique, from `x-razorpay-event-id`), event, payloadHash, processedAt, result } — **idempotency** for webhooks; TTL 90 days.
 
+### AdminAuditLog  *(Rev 3.2, Phase 6B)*
+{ actor: User ref, actorRole, action (stable code, e.g. `product.price_changed`, `order.refund_initiated`, `team.role_changed`), target {type, id, label}, summary {before, after} (only the changed fields, capped at 2 KB), ip (truncated /24), userAgentHash, at } — append-only; indexes {at:-1}, {actor:1, at:-1}, {action:1, at:-1}; **TTL 365 days** (§27.3).
+
+### AdminInvite  *(Rev 3.2, Phase 6B)*
+{ email, role `staff` \| `manager`, tokenHash (SHA-256, the raw token is never stored), invitedBy, expiresAt (TTL 24 h), usedAt, revokedAt } (§27.2).
+
 ### Counter
 {_id: "order-YYMMDD", seq} for atomic order numbers.
 
@@ -480,9 +488,13 @@ Rules:
 | Admin – inventory | `POST /admin/inventory/adjust` {variantId, delta \| setTo, reason, note}, `GET /admin/inventory/movements?product&sku&reason&from&to`, `GET /admin/inventory/low-stock` |
 | Admin – import/export | `GET /admin/import/templates/:type.(xlsx\|csv)`, `POST /admin/import/preview` (multipart), `GET /admin/import/:jobId`, `POST /admin/import/:jobId/apply`, `GET /admin/import/:jobId/errors.csv`, `GET /admin/export/products.(xlsx\|csv)`, `GET /admin/export/orders.(xlsx\|csv)?from&to`, `GET /admin/export/inventory-movements.csv` |
 | Admin – store ops | `POST /admin/store/pause` {message, messageHi, until}, `POST /admin/store/resume`, `PUT /admin/store/mode` |
+| Admin – team *(Rev 3.2, 6B, owner only)* | `GET /admin/team`, `POST /admin/team/promote` {email \| phone, role}, `POST /admin/team/invites` {email, role}, `DELETE /admin/team/invites/:id`, `PATCH /admin/team/:userId/role` {role}, `POST /admin/team/:userId/disable`, `POST /admin/team/:userId/enable`, `POST /admin/team/:userId/logout-all`; public `GET /auth/invite/:token` (check) and `POST /auth/invite/:token/accept` {name, password} |
+| Admin – activity *(Rev 3.2, 6B, owner only)* | `GET /admin/activity?actor&action&targetType&from&to&page`, `GET /admin/activity/export.csv?from&to` |
+| Admin – reviews *(Rev 3.2, 6B)* | `GET /admin/reviews?status=visible\|hidden\|reported&product&page`, `PATCH /admin/reviews/:id` {hidden, reason}; customer `POST /products/:slug/reviews/:id/report` (rate-limited) |
+| Admin – me *(Rev 3.2, 6B)* | `GET /admin/me` → {role, permissions[]} so the client can build the role-aware navigation |
 | Admin changes *(Rev 3)* | `/admin/products` create/update accept `nameHi`, `descriptionHi`, `searchKeywordsHi`, image `altEn/altHi`, and variants with `kind` + `loose`; **`POST /admin/products/preview-price`** {loose config, sampleQtys} → prices for the live "customer will see" preview; `GET /admin/products?type=packaged\|loose&missingHindi=true&missingImage=true`; **`PATCH /admin/products/:id/variants/:variantId/price`** and **`PATCH …/stock`** (independent price-only / stock-only updates — stock goes through `inventory.service`); `POST /admin/inventory/adjust` accepts `{variantId, delta \| setTo}` in base units **or** `{quantity: "2.5 kg"}` parsed server-side by `@mks/shared` (unit must match the variant's measure); low-stock list shows loose stock in kg/L; import templates/exports gain loose and Hindi columns (§9) |
 
-All admin routes: `protect` + `adminOnly`. Rate limits: auth 10/15 min per IP + per-account lockout, imports 20/hour, general 300/15 min.
+All admin routes: `protect` + `adminOnly`. *(Rev 3.2)* From Phase 6B, `adminOnly` becomes `staffOnly` (any of `staff`/`manager`/`owner`) and each route also declares `requirePermission(<code>)` from `shared/permissions.js` (§27.1). Rate limits: auth 10/15 min per IP + per-account lockout, imports 20/hour, general 300/15 min.
 
 *(Rev 3)* **Error format**: the existing response `{ success:false, message, details }` (Phase 1 `middleware/error.js`) gains two **additive** fields: `code` (stable, e.g. `INSUFFICIENT_STOCK`, `QTY_BAD_STEP`, `STORE_PAUSED`, `PINCODE_NOT_SERVED`, `VALIDATION_FAILED`) and `params` (values for the message). `message` stays English (logs + fallback); `details[]` entries gain a `code` per field. The client translates `code` + `params` with i18next and falls back to `message`. Existing consumers keep working.
 
@@ -517,11 +529,12 @@ All admin routes: `protect` + `adminOnly`. Rate limits: auth 10/15 min per IP + 
 | **4. Checkout, addresses, orders** | Address book, pincode check, **store status / pause enforcement, delivery windows & capacity, pickup with instructions**, order summary, COD placement, confirmation, history/detail/timeline, **cancellation with reasons**. *(Rev 3)* Order snapshot fields for loose lines and `customerLanguage`; **simplified checkout** (§23.2); translated statuses, payment messages and errors; clear success screen with icon + text | COD end-to-end with mixed packaged + loose cart in both languages; duplicate-order test passes |
 | **5. Backend hardening & inventory** | Transactions + `InventoryMovement`, idempotency, expiry sweep, **low-stock thresholds**, **Socket.IO stock/order events + polling fallback**, reviews, indexes. *(Rev 3)* Loose stock through the same atomic path, `weighing_variance`, unit snapshots on movements, loose concurrency + cancellation-restore tests | **Concurrency test** passes for packaged **and** loose; movements reconcile with stock |
 | **6. Admin dashboard** | Stats, product CRUD + variants + Cloudinary, categories, **inventory adjust/history/low-stock**, orders (search/filter/accept/reject/status), **packing queue + pick list + packing slips**, customers, coupons, **store operations settings**, **Excel/CSV templates, import preview, apply, error report, export**, **admin WhatsApp status-update links**. *(Rev 3)* Packaged/loose product form with plain-language fields and live price preview, Hindi name/description fields, missing-Hindi / missing-image filters, independent price-only and stock-only edits, loose stock in kg/L, pick list in kg/L, loose + Hindi columns in import/export (UTF-8 BOM), plain-language validation messages | Every admin action verified in browser; non-admin gets 403 on every admin route; a loose product can be created, imported and exported without technical knowledge |
+| **6B. Admin team & control** *(Rev 3.2, new — after 6)* | Roles `owner`/`manager`/`staff` + `shared/permissions.js` + `requirePermission` on every admin route, `migrate-roles.js` (`admin` → `owner`); **Team page** (promote, invite link, change role, disable/enable, log out everywhere, last-owner protection); **AdminAuditLog** written by every admin change + **Activity page**; **review moderation**; role-aware sidebar, Hindi/English labels, staff "today's tasks" card (§27) | Every admin route returns the correct status for all four roles (auto-enumerated test); the last owner cannot be removed or demoted; a disabled account loses its session immediately; every admin change writes exactly one activity record; verified in browser as owner, manager and staff |
 | **7. Razorpay, refunds, notifications** | Razorpay order/verify/webhook (raw-body), payment failure & retry, late-capture auto-refund, **refund lifecycle**, optional WhatsApp Cloud API (off by default). *(Rev 3)* Translated payment/refund messages | Tested with Razorpay **test-mode keys** if provided; otherwise built, documented, hidden |
 | **7A. Optional audio assistance** *(Rev 3, new)* | `SpeakButton` (speechSynthesis) on key instructions, product name + price, cart total, checkout steps, order status; `VoiceSearchButton` (single-shot SpeechRecognition, `hi-IN` / `en-IN`); support detection, permission explainer, fallbacks (§23.3) | Ordering works identically with audio unsupported/denied; privacy notice shown before any mic permission request; no network request carries audio from our code; tests in §16 pass |
 | **8. Testing, security, deployment** | Full test suite (§16), security review, **Atlas transaction verification (§10.2)**, Lighthouse pass, Cloudflare Pages + Pages Function proxy, Render blueprint (`render.yaml`), backup script, README + DEPLOYMENT.md + OPERATIONS.md. *(Rev 3)* Playwright + axe suite, Hindi review of all strings by a native speaker (you or someone you choose), `Permissions-Policy` header, OPERATIONS.md in simple Hindi + English | All tests green locally and against an Atlas test database; production build runs; **pilot launch only after the owner signs the §17.8 acceptance** |
 
-*(Rev 3.1)* **Order confirmed: 1 ✅ → 2 ✅ → 1A → 2B → 3 → … → 8.** Phase 2 was completed before Revision 3 was approved, so its Rev 3 additions moved to **2B**. Dependencies between phases: 1A must land before 2B and 3 (every later screen is built with `t()` and the shared quantity module from the start — retrofitting later costs more). Loose products are split across 2B (model, PDP), 3 (cart), 4 (order snapshot), 5 (inventory proof) and 6 (admin/import), so each phase stays testable. 7A depends only on 1A and can move earlier if you prefer.
+*(Rev 3.1)* **Order confirmed: 1 ✅ → 2 ✅ → 1A → 2B → 3 → … → 8.** Phase 2 was completed before Revision 3 was approved, so its Rev 3 additions moved to **2B**. Dependencies between phases: 1A must land before 2B and 3 (every later screen is built with `t()` and the shared quantity module from the start — retrofitting later costs more). Loose products are split across 2B (model, PDP), 3 (cart), 4 (order snapshot), 5 (inventory proof) and 6 (admin/import), so each phase stays testable. 7A depends only on 1A and can move earlier if you prefer. *(Rev 3.2)* **6B** depends on 6 (it wraps the existing admin routes) and must land before the §17.8 owner acceptance, so a real launch never runs with a single shared admin login.
 
 At the end of each phase: list files changed, explain what was built, run the app, test it in the browser, report remaining issues.
 
@@ -664,6 +677,7 @@ Encoding: CSV exports are **UTF-8 with BOM** so Excel on Windows shows Hindi cor
 - Password policy: ≥ 12 chars, not equal to email, not in a common-password list, not the `.env.example` placeholder; bcrypt-hashed.
 - Production boot warns loudly if `ADMIN_PASSWORD` is still present in the environment; README instructs removing it after bootstrap.
 - Admin login: stricter rate limit + account lockout (5 failures → 15 min), generic error messages, `refreshTokenVersion` bump on password change logs out other sessions.
+- *(Rev 3.2, Phase 6B)* `create-admin` creates (or `--promote`s to) an **`owner`**. Everyone else who helps run the shop is added from the Team page with the least role they need (§27.2) — the owner's login is never shared.
 
 ### 15.2 Password reset
 - Token: 32 random bytes, only its SHA-256 hash stored, 15-min expiry, single use, all sessions revoked after reset.
@@ -719,6 +733,10 @@ All API tests run with Vitest + Supertest against `MongoMemoryReplSet`; selected
 | **Duplicate order prevention** | Same idempotency key twice (also in parallel) → one order, one stock decrement |
 | **CSV/Excel import** | Template round-trip; row validation errors; duplicate SKU detection; safe-update mode doesn't create; set vs adjust stock; formula-injection cells kept as text; error report contents; re-apply blocked; movements written |
 | **Admin authorization** | Every `/admin/*` route: no auth → 401, customer → 403, admin → 2xx (route table auto-enumerated so new routes can't be missed) |
+| **Role permissions** *(Rev 3.2, 6B)* | The same auto-enumerated route table × `staff`/`manager`/`owner`: each route answers 2xx or 403 exactly as `shared/permissions.js` says; a route without a declared permission fails the test; a disabled staff account → 401 on its next request |
+| **Team safety** *(Rev 3.2, 6B)* | Last owner cannot be demoted, disabled or removed (409); an owner cannot demote themselves; invite token single-use, expires after 24 h, stored only as a hash; promote of an unknown email → 404 with a generic message; role change bumps `refreshTokenVersion` |
+| **Activity log** *(Rev 3.2, 6B)* | Every state-changing admin route writes exactly one `AdminAuditLog` record (auto-enumerated); a failed (4xx/5xx) action writes none; summaries never contain password hashes, tokens or full addresses; records are not editable or deletable through any route |
+| **Review moderation** *(Rev 3.2, 6B)* | Hidden reviews disappear from `GET /products/:slug/reviews` and from the rating average; report endpoint rate-limited; staff cannot moderate |
 | Pricing integrity | Client-sent prices ignored; coupon rules; delivery fee/free threshold; minimum order |
 | Store operations | Paused / closed → order rejected; full or past-cutoff slot rejected; slot capacity under concurrency |
 | Auth & reset | Lockout, token single-use/expiry, generic responses, no token in production responses/logs |
@@ -1106,3 +1124,73 @@ No previously approved feature is removed; the free-tier policy (§11) is unchan
 8. **Visual shopping (§3, §4 User/Category/StoreSettings, §6 preferences, §8 Phases 1A/2B, new §23.4, §16)** — picture-first category tiles with photos, icons and short bilingual labels; second picture level; optional Picture mode for listings; bilingual alt text, keyboard access, image fallbacks; tests.
 9. **Final validation** — all `§` cross-references checked (fixed `§6.2` → `§5.4`, `§21.3` → `§5.1/§5.7`, weighing/migration numbering); assumptions reordered and extended (§19 #9, #10); conflicts table extended (§24 #17–#21); revision history updated; no age-restricted product, age-verification or related ordering functionality exists in this document or the committed code.
 
+
+---
+
+## 27. Phase 6B — admin team & control  *(Rev 3.2, new)*
+
+**Baseline.** Phase 6 gives one role, `admin`, with full access to all ten admin sections (overview, products, categories, inventory, orders, packing, customers, coupons, settings, import/export). The server already enforces `protect` + `adminOnly` on every `/api/v1/admin/*` route, and `phase6.adminAuth.test.js` enumerates them. The gap is that the shop owner can't give a packer or helper limited access, can't see who changed what, and can't moderate reviews. Phase 6B closes that gap without removing any Phase 6 feature.
+
+### 27.1 Roles and permissions
+- `User.role`: `customer` | `staff` | `manager` | `owner`. `migrate-roles.js` (idempotent) changes every `admin` to `owner`; the code keeps accepting `admin` as an alias for `owner` until the migration has run in every environment.
+- **`shared/permissions.js`** is the single source: `PERMISSIONS` (stable codes such as `orders.view`, `orders.status.packing`, `orders.status.any`, `orders.cancel`, `orders.refund`, `products.view`, `products.edit`, `inventory.adjust`, `customers.view`, `customers.manage`, `coupons.manage`, `import.apply`, `export.run`, `settings.edit`, `store.pause`, `store.acceptLaunch`, `reviews.moderate`, `team.manage`, `activity.view`) and `ROLE_PERMISSIONS` per role. The server and the client both import it.
+- Server: `staffOnly` replaces `adminOnly` at the router level. Every route adds `requirePermission(code)`; a route without a declared permission fails the enumeration test (§16). The client gate (`AdminRoute`, sidebar) is a convenience only.
+
+| Area | Staff (packer) | Manager | Owner |
+|---|---|---|---|
+| View orders, packing queue, pick list, packing slips | ✅ | ✅ | ✅ |
+| Change order status | packing steps only (`confirmed → packed → ready/out_for_delivery`) | ✅ | ✅ |
+| Products, categories, stock | view only | ✅ edit, adjust stock | ✅ |
+| Customers | — | view (contact details masked except for their open orders) | ✅ incl. reset link |
+| Cancel orders | — | ✅ (reason required) | ✅ |
+| Refunds (initiate / manual) | — | — | ✅ |
+| Coupons, import apply, exports | — | ✅ | ✅ |
+| Settings, delivery windows, banners | — | — | ✅ |
+| Pause / resume store | — | ✅ | ✅ |
+| Accept launch (§17.8), store mode | — | — | ✅ |
+| Review moderation | — | ✅ | ✅ |
+| Team page, activity log | — | — | ✅ |
+
+### 27.2 Team page (`/admin/team`, owner only)
+- **List**: name, role, contact, last admin action, status (active / disabled / invited).
+- **Add someone**, two ways:
+  1. **Promote** an existing customer account by email or phone and pick `staff` or `manager`.
+  2. **Invite link**: the owner enters an email and a role; the server creates an `AdminInvite` (token hash only, 24 h, single use). The link goes out through the existing password-reset email channel, or in development it is shown once on screen and logged, same as §15.2. The new person sets their own name and password on `/invite/:token`. The owner never types or sees anyone else's password.
+- **Change role**, **disable / enable**, and **log out everywhere** (`refreshTokenVersion` bump). Disabling also blocks login and ends the session on the next request.
+- **Safety rules**: the last active owner can't be demoted, disabled or removed (409, plain-language message). An owner can't demote themselves. Additional owners are allowed but need a confirmation step. Every action asks for confirmation and writes an activity record.
+
+### 27.3 Activity log (`/admin/activity`, owner only)
+- Every state-changing admin route (product/price/stock edits, order status, cancellations, refunds, coupons, settings, store pause/resume/mode, import apply, review moderation, team changes) writes one `AdminAuditLog` record (§4) **after** the change succeeds, in the same transaction where one exists.
+- Summaries hold only the changed fields (e.g. price ₹52 → ₹55, stock +5 kg, reason). They never hold passwords, tokens, payment secrets or full customer addresses.
+- Page: newest first, filters for person, action and date; each row is a plain sentence in the chosen language ("Ravi changed the price of Toor Dal 1 kg from ₹160 to ₹165"). CSV export for a date range.
+- Append-only (no edit or delete route). TTL 365 days keeps it inside Atlas M0 (§11); expected size is well under 10 MB/year for one shop.
+
+### 27.4 Review moderation
+- `Review` gains `hidden: Boolean`, `hiddenReason`, `hiddenBy`, `reportCount`. Hidden reviews are left out of public lists and the rating average (recomputed on change).
+- Admin list with filters visible / hidden / reported; hide or show with a reason. Customers can report a review (rate-limited, one report per account per review).
+
+### 27.5 Admin experience
+- `GET /admin/me` returns the role and permissions; the sidebar (`adminNav.js` gains a `permission` field per section) shows only what the person may use. A direct URL to a hidden section shows a friendly "You don't have access to this — ask the owner" screen, and the API still answers 403.
+- Buttons the person can't use are hidden, not just disabled, so staff screens stay simple.
+- **Staff "today's tasks" card** on Overview: orders to pack by delivery window, items running low. One tap opens the packing queue.
+- Same Rev 3 rules as the rest of admin: Hindi/English labels, controls ≥ 48 px, plain-language errors (§22, §23).
+
+### 27.6 Security notes
+- Role changes, disable and logout-all take effect on the **next request**, because `protect` reloads role / isActive / `refreshTokenVersion` from the database (no role in a long-lived token).
+- Invite and promote endpoints use `checkOrigin` and `adminWriteLimiter`. Accepting an invite uses the auth rate limit, and the §15.1 password policy applies to invited accounts.
+- Socket.IO admin rooms (§13) join by permission (`orders.view`), not by role name.
+
+### 27.7 Free-tier impact
+No new paid service. Two small collections (`AdminAuditLog`, `AdminInvite`), both with TTL indexes. Emails use the existing reset-email path (§15.2). The free-tier policy in §11 is unchanged.
+
+### 27.8 Order of work and done-when
+6B.1 roles + permissions + migration → 6B.2 team page + invites → 6B.3 activity log → 6B.4 review moderation and 6B.5 admin experience. Done when the §16 tests "Role permissions", "Team safety", "Activity log" and "Review moderation" pass, all Phase 6 tests still pass, and each role has been verified in the browser at 360 px and 1280 px.
+
+### 27.9 Revision 3.2 — list of modifications
+1. **Header and revision history**: Rev 3.2 entry.
+2. **§4 User**: `role` gains `staff` / `manager` / `owner` (`admin` → `owner`), plus a new `staffMeta` field. **§4** adds the new `AdminAuditLog` and `AdminInvite` models.
+3. **§6 API**: new rows for Admin – team, activity, reviews and me, the public invite endpoints and the review report endpoint. The admin guard note now describes `staffOnly` + `requirePermission`.
+4. **§8 Phases**: new **6B** row after 6, plus a dependency note (after 6, before the §17.8 acceptance).
+5. **§15.1**: `create-admin` creates an owner; everyone else is added from the Team page.
+6. **§16 Tests**: new rows for Role permissions, Team safety, Activity log and Review moderation.
+7. **New §27** (this section). Nothing from earlier revisions was removed, and the free-tier policy is unchanged.

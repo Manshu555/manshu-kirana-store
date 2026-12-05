@@ -11,7 +11,8 @@
     "test": "vitest run",
     "create-admin": "node src/scripts/create-admin.js",
     "verify:atlas": "node src/scripts/verify-atlas.js",
-    "backup": "node src/scripts/backup.js"
+    "backup": "node src/scripts/backup.js",
+    "attach-images": "node src/scripts/attach-product-images.js"
   },
   "dependencies": {
     "@mks/shared": "0.1.0",

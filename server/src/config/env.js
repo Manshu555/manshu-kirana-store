@@ -32,6 +32,10 @@ const schema = z
       .optional()
       .transform((v) => (v === undefined ? true : v === 'true' || v === '1')),
     EXPIRY_SWEEP_INTERVAL_MS: z.coerce.number().int().min(10_000).max(3_600_000).default(300_000),
+    // Phase 6 — admin account for the in-memory development database only (ignored with MONGODB_URI set).
+    // Real databases use `npm run create-admin -w server`.
+    DEV_ADMIN_EMAIL: z.string().trim().optional().default(''),
+    DEV_ADMIN_PASSWORD: z.string().optional().default(''),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -53,6 +57,9 @@ const schema = z
       }
       if (env.REALTIME_TICKET_SECRET && env.REALTIME_TICKET_SECRET.length < 32) {
         ctx.addIssue({ code: 'custom', path: ['REALTIME_TICKET_SECRET'], message: 'must be at least 32 characters when set' });
+      }
+      if (env.DEV_ADMIN_EMAIL || env.DEV_ADMIN_PASSWORD) {
+        ctx.addIssue({ code: 'custom', path: ['DEV_ADMIN_EMAIL'], message: 'must not be set in production (use npm run create-admin)' });
       }
       if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
         ctx.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'must differ from JWT_ACCESS_SECRET' });

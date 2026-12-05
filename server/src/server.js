@@ -7,6 +7,7 @@ import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
 import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
 import { attachRealtime, closeRealtime } from './realtime/index.js';
+import { ensureAdminAccount } from './services/adminAccount.service.js';
 
 async function main() {
   const { inMemory } = await connectDB();
@@ -21,6 +22,17 @@ async function main() {
     if (count === 0) {
       const summary = await runSeed({ quiet: true });
       console.log(`[seed] loaded ${summary.categories} categories and ${summary.products} products`);
+    }
+  }
+
+  // Local development only: the in-memory database starts empty, so an admin can be supplied through
+  // DEV_ADMIN_EMAIL / DEV_ADMIN_PASSWORD (env.js rejects them in production). Never applied to a real database.
+  if (inMemory && env.DEV_ADMIN_EMAIL && env.DEV_ADMIN_PASSWORD) {
+    try {
+      const r = await ensureAdminAccount({ email: env.DEV_ADMIN_EMAIL, password: env.DEV_ADMIN_PASSWORD });
+      console.log(`[admin] development admin ${r.action}: ${r.email}`);
+    } catch (err) {
+      console.error(`[admin] development admin not created: ${err.message}`);
     }
   }
 

@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router';
 import { StoreLayout } from '../layouts/StoreLayout.jsx';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
 import { AdminRoute } from './AdminRoute.jsx';
+import { ADMIN_SECTIONS } from '../features/admin/adminNav.js';
 import HomePage from '../features/catalog/HomePage.jsx';
 import { LoaderCircle } from 'lucide-react';
 
@@ -19,6 +20,9 @@ const AccountPage = lazy(() => import('../features/auth/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('../features/account/AddressesPage.jsx'));
 const ComingSoon = lazy(() => import('../features/misc/ComingSoon.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
+const AdminLayout = lazy(() => import('../layouts/AdminLayout.jsx').then((m) => ({ default: m.AdminLayout })));
+const AdminOverviewPage = lazy(() => import('../features/admin/OverviewPage.jsx'));
+const AdminPendingPage = lazy(() => import('../features/admin/AdminPendingPage.jsx'));
 
 const Fallback = () => (
   <div className="grid min-h-[50vh] place-items-center">
@@ -50,11 +54,18 @@ export default function AppRoutes() {
             <Route path="account/addresses" element={<AddressesPage />} />
             <Route path="account/wishlist" element={<WishlistPage />} />
           </Route>
-          <Route element={<AdminRoute />}>
-            <Route path="admin" element={<ComingSoon titleKey="admin" phase={6} />} />
-          </Route>
           <Route path="checkout" element={<ComingSoon titleKey="checkout" phase={4} />} />
           <Route path="*" element={<NotFound />} />
+        </Route>
+        {/* Admin (Phase 6): own layout, outside the storefront chrome. The API enforces admin access. */}
+        <Route path="admin" element={<AdminRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route index element={<AdminOverviewPage />} />
+            {ADMIN_SECTIONS.filter((s) => s.key !== 'overview').map((s) => (
+              <Route key={s.key} path={s.path.replace('/admin/', '')} element={<AdminPendingPage section={s.key} />} />
+            ))}
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
       </Routes>
     </Suspense>

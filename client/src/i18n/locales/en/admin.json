@@ -1,0 +1,97 @@
+{
+  "title": "Admin",
+  "pageTitle": "{{title}} · Admin",
+  "storeAdmin": "Store admin",
+  "openDashboard": "Admin dashboard",
+  "navLabel": "Admin sections",
+  "openMenu": "Open admin menu",
+  "menu": "Menu",
+  "viewStore": "View store",
+  "logout": "Log out",
+  "signedInAs": "Signed in as {{name}}",
+  "nav": {
+    "overview": "Overview",
+    "products": "Products",
+    "categories": "Categories",
+    "inventory": "Inventory",
+    "orders": "Orders",
+    "packing": "Packing",
+    "customers": "Customers",
+    "coupons": "Coupons",
+    "settings": "Store settings",
+    "importExport": "Import / Export"
+  },
+  "pending": {
+    "title": "{{title}} is being built",
+    "message": "This admin section arrives in step {{step}} of the admin dashboard. Nothing here is live yet.",
+    "back": "Back to overview"
+  },
+  "toast": {
+    "refreshFailed": "Couldn't refresh. Showing the last numbers.",
+    "refreshed": "Numbers updated"
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "How the store is doing, from live data.",
+    "rangeLabel": "Period",
+    "range": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days"
+    },
+    "refresh": "Refresh",
+    "updatedAt": "Updated {{time}}",
+    "loading": "Loading overview",
+    "loadFailed": "Couldn't load the overview.",
+    "sections": {
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "queue": "Needs attention now",
+      "catalogue": "Catalogue",
+      "customers": "Customers"
+    },
+    "cards": {
+      "placed": "Orders placed",
+      "cancelled": "Cancelled",
+      "awaitingOnlinePayment": "Waiting for online payment",
+      "paymentNotCompleted": "Online payment not completed",
+      "netRevenue": "Net revenue",
+      "grossRevenue": "Gross revenue",
+      "refunded": "Refunded",
+      "revenueOrders": "Orders counted in revenue",
+      "toConfirm": "To confirm",
+      "toPack": "To pack",
+      "packed": "Packed, ready to go",
+      "outForDelivery": "Out for delivery",
+      "refundsNeedingAttention": "Refunds needing attention",
+      "activeProducts": "Active products",
+      "inactiveProducts": "Hidden products",
+      "outOfStock": "Out of stock",
+      "lowStock": "Low or out of stock",
+      "missingHindi": "Without a Hindi name",
+      "missingImage": "Without a photo",
+      "customersTotal": "Customers",
+      "customersNew": "New in this period"
+    },
+    "hints": {
+      "orders_one": "{{count}} order",
+      "orders_other": "{{count}} orders",
+      "variants": "pack sizes and loose items",
+      "allTime": "Current total, not limited to the period"
+    },
+    "noOrders": {
+      "title": "No orders in this period yet",
+      "message": "Orders and revenue will appear here as soon as customers order."
+    },
+    "definitions": {
+      "title": "How these numbers are calculated",
+      "period": "Period: from midnight ({{timezone}}) until now, by the time each order was placed.",
+      "placed": "Orders placed: every order in the period except orders still waiting for online payment and orders cancelled automatically because online payment failed or timed out. Orders cancelled by a customer or by you are included, and also shown under Cancelled.",
+      "revenue": "Gross revenue: the order total of online orders that were paid (including ones later refunded) plus cash-on-delivery orders that were delivered. A cash order that is not delivered yet is an order, but not revenue.",
+      "refunded": "Refunded: refunds that have been completed (status processed) on those orders. Pending or failed refunds are not subtracted; they appear under Needs attention.",
+      "net": "Net revenue: gross revenue minus refunded.",
+      "current": "Needs attention and Catalogue show the current totals, whatever period is chosen.",
+      "money": "All amounts are calculated in paise on the server and shown in rupees."
+    }
+  }
+}

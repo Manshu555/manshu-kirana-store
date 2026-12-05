@@ -13,6 +13,7 @@ import cartRoutes from './cart.routes.js';
 import wishlistRoutes from './wishlist.routes.js';
 import ordersRoutes from './orders.routes.js';
 import paymentRoutes from './payment.routes.js';
+import adminRoutes from './admin.routes.js';
 
 const router = Router();
 
@@ -111,5 +112,6 @@ router.use('/cart', cartRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/orders', ordersRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/admin', adminRoutes); // Phase 6: protect + adminOnly for every /admin path
 
 export default router;

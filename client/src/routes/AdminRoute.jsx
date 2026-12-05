@@ -1,10 +1,22 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { LoaderCircle } from 'lucide-react';
+import { fetchMe } from '../features/auth/authSlice.js';
 
+/**
+ * Client-side gate for /admin screens. A convenience only: the API checks the session and the admin role on
+ * every /admin request (server/src/routes/admin.routes.js), so hiding screens here protects nothing by itself.
+ * The admin area has its own layout, so it starts the session check itself when nothing else has.
+ */
 export function AdminRoute() {
+  const dispatch = useDispatch();
   const location = useLocation();
-  const { user, checked } = useSelector((s) => s.auth);
+  const { user, checked, status } = useSelector((s) => s.auth);
+
+  useEffect(() => {
+    if (!checked && status === 'idle') dispatch(fetchMe());
+  }, [dispatch, checked, status]);
 
   if (!checked) {
     return (

@@ -107,6 +107,8 @@ const storeSettingsSchema = new mongoose.Schema(
     // Delivery
     deliveryEnabled: { type: Boolean, default: true },
     storeCoordinates: { type: coordinatesSchema, default: null },
+    // Home delivery only within deliveryRadiusKm of storeCoordinates (inactive until the store pin is saved)
+    geofenceEnabled: { type: Boolean, default: true },
     deliveryRadiusKm: {
       type: Number,
       default: DEFAULT_DELIVERY_RADIUS_KM,

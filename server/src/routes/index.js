@@ -7,7 +7,7 @@ import { optionalProtect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { homeSections, listCategories } from '../controllers/catalog.controller.js';
 import { getProduct, lineQuote, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
-import { checkDelivery, publicSettings, storeSlots, storeStatus } from '../controllers/store.controller.js';
+import { checkDelivery, checkLocation, publicSettings, storeSlots, storeStatus } from '../controllers/store.controller.js';
 import authRoutes from './auth.routes.js';
 import usersRoutes from './users.routes.js';
 import cartRoutes from './cart.routes.js';
@@ -88,6 +88,19 @@ router.get(
   '/delivery/check',
   validate({ query: z.object({ pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode') }) }),
   checkDelivery,
+);
+// Map preview only ("you are 7.2 km away"); orders are checked again against the saved address pin.
+router.get(
+  '/delivery/check-location',
+  validate({
+    query: z
+      .object({
+        lat: z.coerce.number().finite().min(-90).max(90),
+        lng: z.coerce.number().finite().min(-180).max(180),
+      })
+      .refine((c) => !(c.lat === 0 && c.lng === 0), { message: 'Invalid map location' }),
+  }),
+  checkLocation,
 );
 
 const lineQuoteLimiter = rateLimit({

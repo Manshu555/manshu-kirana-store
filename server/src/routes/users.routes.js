@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { isValidCoordinates } from '@mks/shared/geo';
 import { checkOrigin, protect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { updatePreferences } from '../controllers/auth.controller.js';
@@ -14,6 +15,15 @@ import {
 const router = Router();
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid address id');
 
+// Map pin: validated here and again by the model. Distance/eligibility are never accepted from the client.
+const coordinatesBody = z
+  .object({
+    lat: z.number().finite().min(-90).max(90),
+    lng: z.number().finite().min(-180).max(180),
+  })
+  .strict()
+  .refine((c) => isValidCoordinates(c), { message: 'Invalid map location' });
+
 const addressBody = z.object({
   label: z.string().trim().min(1).max(30).optional().default('Home'),
   name: z.string().trim().min(2).max(60),
@@ -24,6 +34,8 @@ const addressBody = z.object({
   city: z.string().trim().min(2).max(60),
   pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode'),
   deliveryInstructions: z.string().trim().max(200).optional().default(''),
+  coordinates: coordinatesBody.nullable().optional(),
+  formattedAddress: z.string().trim().max(300).optional().default(''),
   isDefault: z.boolean().optional(),
 });
 
@@ -37,6 +49,8 @@ const addressPatchBody = z.object({
   city: z.string().trim().min(2).max(60).optional(),
   pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode').optional(),
   deliveryInstructions: z.string().trim().max(200).optional(),
+  coordinates: coordinatesBody.nullable().optional(),
+  formattedAddress: z.string().trim().max(300).optional(),
   isDefault: z.boolean().optional(),
 });
 

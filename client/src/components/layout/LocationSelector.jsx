@@ -92,7 +92,7 @@ export function LocationSelector({ compact = false }) {
               <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
             )}
             <div>
-              <p className="font-semibold">{t(check.result.code || (check.result.deliverable ? 'DELIVERABLE' : 'NOT_SERVED'), { area: check.result.area, pincode: check.result.pincode, defaultValue: check.result.message })}</p>
+              <p className="font-semibold">{t(check.result.code || (check.result.deliverable ? 'DELIVERABLE' : 'NOT_SERVED'), { area: check.result.area, pincode: check.result.pincode, radiusKm: check.result.radiusKm, defaultValue: check.result.message })}</p>
               {check.result.deliverable && (
                 <Button size="sm" className="mt-3" onClick={() => setOpen(false)}>
                   {t('common:startShopping')}

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { get } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { useErrorText } from '../../hooks/useErrorText.js';
 import { formatPrice } from '../../utils/format.js';
+import { LocationPicker } from '../../components/location/LocationPicker.jsx';
 
 const emptyValues = {
   label: 'Home',
@@ -16,6 +18,8 @@ const emptyValues = {
   city: '',
   pincode: '',
   deliveryInstructions: '',
+  coordinates: null,
+  formattedAddress: '',
   isDefault: false,
 };
 
@@ -29,6 +33,19 @@ export function AddressForm({ initial = null, defaultName = '', defaultPhone = '
     ...(initial || {}),
   }));
   const [pinCheck, setPinCheck] = useState(null);
+  const geofence = useSelector((s) => s.store.settings?.geofence) || null;
+
+  // Map pin: always saved; reverse-geocoded details only fill fields the customer left empty
+  const onLocation = (coords, details) => {
+    setForm((f) => ({
+      ...f,
+      coordinates: coords,
+      formattedAddress: details?.formattedAddress ?? f.formattedAddress,
+      line1: f.line1 || details?.line1 || '',
+      city: f.city || details?.city || '',
+      pincode: f.pincode || details?.pincode || '',
+    }));
+  };
 
   useEffect(() => {
     setForm({
@@ -72,6 +89,8 @@ export function AddressForm({ initial = null, defaultName = '', defaultPhone = '
       city: form.city.trim(),
       pincode: form.pincode.trim(),
       deliveryInstructions: form.deliveryInstructions.trim(),
+      coordinates: form.coordinates || null,
+      formattedAddress: (form.formattedAddress || '').trim().slice(0, 300),
       isDefault: Boolean(form.isDefault),
     });
   };
@@ -84,6 +103,16 @@ export function AddressForm({ initial = null, defaultName = '', defaultPhone = '
           <span>{errorText(error)}</span>
         </div>
       )}
+
+      <fieldset className="space-y-2 rounded-2xl border border-ink-200 p-3.5">
+        <legend className="px-1 text-sm font-semibold text-ink-800">{t('location:map.pinTitle')}</legend>
+        <p className="text-sm text-ink-600">{t('location:map.pinIntro')}</p>
+        <LocationPicker value={form.coordinates} onChange={onLocation} geofence={geofence} />
+        {form.coordinates && form.formattedAddress && <p className="text-xs text-ink-600">{form.formattedAddress}</p>}
+        {!form.coordinates && geofence?.active && (
+          <p className="text-sm font-medium text-saffron-900">{t('location:map.pinNeeded')}</p>
+        )}
+      </fieldset>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('addresses.labelHeading')}>
         {[
@@ -217,7 +246,7 @@ export function AddressForm({ initial = null, defaultName = '', defaultPhone = '
             onChange={set('pincode')}
             className="mt-1.5 h-12 w-full rounded-xl border border-ink-300 px-3.5 text-base tabular text-ink-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
-          {pinCheck && (
+          {pinCheck && !geofence?.active && (
             <p className={`mt-1.5 flex items-center gap-1.5 text-sm font-medium ${pinCheck.deliverable ? 'text-brand-700' : 'text-saffron-900'}`}>
               {pinCheck.deliverable ? (
                 <>

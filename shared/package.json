@@ -11,7 +11,8 @@
     "./quantity": "./quantity.js",
     "./pricing": "./pricing.js",
     "./limits": "./limits.js",
-    "./looseRules": "./looseRules.js"
+    "./looseRules": "./looseRules.js",
+    "./geo": "./geo.js"
   },
   "scripts": {
     "test": "vitest run"

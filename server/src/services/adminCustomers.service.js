@@ -115,7 +115,7 @@ export async function getAdminCustomer(id) {
 
   return {
     customer: toSafeCustomerDTO(user, statsAgg[0] || null),
-    addresses: (user.addresses || []).map(toAddressDTO),
+    addresses: (user.addresses || []).map((a) => toAddressDTO(a)),
     recentOrders: orders.map((o) => ({
       id: String(o._id),
       orderId: o.orderId,

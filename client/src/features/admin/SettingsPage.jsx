@@ -8,6 +8,7 @@ import { ErrorState } from '../../components/ui/States.jsx';
 import { useErrorText } from '../../hooks/useErrorText.js';
 import { useAdminToast } from './AdminToast.jsx';
 import { paiseToRupeeStr, parseRupees } from './rupees.js';
+import { LocationPicker } from '../../components/location/LocationPicker.jsx';
 
 export default function SettingsPage() {
   const { t } = useTranslation('admin');
@@ -124,6 +125,9 @@ export default function SettingsPage() {
         pauseMessageHi: s.pauseMessageHi,
         businessHours: s.businessHours,
         deliveryEnabled: s.deliveryEnabled,
+        storeCoordinates: s.storeCoordinates || null,
+        deliveryRadiusKm: Number(s.deliveryRadiusKm) || 10,
+        geofenceEnabled: s.geofenceEnabled !== false,
         acceptOrdersWhenClosed: s.acceptOrdersWhenClosed,
         deliveryWindows: s.deliveryWindows,
         maxDaysAhead: Number(s.maxDaysAhead) || 2,
@@ -240,6 +244,55 @@ export default function SettingsPage() {
             </label>
           ))}
         </div>
+      </section>
+
+      {/* Delivery area (geofence) — saved through the admin-only settings API */}
+      <section className="space-y-3 rounded-2xl border border-ink-100 bg-white p-4">
+        <h2 className="text-lg font-extrabold text-ink-900">{t('settings.geo.title')}</h2>
+        <p className="text-sm text-ink-600">{t('settings.geo.intro')}</p>
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={s.geofenceEnabled !== false}
+            onChange={(e) => setS({ ...s, geofenceEnabled: e.target.checked })}
+            className="h-5 w-5 accent-brand-700"
+          />
+          {t('settings.geo.enabled')}
+        </label>
+        <label className="block max-w-xs">
+          <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.geo.radius')}</span>
+          <input
+            type="number"
+            min={0.5}
+            max={100}
+            step={0.5}
+            value={s.deliveryRadiusKm ?? 10}
+            onChange={(e) => setS({ ...s, deliveryRadiusKm: e.target.value })}
+            className="h-11 w-full rounded-xl border border-ink-300 px-3 text-base"
+          />
+        </label>
+        <LocationPicker
+          mode="store"
+          value={s.storeCoordinates}
+          radiusKm={Number(s.deliveryRadiusKm) || 10}
+          onChange={(coords) => setS((prev) => ({ ...prev, storeCoordinates: coords }))}
+          geofence={null}
+        />
+        {s.storeCoordinates ? (
+          <p className="text-sm text-ink-700">
+            {t('settings.geo.pinned', { lat: s.storeCoordinates.lat, lng: s.storeCoordinates.lng })}{' '}
+            <a
+              className="font-semibold text-brand-800 underline"
+              href={`https://www.openstreetmap.org/?mlat=${s.storeCoordinates.lat}&mlon=${s.storeCoordinates.lng}#map=18/${s.storeCoordinates.lat}/${s.storeCoordinates.lng}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t('settings.geo.check')}
+            </a>
+          </p>
+        ) : (
+          <p className="text-sm font-semibold text-saffron-900">{t('settings.geo.notSet')}</p>
+        )}
       </section>
 
       {/* Delivery & Charges */}

@@ -6,6 +6,7 @@ import { Product } from '../models/Product.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { effectiveVariantStock, stockStatus, toVariantDTO } from './catalog.service.js';
 import { ApiError } from '../utils/ApiError.js';
+import { geofenceActive } from './serviceability.service.js';
 
 const HI_UNIT_LABELS = { g: 'ग्राम', kg: 'किलो', ml: 'मि.ली.', l: 'लीटर', piece: 'पीस', packet: 'पैकेट', pack: 'पैक', dozen: 'दर्जन' };
 
@@ -201,7 +202,10 @@ export async function computeCart(
   const savings = Math.max(0, mrpTotal - itemsTotal);
   const freeDeliveryAbove = settings.freeDeliveryAbove ?? 0;
   const area = pincode ? settings.deliveryPincodes.find((p) => p.pincode === pincode && p.isActive) : null;
-  const pincodeServed = deliveryMethod !== 'home_delivery' || !pincode ? true : Boolean(area) && settings.deliveryEnabled;
+  const pincodeServed =
+    deliveryMethod !== 'home_delivery' || !pincode
+      ? true
+      : (Boolean(area) || geofenceActive(settings)) && settings.deliveryEnabled;
   const baseDeliveryFee = area?.fee ?? settings.deliveryFee ?? 0;
   const deliveryFee =
     itemsTotal === 0 || deliveryMethod === 'store_pickup' || (freeDeliveryAbove > 0 && itemsTotal >= freeDeliveryAbove)

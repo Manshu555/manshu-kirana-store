@@ -22,6 +22,7 @@ const addressSchema = new mongoose.Schema(
     city: { type: String, required: true, minlength: 2, maxlength: 60, set: cleanText },
     pincode: { type: String, required: true, trim: true, match: [/^\d{6}$/, 'Enter a valid 6-digit pincode'] },
     coordinates: { type: coordinatesSchema, default: null },
+    formattedAddress: { type: String, maxlength: 300, default: '', set: cleanText },
     deliveryInstructions: { type: String, maxlength: 200, default: '', set: cleanMultiline },
     isDefault: { type: Boolean, default: false },
   },

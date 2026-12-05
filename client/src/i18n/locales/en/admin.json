@@ -569,7 +569,16 @@
     "paymentTimeoutMinutes": "Online payment expiry (minutes)",
     "hoursTitle": "Weekly business hours",
     "closed": "Closed",
-    "remove": "Remove"
+    "remove": "Remove",
+    "geo": {
+      "title": "Delivery area (map)",
+      "intro": "Home delivery is allowed only for addresses pinned within this distance of the shop. Store Pickup stays open to everyone. Stand at the shop and use the phone’s location, or drag the pin onto the shop entrance.",
+      "enabled": "Limit home delivery to the delivery radius",
+      "radius": "Delivery radius (km)",
+      "pinned": "Shop pin: {{lat}}, {{lng}}.",
+      "check": "Check on OpenStreetMap",
+      "notSet": "Shop location not set: the radius check is off and the old pincode list is used until you place the shop pin and save."
+    }
   },
   "importExport": {
     "title": "Import / Export",

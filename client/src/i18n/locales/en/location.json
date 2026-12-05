@@ -8,5 +8,36 @@
   "pickupHint": "Outside our delivery area? Order online and pick up from the store counter.",
   "DELIVERABLE": "We deliver to {{area}} ({{pincode}})",
   "PICKUP_ONLY": "We don't deliver to {{pincode}} yet. You can still order for store pickup.",
-  "NOT_SERVED": "Sorry, we don't deliver to {{pincode}} yet."
+  "NOT_SERVED": "Sorry, we don't deliver to {{pincode}} yet.",
+  "RADIUS_CHECK": "We deliver within {{radiusKm}} km of the store. Pin your address on the map at checkout to confirm.",
+  "map": {
+    "pinTitle": "Your location on the map",
+    "pinIntro": "Use GPS, search, or tap the map. Drag the blue pin to your exact door.",
+    "pinNeeded": "Home delivery needs a map pin for this address. You can still save it and use Store Pickup.",
+    "useGps": "Use my current location",
+    "useShopGps": "Use this phone’s location (stand at the shop)",
+    "locating": "Finding your location…",
+    "search": "Search",
+    "searchPlaceholder": "Search area, street or landmark",
+    "searchFailed": "Search is not working right now. Tap the map or use GPS instead.",
+    "results": "Search results",
+    "noResults": "No places found. Try a nearby landmark, or tap the map.",
+    "mapLabel": "Map: tap to place your delivery pin",
+    "storeMapLabel": "Map: tap to place the shop pin",
+    "hint": "Tap the map or drag the pin to adjust. Map © OpenStreetMap contributors.",
+    "storeHint": "Tap the map or drag the pin onto the shop entrance. The green circle is the delivery area.",
+    "store": "Manshu Kirana Store",
+    "you": "Delivery location",
+    "inside": "{{distance}} km from the store — home delivery available (we deliver within {{radius}} km).",
+    "outside": "{{distance}} km from the store — outside our {{radius}} km delivery area. Choose Store Pickup instead.",
+    "lowAccuracy": "Your GPS is only accurate to about {{meters}} m. Check the pin and drag it to your exact location.",
+    "noStorePin": "Delivery area check starts once the shop sets its location.",
+    "gpsError": {
+      "denied": "Location permission was denied. Allow location in your browser settings, or search / tap the map instead.",
+      "unavailable": "Your location is not available right now. Search for your area or tap the map.",
+      "timeout": "Finding your location took too long. Try again outdoors, or search / tap the map.",
+      "unsupported": "This browser can’t share location. Search for your area or tap the map.",
+      "insecure": "Location works only on the secure (https) site. Search for your area or tap the map."
+    }
+  }
 }

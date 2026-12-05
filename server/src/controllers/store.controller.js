@@ -1,6 +1,7 @@
 import { StoreSettings, effectiveWindows } from '../models/StoreSettings.js';
 import { computeStoreStatus } from '../services/storeStatus.service.js';
 import { listAvailableSlots } from '../services/slot.service.js';
+import { checkServiceability, geofenceActive, publicGeofence } from '../services/serviceability.service.js';
 
 export async function publicSettings(_req, res) {
   const s = await StoreSettings.get();
@@ -26,6 +27,7 @@ export async function publicSettings(_req, res) {
       deliveryFee: s.deliveryFee,
       freeDeliveryAbove: s.freeDeliveryAbove,
       minOrderAmount: s.minOrderAmount,
+      geofence: publicGeofence(s),
       deliveryAreas: s.deliveryPincodes.filter((p) => p.isActive).map((p) => ({ pincode: p.pincode, area: p.area })),
       deliveryWindows: effectiveWindows(s, 'home_delivery').filter((w) => w.isActive).map((w) => ({ id: w.id, label: w.label, start: w.start, end: w.end })),
       pickupEnabled: s.pickupEnabled,
@@ -50,6 +52,25 @@ export async function checkDelivery(req, res) {
   const { pincode } = req.valid.query;
   const s = await StoreSettings.get();
   const area = s.deliveryPincodes.find((p) => p.pincode === pincode && p.isActive);
+  if (geofenceActive(s) && s.deliveryEnabled) {
+    // A pincode can straddle the radius: the exact address pin decides at checkout.
+    const radiusKm = s.deliveryRadiusKm;
+    res.json({
+      success: true,
+      data: {
+        pincode,
+        deliverable: true,
+        area: area?.area || null,
+        deliveryFee: area?.fee ?? s.deliveryFee,
+        freeDeliveryAbove: s.freeDeliveryAbove,
+        pickupEnabled: s.pickupEnabled,
+        code: 'RADIUS_CHECK',
+        radiusKm,
+        message: `We deliver within ${radiusKm} km of the store. Pin your address on the map at checkout to confirm.`,
+      },
+    });
+    return;
+  }
   const deliverable = Boolean(area) && s.deliveryEnabled;
   res.json({
     success: true,
@@ -67,6 +88,23 @@ export async function checkDelivery(req, res) {
         : s.pickupEnabled
           ? `We don't deliver to ${pincode} yet. You can still order for store pickup.`
           : `Sorry, we don't deliver to ${pincode} yet.`,
+    },
+  });
+}
+
+export async function checkLocation(req, res) {
+  const { lat, lng } = req.valid.query;
+  const s = await StoreSettings.get();
+  const r = checkServiceability(s, { lat, lng });
+  res.json({
+    success: true,
+    data: {
+      active: r.active,
+      deliverable: r.deliverable,
+      code: r.code,
+      distanceKm: r.distanceKm,
+      radiusKm: r.radiusKm,
+      pickupEnabled: s.pickupEnabled,
     },
   });
 }

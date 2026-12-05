@@ -2,6 +2,7 @@ import { DeliverySlotBooking } from '../models/DeliverySlotBooking.js';
 import { StoreSettings, effectiveWindows } from '../models/StoreSettings.js';
 import { computeStoreStatus, zonedNow } from './storeStatus.service.js';
 import { ApiError } from '../utils/ApiError.js';
+import { geofenceActive } from './serviceability.service.js';
 
 const toMinutes = (hhmm) => {
   const [h, m] = String(hhmm || '00:00').split(':').map(Number);
@@ -56,6 +57,17 @@ export function evaluateDelivery(settings, method = 'home_delivery', pincode = n
   }
 
   const area = settings.deliveryPincodes.find((p) => p.pincode === pincode && p.isActive);
+  // With the geofence on, distance (checked against the saved address pin) decides; the pincode list only sets fees.
+  if (!area && geofenceActive(settings)) {
+    return {
+      ok: true,
+      method,
+      code: 'DELIVERY_AVAILABLE',
+      deliveryFee: settings.deliveryFee ?? 0,
+      freeDeliveryAbove: settings.freeDeliveryAbove ?? 0,
+      area: null,
+    };
+  }
   if (!area) {
     return {
       ok: false,

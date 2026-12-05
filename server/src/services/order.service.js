@@ -8,6 +8,7 @@ import {
 import { StoreSettings } from '../models/StoreSettings.js';
 import { User } from '../models/User.js';
 import { resolveUserAddress } from './address.service.js';
+import { assertDeliverableLocation } from './serviceability.service.js';
 import { resolveDailyBatchForOrder } from './batchSchedule.service.js';
 import { reserveStockInTxn, restoreOrderStockInTxn } from './inventory.service.js';
 import { computeCart } from './pricing.service.js';
@@ -205,6 +206,10 @@ export async function createOrder(
       deliveryInstructions: addr.deliveryInstructions || '',
     };
     pincode = addr.pincode;
+    // Geofence: distance recomputed here from the stored address pin; nothing the browser says is trusted.
+    const geo = assertDeliverableLocation(settings, addr.coordinates);
+    if (addr.coordinates) shippingAddress.coordinates = addr.coordinates;
+    if (geo.active) shippingAddress.distanceKm = geo.distanceKm;
   }
 
   let wholesalePerm = { allowWholesale: false, account: null };

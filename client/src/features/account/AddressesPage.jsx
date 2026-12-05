@@ -166,6 +166,19 @@ export default function AddressesPage() {
                     {a.deliveryInstructions && (
                       <p className="mt-1 text-sm text-ink-500">{a.deliveryInstructions}</p>
                     )}
+                    {a.serviceability?.active && (
+                      <p
+                        className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          a.serviceability.deliverable ? 'bg-brand-100 text-brand-800' : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {a.serviceability.code === 'LOCATION_REQUIRED'
+                          ? t('checkout:address.geo.pinMissing')
+                          : a.serviceability.deliverable
+                            ? t('checkout:address.geo.inside', { distance: a.serviceability.distanceKm })
+                            : t('checkout:address.geo.outside', { distance: a.serviceability.distanceKm })}
+                      </p>
+                    )}
                   </div>
                 </div>
 

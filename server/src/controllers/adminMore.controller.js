@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { LIMITS } from '@mks/shared/limits';
 import { DAY_KEYS } from '../models/StoreSettings.js';
+import { isValidCoordinates } from '@mks/shared/geo';
+import { MAX_DELIVERY_RADIUS_KM, MIN_DELIVERY_RADIUS_KM } from '../models/geoSchema.js';
 import {
   generateAdminCustomerResetLink,
   getAdminCustomer,
@@ -147,6 +149,15 @@ export const updateSettingsBodySchema = z
       .optional(),
     closedDates: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reason: z.string().max(120).default('') })).optional(),
     deliveryEnabled: z.boolean().optional(),
+    // Delivery geofence (admin only: this router is behind protect + adminOnly on the server)
+    storeCoordinates: z
+      .object({ lat: z.number().finite().min(-90).max(90), lng: z.number().finite().min(-180).max(180) })
+      .strict()
+      .refine((c) => isValidCoordinates(c), { message: 'Invalid store location' })
+      .nullable()
+      .optional(),
+    deliveryRadiusKm: z.number().finite().min(MIN_DELIVERY_RADIUS_KM).max(MAX_DELIVERY_RADIUS_KM).optional(),
+    geofenceEnabled: z.boolean().optional(),
     deliveryDays: z.array(dayEnum).optional(),
     deliveryBlackoutDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional(),
     acceptOrdersWhenClosed: z.boolean().optional(),

@@ -1,8 +1,15 @@
 import { ADDRESS_MAX, User } from '../models/User.js';
+import { StoreSettings } from '../models/StoreSettings.js';
 import { ApiError } from '../utils/ApiError.js';
+import { checkServiceability } from './serviceability.service.js';
 
-export function toAddressDTO(a) {
-  return {
+/**
+ * @param {object} a         stored address
+ * @param {object} [settings] StoreSettings; when given, the DTO carries the server-computed delivery check
+ */
+export function toAddressDTO(a, settings = null) {
+  const coordinates = a.coordinates && Number.isFinite(a.coordinates.lat) ? { lat: a.coordinates.lat, lng: a.coordinates.lng } : null;
+  const dto = {
     id: String(a._id),
     label: a.label || 'Home',
     name: a.name,
@@ -12,18 +19,38 @@ export function toAddressDTO(a) {
     landmark: a.landmark || '',
     city: a.city,
     pincode: a.pincode,
+    formattedAddress: a.formattedAddress || '',
+    coordinates,
     deliveryInstructions: a.deliveryInstructions || '',
     isDefault: Boolean(a.isDefault),
   };
+  if (settings) {
+    const s = checkServiceability(settings, coordinates);
+    dto.serviceability = { active: s.active, deliverable: s.deliverable, code: s.code, distanceKm: s.distanceKm, radiusKm: s.radiusKm };
+  }
+  return dto;
 }
 
 function sortAddresses(list = []) {
   return [...list].sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
 }
 
+async function dtoMapper() {
+  const settings = await StoreSettings.get();
+  return (a) => toAddressDTO(a, settings);
+}
+
+/** Location fields: an address pin is saved together with its formatted address, or both are cleared. */
+function applyLocation(target, payload) {
+  if (payload.coordinates !== undefined) {
+    target.coordinates = payload.coordinates ? { lat: payload.coordinates.lat, lng: payload.coordinates.lng } : null;
+  }
+  if (payload.formattedAddress !== undefined) target.formattedAddress = payload.formattedAddress;
+}
+
 export async function listAddresses(userId) {
-  const user = await User.findById(userId).select('addresses').lean();
-  return sortAddresses(user?.addresses || []).map(toAddressDTO);
+  const [user, dto] = await Promise.all([User.findById(userId).select('addresses').lean(), dtoMapper()]);
+  return sortAddresses(user?.addresses || []).map(dto);
 }
 
 export async function addAddress(userId, payload) {
@@ -41,13 +68,17 @@ export async function addAddress(userId, payload) {
     for (const addr of user.addresses) addr.isDefault = false;
   }
 
-  user.addresses.push({ ...payload, isDefault: makeDefault });
+  const { coordinates, formattedAddress, ...rest } = payload;
+  const doc = { ...rest, isDefault: makeDefault };
+  applyLocation(doc, { coordinates, formattedAddress });
+  user.addresses.push(doc);
   await user.save();
 
+  const dto = await dtoMapper();
   const added = user.addresses[user.addresses.length - 1];
   return {
-    address: toAddressDTO(added),
-    addresses: sortAddresses(user.addresses).map(toAddressDTO),
+    address: dto(added),
+    addresses: sortAddresses(user.addresses).map(dto),
   };
 }
 
@@ -64,6 +95,7 @@ export async function updateAddress(userId, addressId, payload) {
   for (const key of fields) {
     if (payload[key] !== undefined) addr[key] = payload[key];
   }
+  applyLocation(addr, payload);
 
   if (payload.isDefault === true) {
     for (const other of user.addresses) {
@@ -76,9 +108,10 @@ export async function updateAddress(userId, addressId, payload) {
   }
 
   await user.save();
+  const dto = await dtoMapper();
   return {
-    address: toAddressDTO(addr),
-    addresses: sortAddresses(user.addresses).map(toAddressDTO),
+    address: dto(addr),
+    addresses: sortAddresses(user.addresses).map(dto),
   };
 }
 
@@ -96,7 +129,7 @@ export async function setDefaultAddress(userId, addressId) {
   }
   await user.save();
 
-  return sortAddresses(user.addresses).map(toAddressDTO);
+  return sortAddresses(user.addresses).map(await dtoMapper());
 }
 
 export async function deleteAddress(userId, addressId) {
@@ -115,7 +148,7 @@ export async function deleteAddress(userId, addressId) {
   }
   await user.save();
 
-  return sortAddresses(user.addresses).map(toAddressDTO);
+  return sortAddresses(user.addresses).map(await dtoMapper());
 }
 
 /** Looks up one saved address belonging cleanly to the user for order placement. */

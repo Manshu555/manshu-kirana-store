@@ -103,5 +103,7 @@
   "CRATE_RETURN_EXCEEDS_BALANCE": "Returned crate count cannot exceed the customer's pending crate balance.",
   "BATCH_UNAVAILABLE": "No upcoming delivery batch is available on the schedule.",
   "PAYMENT_NOT_COD": "Only Cash on Delivery orders can be manually marked paid.",
-  "ORDER_NOT_ELIGIBLE": "This order is not eligible for this action."
+  "ORDER_NOT_ELIGIBLE": "This order is not eligible for this action.",
+  "OUTSIDE_DELIVERY_AREA": "This address is {{distanceKm}} km from the store. We deliver within {{radiusKm}} km — choose Store Pickup instead.",
+  "ADDRESS_LOCATION_REQUIRED": "Pin this address on the map so we can check it is within our {{radiusKm}} km delivery area."
 }

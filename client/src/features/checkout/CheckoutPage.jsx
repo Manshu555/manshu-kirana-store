@@ -153,6 +153,9 @@ export default function CheckoutPage() {
 
   const notServed = deliveryMethod === 'home_delivery' && slotsData?.delivery?.code === 'PINCODE_NOT_SERVED';
   const pincodeServed = !notServed;
+  // Server-computed from the saved pin (the order is checked again on the server)
+  const geo = deliveryMethod === 'home_delivery' ? selectedAddress?.serviceability : null;
+  const geoBlocked = Boolean(geo?.active && geo.deliverable === false);
   const canPlace =
     !placing &&
     !verifying &&
@@ -161,6 +164,7 @@ export default function CheckoutPage() {
     !belowMin &&
     !slotsData?.paused &&
     pincodeServed &&
+    !geoBlocked &&
     (deliveryMethod === 'store_pickup' || Boolean(selectedAddressId)) &&
     Boolean(selectedSlot) &&
     ((paymentMethod === 'cod' && codAllowed) || (paymentMethod === 'razorpay' && onlineAllowed));
@@ -362,10 +366,48 @@ export default function CheckoutPage() {
                         {a.line1}, {a.city} – {a.pincode}
                       </span>
                       <span className="mt-0.5 text-xs text-ink-500">{a.phone}</span>
+                      {a.serviceability?.active && (
+                        <span
+                          className={cn(
+                            'mt-1.5 rounded-full px-2 py-0.5 text-xs font-semibold',
+                            a.serviceability.deliverable ? 'bg-brand-100 text-brand-800' : 'bg-red-100 text-red-800',
+                          )}
+                        >
+                          {a.serviceability.code === 'LOCATION_REQUIRED'
+                            ? t('address.geo.pinMissing')
+                            : a.serviceability.deliverable
+                              ? t('address.geo.inside', { distance: a.serviceability.distanceKm })
+                              : t('address.geo.outside', { distance: a.serviceability.distanceKm })}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
 
+                {selectedAddress && geoBlocked && (
+                  <div role="alert" className="space-y-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-800">
+                    <p className="flex items-start gap-2">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {geo.code === 'LOCATION_REQUIRED'
+                          ? t('address.geo.needPin', { radius: geo.radiusKm })
+                          : t('address.geo.blocked', { distance: geo.distanceKm, radius: geo.radiusKm })}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {storeSettings?.pickupEnabled !== false && (
+                        <Button type="button" size="sm" onClick={() => setDeliveryMethod('store_pickup')}>
+                          {t('address.geo.switchToPickup')}
+                        </Button>
+                      )}
+                      {geo.code === 'LOCATION_REQUIRED' && (
+                        <Link to="/account/addresses" className="inline-flex min-h-9 items-center rounded-xl px-2 text-sm font-semibold text-brand-800 underline">
+                          {t('address.geo.addPin')}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {selectedAddress && notServed && (
                   <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

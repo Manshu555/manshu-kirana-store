@@ -19,7 +19,16 @@
     "addNew": "Add new address",
     "none": "No saved addresses yet. Add one below.",
     "notServed": "We don’t deliver to pincode {{pincode}} yet. Choose another address or switch to Store Pickup.",
-    "change": "Change"
+    "change": "Change",
+    "geo": {
+      "inside": "{{distance}} km away · delivery available",
+      "outside": "{{distance}} km away · outside delivery area",
+      "pinMissing": "No map pin · pickup only",
+      "blocked": "This address is {{distance}} km from the store. We deliver only within {{radius}} km, so home delivery isn’t possible here. Store Pickup is still available.",
+      "needPin": "This address has no map pin, so we can’t check it is within our {{radius}} km delivery area. Add a pin, or choose Store Pickup.",
+      "switchToPickup": "Switch to Store Pickup",
+      "addPin": "Add a map pin to this address"
+    }
   },
   "pickup": {
     "addressTitle": "Pickup location",

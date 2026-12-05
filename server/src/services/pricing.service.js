@@ -1,10 +1,10 @@
 import { LIMITS, isSafeInt } from '@mks/shared/limits';
-import { PriceError, lineMrp, linePrice, sumPaise } from '@mks/shared/pricing';
+import { PriceError, computeLineBreakdown, sumPaise } from '@mks/shared/pricing';
 import { formatQuantity } from '@mks/shared/quantity';
 import { validateQty } from '@mks/shared/looseRules';
 import { Product } from '../models/Product.js';
 import { StoreSettings } from '../models/StoreSettings.js';
-import { stockStatus, toVariantDTO } from './catalog.service.js';
+import { effectiveVariantStock, stockStatus, toVariantDTO } from './catalog.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const HI_UNIT_LABELS = { g: 'ग्राम', kg: 'किलो', ml: 'मि.ली.', l: 'लीटर', piece: 'पीस', packet: 'पैकेट', pack: 'पैक', dozen: 'दर्जन' };
@@ -14,8 +14,12 @@ const HI_UNIT_LABELS = { g: 'ग्राम', kg: 'किलो', ml: 'मि.�
  * Never trusts client-supplied prices, discounts or stock values.
  * All totals are computed in integer paise via @mks/shared BigInt helpers.
  */
-export async function computeCart(rawItems = [], { deliveryMethod = 'home_delivery', pincode = null } = {}) {
+export async function computeCart(
+  rawItems = [],
+  { deliveryMethod = 'home_delivery', pincode = null, orderMode = 'retail', allowWholesale = false } = {},
+) {
   const settings = await StoreSettings.get();
+  const isWholesaleMode = orderMode === 'wholesale';
   const list = Array.isArray(rawItems) ? rawItems : [];
   if (list.length > LIMITS.LINES_MAX) {
     throw ApiError.coded(400, 'VALIDATION_FAILED', `Cart cannot exceed ${LIMITS.LINES_MAX} lines`);
@@ -30,14 +34,16 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
 
   const byVariantId = new Map();
   for (const p of products) {
+    const variantsById = new Map((p.variants || []).map((vv) => [String(vv._id), vv]));
     for (const v of p.variants || []) {
-      byVariantId.set(String(v._id), { product: p, variant: v });
+      byVariantId.set(String(v._id), { product: p, variant: v, variantsById });
     }
   }
 
   const items = [];
   const lineTotals = [];
   const lineMrps = [];
+  const depositTotals = [];
   let itemCount = 0;
 
   for (const entry of list) {
@@ -74,25 +80,39 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
       continue;
     }
 
-    const { product, variant } = found;
-    const dto = toVariantDTO(variant, settings.defaultLowStockThreshold, settings.defaultLooseLowStock);
+    const { product, variant, variantsById } = found;
+    const dto = toVariantDTO(variant, settings.defaultLowStockThreshold, settings.defaultLooseLowStock, {
+      allowWholesale: Boolean(allowWholesale && variant.wholesaleEnabled),
+      variantsById,
+    });
     const isLoose = dto.kind === 'loose';
     const flags = [];
+    const availableStock = effectiveVariantStock(variant, variantsById);
 
-    const ruleErr = validateQty(variant, qty);
+    const bulkQtyRule = isWholesaleMode && Boolean(variant.wholesaleEnabled);
+    const ruleErr = validateQty(variant, qty, { allowWholesale: bulkQtyRule });
     if (ruleErr) {
       flags.push({ code: ruleErr.code, params: ruleErr.params });
     }
-    if (variant.stock < qty) {
-      flags.push({ code: 'INSUFFICIENT_STOCK', params: { available: variant.stock, unit: dto.stockUnit } });
+    if (availableStock < qty) {
+      flags.push({ code: 'INSUFFICIENT_STOCK', params: { available: availableStock, unit: dto.stockUnit } });
     }
 
-    let computedTotal = 0;
-    let computedMrp = 0;
+    let breakdown = {
+      unitPrice: dto.price,
+      lineTotal: 0,
+      lineMrp: 0,
+      priceMode: isLoose ? 'loose' : 'retail',
+      tierMinQty: null,
+      crateDepositPerUnit: 0,
+      crateDepositTotal: 0,
+    };
     if (!ruleErr) {
       try {
-        computedTotal = linePrice(variant, qty);
-        computedMrp = lineMrp(variant, qty) ?? computedTotal;
+        breakdown = computeLineBreakdown(variant, qty, {
+          allowWholesale: isWholesaleMode && Boolean(allowWholesale && variant.wholesaleEnabled),
+          allowBulkQty: bulkQtyRule,
+        });
       } catch (e) {
         if (e instanceof PriceError) {
           flags.push({ code: e.code, params: e.params });
@@ -104,19 +124,25 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
 
     const validLine = flags.length === 0;
     if (validLine) {
-      lineTotals.push(computedTotal);
-      lineMrps.push(computedMrp);
+      lineTotals.push(breakdown.lineTotal);
+      lineMrps.push(breakdown.lineMrp);
+      depositTotals.push(isWholesaleMode ? breakdown.crateDepositTotal : 0);
       itemCount += isLoose ? 1 : qty;
     }
 
     const ceiling = isLoose
       ? Math.min(dto.loose.maxQty, LIMITS.LOOSE_QTY_MAX[dto.loose.baseUnit] ?? 50_000)
-      : LIMITS.PACKS_PER_LINE_MAX;
-    const maxQty = Math.min(variant.stock, ceiling);
+      : bulkQtyRule
+        ? LIMITS.WHOLESALE_PACKS_PER_LINE_MAX
+        : LIMITS.PACKS_PER_LINE_MAX;
+    const maxQty = Math.min(availableStock, ceiling);
+
+    const srcVariant = variant.stockSourceVariantId ? variantsById.get(String(variant.stockSourceVariantId)) : null;
 
     items.push({
       productId: String(product._id),
       variantId: dto.id,
+      sku: variant.sku,
       kind: dto.kind,
       qty,
       qtyLabel: isLoose ? formatQuantity(qty, dto.loose.baseUnit) : `${qty} × ${dto.label}`,
@@ -132,24 +158,41 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
       categoryIcon: product.category?.icon || null,
       label: dto.label,
       loose: dto.loose || undefined,
-      price: dto.price,
+      price: breakdown.unitPrice ?? dto.price,
+      retailPrice: dto.price,
       mrp: dto.mrp,
       discountPct: dto.discountPct,
-      lineTotal: computedTotal,
-      lineMrp: computedMrp,
+      lineTotal: breakdown.lineTotal,
+      lineMrp: breakdown.lineMrp,
+      priceMode: breakdown.priceMode,
+      tierMinQty: breakdown.tierMinQty,
+      sellingUnit: dto.sellingUnit || '',
+      packagingType: dto.packagingType || 'unit',
+      unitsPerPack: dto.unitsPerPack || 1,
+      minimumOrderQuantity: dto.minimumOrderQuantity || 1,
+      quantityIncrement: dto.quantityIncrement || 1,
+      wholesaleEnabled: Boolean(dto.wholesaleEnabled),
+      returnablePackagingEnabled: Boolean(dto.returnablePackagingEnabled),
+      crateDepositPerUnit: isWholesaleMode ? breakdown.crateDepositPerUnit : 0,
+      crateDepositTotal: isWholesaleMode ? breakdown.crateDepositTotal : 0,
+      stockSourceVariantId: srcVariant ? String(srcVariant._id) : null,
+      stockSourceKind: srcVariant ? srcVariant.kind || 'packaged' : '',
+      stockSourceUnit: srcVariant ? (srcVariant.kind === 'loose' ? srcVariant.loose?.baseUnit || 'g' : 'pack') : '',
       stock: dto.stock,
       maxQty,
       stockUnit: dto.stockUnit,
-      stockStatus: stockStatus(variant, settings.defaultLowStockThreshold, settings.defaultLooseLowStock),
+      stockStatus: dto.stockStatus,
       flags,
     });
   }
 
   let itemsTotal;
   let mrpTotal;
+  let crateDepositTotal;
   try {
     itemsTotal = sumPaise(lineTotals, LIMITS.ORDER_TOTAL_MAX, 'ORDER_TOTAL_TOO_LARGE');
     mrpTotal = sumPaise(lineMrps, LIMITS.ORDER_TOTAL_MAX * 2, 'ORDER_TOTAL_TOO_LARGE');
+    crateDepositTotal = sumPaise(depositTotals, LIMITS.ORDER_TOTAL_MAX, 'ORDER_TOTAL_TOO_LARGE');
   } catch (e) {
     if (e instanceof PriceError) throw ApiError.coded(400, e.code, 'Order total exceeds limit', e.params);
     throw e;
@@ -167,7 +210,7 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
 
   let grandTotal;
   try {
-    grandTotal = sumPaise([itemsTotal, deliveryFee], LIMITS.ORDER_TOTAL_MAX, 'ORDER_TOTAL_TOO_LARGE');
+    grandTotal = sumPaise([itemsTotal, deliveryFee, crateDepositTotal], LIMITS.ORDER_TOTAL_MAX, 'ORDER_TOTAL_TOO_LARGE');
   } catch (e) {
     if (e instanceof PriceError) throw ApiError.coded(400, e.code, 'Order total exceeds limit', e.params);
     throw e;
@@ -189,12 +232,15 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
   const hasIssues = issues.length > 0;
 
   return {
+    orderMode,
+    allowWholesale: Boolean(allowWholesale),
     items,
     summary: {
       itemCount,
       itemsTotal,
       mrpTotal,
       savings,
+      crateDepositTotal,
       deliveryFee,
       freeDeliveryAbove,
       toFreeDelivery: Math.max(0, freeDeliveryAbove - itemsTotal),

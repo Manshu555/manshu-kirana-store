@@ -6,11 +6,14 @@ import {
   Order,
 } from '../models/Order.js';
 import { StoreSettings } from '../models/StoreSettings.js';
+import { User } from '../models/User.js';
 import { resolveUserAddress } from './address.service.js';
+import { resolveDailyBatchForOrder } from './batchSchedule.service.js';
 import { reserveStockInTxn, restoreOrderStockInTxn } from './inventory.service.js';
 import { computeCart } from './pricing.service.js';
 import { bookSlotInTxn, ensureSlotDoc, releaseSlotInTxn, validateSlotSelection } from './slot.service.js';
 import { zonedNow } from './storeStatus.service.js';
+import { resolveUserWholesalePermission } from './wholesaleAccount.service.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
 import { emitToAdmins } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -23,6 +26,8 @@ export function toOrderDTO(o) {
     orderId: o.orderId,
     user: String(o.user),
     customerLanguage: o.customerLanguage || 'en',
+    orderType: o.orderType || 'retail',
+    wholesaleSummary: o.wholesaleSummary || null,
     items: (o.items || []).map((i) => ({
       productId: String(i.product),
       variantId: String(i.variantId),
@@ -40,6 +45,14 @@ export function toOrderDTO(o) {
       mrp: i.mrp,
       lineTotal: i.lineTotal,
       lineMrp: i.lineMrp,
+      sellingUnit: i.sellingUnit || '',
+      packagingType: i.packagingType || 'unit',
+      unitsPerPack: i.unitsPerPack || 1,
+      priceMode: i.priceMode || 'retail',
+      tierMinQty: i.tierMinQty ?? null,
+      crateDepositPerUnit: i.crateDepositPerUnit || 0,
+      crateDepositTotal: i.crateDepositTotal || 0,
+      stockSourceVariantId: i.stockSourceVariantId ? String(i.stockSourceVariantId) : null,
       rate: i.rate || undefined,
       mrpRate: i.mrpRate || undefined,
     })),
@@ -47,6 +60,7 @@ export function toOrderDTO(o) {
     deliveryMethod: o.deliveryMethod,
     pickupDetails: o.pickupDetails || null,
     deliverySlot: o.deliverySlot,
+    deliveryBatch: o.deliveryBatch || null,
     pricing: o.pricing,
     coupon: o.coupon || { code: null, discount: 0 },
     payment: {
@@ -141,10 +155,13 @@ export async function createOrder(
   {
     deliveryMethod,
     addressId = null,
-    slot,
+    slot = null,
     paymentMethod,
     idempotencyKey,
     customerLanguage = 'en',
+    orderType = 'retail',
+    notes = '',
+    now = new Date(),
   },
 ) {
   // Fast idempotency check
@@ -153,6 +170,7 @@ export async function createOrder(
     return { order: toOrderDTO(existingFast), idempotentReplay: true };
   }
 
+  const isWholesaleOrder = orderType === 'wholesale';
   const settings = await StoreSettings.get();
 
   if (paymentMethod === 'cod' && !settings.codEnabled) {
@@ -163,7 +181,8 @@ export async function createOrder(
   }
 
   const cart = await Cart.findOne({ user: userId }).lean();
-  if (!cart || !cart.items?.length) {
+  const sourceItems = isWholesaleOrder ? cart?.wholesaleItems : cart?.items;
+  if (!cart || !sourceItems?.length) {
     throw ApiError.coded(400, 'CART_EMPTY', 'Your cart is empty');
   }
 
@@ -188,14 +207,48 @@ export async function createOrder(
     pincode = addr.pincode;
   }
 
-  const canonicalSlot = await validateSlotSelection({
-    method: deliveryMethod,
-    pincode,
-    date: slot.date,
-    windowId: slot.windowId,
-  });
+  let wholesalePerm = { allowWholesale: false, account: null };
+  if (isWholesaleOrder) {
+    const userDoc = await User.findById(userId).lean();
+    wholesalePerm = await resolveUserWholesalePermission(userDoc, settings);
+  }
 
-  const quoted = await computeCart(cart.items, { deliveryMethod, pincode });
+  let canonicalSlot;
+  let batchSnapshot = null;
+  if (isWholesaleOrder) {
+    const { batch } = await resolveDailyBatchForOrder({ method: deliveryMethod, pincode, now });
+    batchSnapshot = {
+      date: batch.date,
+      cutoffTime: batch.cutoffTime,
+      label: batch.label,
+      start: batch.start,
+      end: batch.end,
+      placedAfterCutoff: batch.placedAfterCutoff,
+    };
+    canonicalSlot = {
+      date: batch.date,
+      windowId: 'daily-batch',
+      label: batch.label,
+      start: batch.start,
+      end: batch.end,
+      capacity: 0,
+    };
+  } else {
+    canonicalSlot = await validateSlotSelection({
+      method: deliveryMethod,
+      pincode,
+      date: slot.date,
+      windowId: slot.windowId,
+      now,
+    });
+  }
+
+  const quoted = await computeCart(sourceItems, {
+    deliveryMethod,
+    pincode,
+    orderMode: isWholesaleOrder ? 'wholesale' : 'retail',
+    allowWholesale: wholesalePerm.allowWholesale,
+  });
   if (!quoted.items.length) {
     throw ApiError.coded(400, 'CART_EMPTY', 'Your cart is empty');
   }
@@ -236,15 +289,18 @@ export async function createOrder(
     });
   }
 
-  const now = new Date();
   const { date: istDate } = zonedNow(settings.timezone, now);
   const yymmdd = istDate.replace(/-/g, '').slice(2); // "261205"
   const counterKey = `order-${yymmdd}`;
 
-  await Promise.all([
-    ensureCounterDoc(counterKey),
-    ensureSlotDoc({ date: canonicalSlot.date, windowId: canonicalSlot.windowId, method: deliveryMethod }),
-  ]);
+  if (isWholesaleOrder) {
+    await ensureCounterDoc(counterKey);
+  } else {
+    await Promise.all([
+      ensureCounterDoc(counterKey),
+      ensureSlotDoc({ date: canonicalSlot.date, windowId: canonicalSlot.windowId, method: deliveryMethod }),
+    ]);
+  }
 
   const orderItemsInput = quoted.items.map((item) => ({
     product: new mongoose.Types.ObjectId(item.productId),
@@ -263,6 +319,16 @@ export async function createOrder(
     mrp: item.mrp,
     lineTotal: item.lineTotal,
     lineMrp: item.lineMrp,
+    sellingUnit: item.sellingUnit || '',
+    packagingType: item.packagingType || 'unit',
+    unitsPerPack: item.unitsPerPack || 1,
+    priceMode: item.priceMode || 'retail',
+    tierMinQty: item.tierMinQty ?? null,
+    crateDepositPerUnit: item.crateDepositPerUnit || 0,
+    crateDepositTotal: item.crateDepositTotal || 0,
+    stockSourceVariantId: item.stockSourceVariantId ? new mongoose.Types.ObjectId(item.stockSourceVariantId) : null,
+    stockSourceKind: item.stockSourceKind || '',
+    stockSourceUnit: item.stockSourceUnit || '',
     rate: item.loose?.rate
       ? {
           pricePaise: item.loose.rate.pricePaise,
@@ -291,17 +357,20 @@ export async function createOrder(
         items: orderItemsInput,
         actorId: userId,
         actorType: 'customer',
+        allowWholesale: isWholesaleOrder,
         session,
       });
 
-      // 2. Book delivery/pickup slot atomically inside transaction
-      await bookSlotInTxn({
-        date: canonicalSlot.date,
-        windowId: canonicalSlot.windowId,
-        method: deliveryMethod,
-        capacity: canonicalSlot.capacity,
-        session,
-      });
+      // 2. Book delivery/pickup slot for legacy retail flow only
+      if (!isWholesaleOrder) {
+        await bookSlotInTxn({
+          date: canonicalSlot.date,
+          windowId: canonicalSlot.windowId,
+          method: deliveryMethod,
+          capacity: canonicalSlot.capacity,
+          session,
+        });
+      }
 
       // 3. Allocate unique monotonic daily order number inside transaction
       const ctr = await Counter.findOneAndUpdate(
@@ -312,6 +381,18 @@ export async function createOrder(
       const orderId = `MKS-${yymmdd}-${String(ctr.seq).padStart(4, '0')}`;
 
       const initialStatus = isOnline ? 'pending_payment' : 'Pending';
+      const totalPacks = orderItemsInput.reduce((n, x) => n + (x.kind === 'loose' ? 1 : x.qty), 0);
+      const wholesaleSummary = isWholesaleOrder
+        ? {
+            wholesaleAccount: wholesalePerm.account ? new mongoose.Types.ObjectId(wholesalePerm.account.id) : null,
+            businessName: wholesalePerm.account?.businessName || '',
+            gstin: wholesalePerm.account?.gstin || '',
+            notes: String(notes || cart.wholesaleNotes || '').trim(),
+            totalPacks,
+            crateDepositTotal: quoted.summary.crateDepositTotal || 0,
+          }
+        : null;
+
       const [order] = await Order.create(
         [
           {
@@ -319,6 +400,8 @@ export async function createOrder(
             orderId,
             user: userId,
             customerLanguage: customerLanguage === 'hi' ? 'hi' : 'en',
+            orderType: isWholesaleOrder ? 'wholesale' : 'retail',
+            wholesaleSummary,
             items: orderItemsInput,
             shippingAddress,
             deliveryMethod,
@@ -337,10 +420,12 @@ export async function createOrder(
               start: canonicalSlot.start,
               end: canonicalSlot.end,
             },
+            deliveryBatch: batchSnapshot,
             pricing: {
               itemsTotal: quoted.summary.itemsTotal,
               mrpTotal: quoted.summary.mrpTotal,
               couponDiscount: 0,
+              crateDepositTotal: quoted.summary.crateDepositTotal || 0,
               deliveryFee: quoted.summary.deliveryFee,
               grandTotal: quoted.summary.grandTotal,
             },
@@ -367,10 +452,12 @@ export async function createOrder(
         { session },
       );
 
-      // 4. Clear cart cleanly inside same transaction
+      // 4. Clear only the checked-out cart inside same transaction
       await Cart.updateOne(
         { user: userId },
-        { $set: { items: [] }, $inc: { mutationSeq: 1 } },
+        isWholesaleOrder
+          ? { $set: { wholesaleItems: [], wholesaleNotes: '' } }
+          : { $set: { items: [] }, $inc: { mutationSeq: 1 } },
         { session },
       );
 
@@ -383,6 +470,7 @@ export async function createOrder(
         emitToAdmins('order:new', {
           id: dto.id,
           orderId: dto.orderId,
+          orderType: dto.orderType,
           status: dto.status,
           grandTotal: dto.pricing?.grandTotal || 0,
           deliveryMethod: dto.deliveryMethod,
@@ -472,7 +560,7 @@ export async function cancelOrderInTxn({
   });
 
   let slotReleased = Boolean(order.stockRestoration?.slotReleased);
-  if (!slotReleased && order.deliverySlot?.date && order.deliverySlot?.windowId) {
+  if (!slotReleased && order.deliverySlot?.date && order.deliverySlot?.windowId && order.deliverySlot.windowId !== 'daily-batch') {
     await releaseSlotInTxn({
       date: order.deliverySlot.date,
       windowId: order.deliverySlot.windowId,

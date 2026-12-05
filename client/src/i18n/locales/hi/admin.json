@@ -17,6 +17,7 @@
     "orders": "ऑर्डर",
     "packing": "पैकिंग",
     "customers": "ग्राहक",
+    "wholesale": "थोक प्रबंधन",
     "coupons": "कूपन",
     "settings": "दुकान की सेटिंग",
     "importExport": "इम्पोर्ट / एक्सपोर्ट"
@@ -185,6 +186,21 @@
       "currentStock": "मौजूदा स्टॉक: {{stock}} (बदलने के लिए 'स्टॉक' बटन दबाएँ)",
       "lowStock": "कम स्टॉक चेतावनी सीमा",
       "optionActive": "विकल्प उपलब्ध है",
+      "wholesaleEnabled": "थोक और बल्क ऑर्डर चालू करें",
+      "sellingUnit": "बिक्री इकाई (जैसे क्रेट / कार्टन / बोरी)",
+      "packagingType": "पैकेजिंग प्रकार",
+      "unitsPerPack": "प्रति पैक/क्रेट इकाइयाँ",
+      "minOrderQty": "न्यूनतम ऑर्डर मात्रा",
+      "qtyIncrement": "मात्रा वृद्धि कदम",
+      "wholesalePriceRupees": "थोक दाम (₹)",
+      "stockSourceSku": "अन्य विकल्प से स्टॉक साझा करें (वैकल्पिक)",
+      "ownStockOption": "इस विकल्प का अपना अलग स्टॉक",
+      "returnableCrate": "वापसी योग्य क्रेट जमानत लागू करें",
+      "crateDepositRupees": "क्रेट जमानत (₹ / क्रेट)",
+      "bulkTiers": "बल्क मात्रा मूल्य स्तर (Tiers)",
+      "addTier": "स्तर जोड़ें",
+      "tierMinQty": "न्यूनतम मात्रा (जैसे 5)",
+      "tierPriceRupees": "थोक दर (₹)",
       "measure": "माप का तरीका",
       "measureWeight": "तौल (ग्राम / किलो)",
       "measureVolume": "तरल माप (मि.ली. / लीटर)",
@@ -338,6 +354,15 @@
     "searchPlaceholder": "ऑर्डर नंबर, ग्राहक का नाम या फ़ोन खोजें",
     "allStatuses": "सभी स्थितियाँ",
     "refundAttentionOnly": "ध्यान माँगते रिफ़ंड",
+    "filters": {
+      "orderType": "ऑर्डर प्रकार",
+      "allTypes": "सभी ऑर्डर प्रकार",
+      "deliveryMethod": "डिलीवरी तरीका",
+      "allMethods": "सभी तरीके",
+      "packagingType": "पैकेजिंग प्रकार",
+      "allPackaging": "सभी पैकेजिंग",
+      "date": "बैच / डिलीवरी तारीख़"
+    },
     "statuses": {
       "pending_payment": "भुगतान बाकी",
       "Pending": "नया ऑर्डर",
@@ -352,6 +377,7 @@
       "pack": "पैक चिह्नित करें",
       "outForDelivery": "डिलीवरी के लिए भेजें",
       "deliver": "पहुँच गया चिह्नित करें",
+      "recordPayment": "नकद भुगतान दर्ज करें",
       "cancel": "ऑर्डर रद्द करें",
       "initiateRefund": "Razorpay रिफ़ंड शुरू करें",
       "manualRefund": "मैन्युअल रिफ़ंड दर्ज करें",
@@ -360,6 +386,7 @@
     },
     "toast": {
       "statusUpdated": "ऑर्डर की स्थिति बदली: {{status}}",
+      "paymentRecorded": "नकद / COD भुगतान दर्ज हो गया",
       "cancelled": "ऑर्डर रद्द हो गया",
       "refundInitiated": "रिफ़ंड अनुरोध भेजा गया",
       "manualRefundSaved": "मैन्युअल रिफ़ंड दर्ज हो गया",
@@ -578,5 +605,109 @@
     "expOrdersXlsx": "ऑर्डर एक्सपोर्ट (.xlsx)",
     "expOrdersCsv": "ऑर्डर एक्सपोर्ट (.csv)",
     "expMovementsCsv": "स्टॉक लेज़र एक्सपोर्ट (.csv)"
+  },
+  "wholesale": {
+    "title": "थोक और क्रेट सप्लाई",
+    "subtitle": "थोक ग्राहक स्वीकृति, बल्क बिक्री रिपोर्ट और वापसी योग्य क्रेट बैलेंस संभालें।",
+    "badge": "थोक",
+    "viewWholesaleOrders": "थोक ऑर्डर देखें",
+    "configureProducts": "बल्क सामान सेट करें",
+    "tabs": {
+      "overview": "सारांश",
+      "customers": "थोक ग्राहक",
+      "reports": "रिपोर्ट",
+      "crates": "क्रेट और जमानत"
+    },
+    "ranges": {
+      "today": "आज",
+      "7d": "7 दिन",
+      "30d": "30 दिन",
+      "all": "कुल समय"
+    },
+    "modes": {
+      "retail": "रिटेल ऑर्डर",
+      "wholesale": "थोक ऑर्डर"
+    },
+    "kpi": {
+      "totalOrders": "थोक ऑर्डर",
+      "pendingOrders": "सक्रिय / लंबित",
+      "completedOrders": "पूरे हुए",
+      "revenue": "थोक बिक्री",
+      "pendingCrates": "बकाया क्रेट वापसी"
+    },
+    "pendingApprovalsBanner": "{{count}} थोक व्यापार खाता आवेदन स्वीकृति की प्रतीक्षा में हैं।",
+    "reviewNow": "आवेदन देखें",
+    "popularBulkTitle": "लोकप्रिय बल्क उत्पाद",
+    "noBulkOrdersYet": "इस अवधि में अभी कोई थोक ऑर्डर नहीं है।",
+    "searchAccountsPlaceholder": "दुकान, नाम, फ़ोन, GSTIN खोजें…",
+    "allStatuses": "सभी स्थितियाँ",
+    "accountStatuses": {
+      "pending": "समीक्षाधीन",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "suspended": "निलंबित"
+    },
+    "actions": {
+      "approve": "स्वीकृत करें",
+      "reject": "अस्वीकार करें",
+      "suspend": "निलंबित करें"
+    },
+    "adminNoteLabel": "समीक्षा / ऑडिट नोट (वैकल्पिक)",
+    "noAccountsTitle": "कोई थोक खाता नहीं मिला",
+    "noAccountsMsg": "ग्राहकों द्वारा भेजे गए थोक आवेदन यहाँ दिखेंगे।",
+    "reportOrderCounts": "{{total}} ऑर्डर ({{delivered}} डिलीवर)",
+    "reports": {
+      "brandTitle": "ब्रांड अनुसार थोक बिक्री",
+      "customerHistoryTitle": "ग्राहक अनुसार थोक खरीद इतिहास"
+    },
+    "cols": {
+      "product": "उत्पाद",
+      "packaging": "पैकेजिंग",
+      "qtySold": "मात्रा बिक्री",
+      "revenue": "बिक्री राशि",
+      "brand": "ब्रांड",
+      "customer": "ग्राहक / व्यापार",
+      "ordersCount": "ऑर्डर",
+      "totalSpent": "कुल खर्च",
+      "lastOrder": "अंतिम ऑर्डर",
+      "date": "तारीख़",
+      "note": "नोट / ऑर्डर नंबर"
+    },
+    "crates": {
+      "heading": "वैकल्पिक वापसी योग्य क्रेट सप्लाई और लेज़र",
+      "optionalNote": "केवल उन्हीं उत्पादों या ग्राहकों के क्रेट ट्रैक करें जहाँ जमानत प्रणाली लागू है।",
+      "recordBtn": "+ क्रेट लेन-देन दर्ज करें",
+      "balancesTitle": "ग्राहक क्रेट बैलेंस ({{total}} वापसी शेष)",
+      "noBalances": "अभी कोई क्रेट लेन-देन दर्ज नहीं है।",
+      "supplied": "सप्लाई",
+      "returned": "वापसी",
+      "balance": "बकाया क्रेट",
+      "depositHeld": "जमा जमानत",
+      "adjustBtn": "वापसी / सुधार",
+      "auditTitle": "क्रेट ऑडिट लेज़र",
+      "noLedger": "अभी कोई लेज़र प्रविष्टि नहीं है।",
+      "selectCustomer": "ग्राहक चुनें…",
+      "action": "कार्रवाई प्रकार",
+      "actions": {
+        "supply": "क्रेट सप्लाई",
+        "return": "क्रेट वापसी",
+        "adjustment": "एडमिन समायोजन"
+      },
+      "qtyLabel": "क्रेट संख्या",
+      "orderIdOpt": "ऑर्डर आईडी (वैकल्पिक)",
+      "depositRupees": "ली गई जमानत (₹)",
+      "adjType": "समायोजन प्रकार",
+      "adjTypes": {
+        "none": "कोई वित्तीय बदलाव नहीं",
+        "refund": "नकद / UPI रिफ़ंड",
+        "credit": "खाता क्रेडिट",
+        "charge": "अतिरिक्त शुल्क"
+      },
+      "adjRupees": "रिफ़ंड / क्रेडिट राशि (₹)"
+    },
+    "toast": {
+      "accountUpdated": "थोक खाते की स्थिति अपडेट हो गई",
+      "crateRecorded": "क्रेट लेज़र प्रविष्टि दर्ज हो गई"
+    }
   }
 }

@@ -68,6 +68,17 @@ const orderItemSchema = new mongoose.Schema(
     mrp: paiseField(),
     lineTotal: paiseField(),
     lineMrp: paiseField(),
+    // Phase 5 wholesale & shared-stock snapshot fields (optional, backward-compatible)
+    sellingUnit: { type: String, default: '' },
+    packagingType: { type: String, default: 'unit' },
+    unitsPerPack: { type: Number, default: 1, min: 1 },
+    priceMode: { type: String, enum: ['retail', 'wholesale', 'tier', 'loose'], default: 'retail' },
+    tierMinQty: { type: Number, default: null },
+    crateDepositPerUnit: { type: Number, default: 0, min: 0 },
+    crateDepositTotal: { type: Number, default: 0, min: 0 },
+    stockSourceVariantId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    stockSourceKind: { type: String, default: '' },
+    stockSourceUnit: { type: String, default: '' },
     rate: {
       pricePaise: { type: Number },
       perQty: { type: Number },
@@ -111,6 +122,21 @@ const orderSchema = new mongoose.Schema(
     orderId: { type: String, required: true, unique: true, trim: true },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     customerLanguage: { type: String, enum: ['en', 'hi'], default: 'en' },
+    orderType: { type: String, enum: ['retail', 'wholesale'], default: 'retail' },
+    wholesaleSummary: {
+      type: new mongoose.Schema(
+        {
+          wholesaleAccount: { type: mongoose.Schema.Types.ObjectId, ref: 'WholesaleAccount', default: null },
+          businessName: { type: String, default: '' },
+          gstin: { type: String, default: '' },
+          notes: { type: String, default: '', maxlength: 400 },
+          totalPacks: { type: Number, default: 0, min: 0 },
+          crateDepositTotal: { type: Number, default: 0, min: 0 },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     items: {
       type: [orderItemSchema],
       validate: [(v) => Array.isArray(v) && v.length > 0, 'Order must contain at least one item'],
@@ -147,6 +173,7 @@ const orderSchema = new mongoose.Schema(
       itemsTotal: paiseField(),
       mrpTotal: paiseField(),
       couponDiscount: { ...paiseField(false), default: 0 },
+      crateDepositTotal: { ...paiseField(false), default: 0 },
       deliveryFee: paiseField(),
       grandTotal: paiseField(),
     },
@@ -259,6 +286,7 @@ orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ 'payment.razorpayOrderId': 1 });
 orderSchema.index({ 'deliverySlot.date': 1, status: 1 });
 orderSchema.index({ 'deliveryBatch.date': 1, status: 1 });
+orderSchema.index({ orderType: 1, status: 1, createdAt: -1 });
 orderSchema.index({ 'refund.status': 1 });
 
 export const Order = mongoose.model('Order', orderSchema);

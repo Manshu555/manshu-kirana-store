@@ -1,10 +1,12 @@
 import mongoose from 'mongoose';
 import { LIMITS, isSafeInt } from '@mks/shared/limits';
-import { PriceError, linePrice } from '@mks/shared/pricing';
+import { PriceError, computeLineBreakdown, linePrice } from '@mks/shared/pricing';
 import { validateQty } from '@mks/shared/looseRules';
 import { Cart, MERGE_HISTORY_MAX, MERGE_UNDO_WINDOW_MS } from '../models/Cart.js';
 import { Product } from '../models/Product.js';
+import { effectiveVariantStock } from './catalog.service.js';
 import { computeCart } from './pricing.service.js';
+import { resolveUserWholesalePermission } from './wholesaleAccount.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 async function loadActiveVariant(variantId, session) {
@@ -531,4 +533,150 @@ export async function revertCartMerge(
 
   const cart = await computeCart(savedItems, { deliveryMethod, pincode });
   return { mergeId, revertedKeep: keep, cart };
+}
+
+// ---- Phase 4: Separate Wholesale / Bulk Cart helpers ----
+
+function validateWholesaleLineAgainstVariant(product, variant, qty, allowWholesale) {
+  if (!isSafeInt(qty) || qty <= 0) {
+    throw ApiError.coded(400, 'QTY_NOT_INTEGER', 'Please choose a valid quantity');
+  }
+  const bulkRule = Boolean(variant.wholesaleEnabled);
+  const ruleErr = validateQty(variant, qty, { allowWholesale: bulkRule });
+  if (ruleErr) {
+    throw ApiError.coded(400, ruleErr.code, 'Invalid quantity for this item', ruleErr.params);
+  }
+  try {
+    computeLineBreakdown(variant, qty, {
+      allowWholesale: Boolean(allowWholesale && variant.wholesaleEnabled),
+      allowBulkQty: bulkRule,
+    });
+  } catch (e) {
+    if (e instanceof PriceError) {
+      throw ApiError.coded(400, e.code, 'Quantity or price is out of range', e.params);
+    }
+    throw e;
+  }
+  const variantsById = new Map((product.variants || []).map((v) => [String(v._id), v]));
+  const available = effectiveVariantStock(variant, variantsById);
+  const stockUnit = (variant.kind || 'packaged') === 'loose' ? variant.loose?.baseUnit || 'g' : 'pack';
+  if (available < qty) {
+    throw ApiError.coded(409, 'INSUFFICIENT_STOCK', `Only ${available} left`, { available, unit: stockUnit });
+  }
+}
+
+async function mutateWholesaleCartLine(user, { variantId, qty, replaceQty }) {
+  if (!isSafeInt(qty) || qty <= 0) {
+    throw ApiError.coded(400, 'QTY_NOT_INTEGER', 'Please choose a valid quantity');
+  }
+  const perm = await resolveUserWholesalePermission(user);
+  await ensureCartExists(user._id);
+
+  const out = await runInTxn(async (session) => {
+    const { product, variant } = await loadActiveVariant(variantId, session);
+    const cart = await Cart.findOne({ user: user._id }).session(session);
+    const list = cart.wholesaleItems || [];
+    const existing = list.find((i) => String(i.variantId) === String(variantId));
+    const isLoose = (variant.kind || 'packaged') === 'loose';
+    const nextQty = replaceQty || isLoose ? qty : (existing ? existing.qty : 0) + qty;
+
+    validateWholesaleLineAgainstVariant(product, variant, nextQty, perm.allowWholesale);
+
+    if (existing) {
+      existing.product = product._id;
+      existing.qty = nextQty;
+    } else {
+      if (list.length >= LIMITS.LINES_MAX) {
+        throw ApiError.coded(400, 'VALIDATION_FAILED', `Wholesale cart cannot exceed ${LIMITS.LINES_MAX} items`);
+      }
+      cart.wholesaleItems.push({ product: product._id, variantId: variant._id, qty: nextQty });
+    }
+    await cart.save({ session });
+    return {
+      items: cart.wholesaleItems.map((i) => ({ product: i.product, variantId: i.variantId, qty: i.qty })),
+      notes: cart.wholesaleNotes || '',
+    };
+  });
+
+  const computed = await computeCart(out.items, {
+    orderMode: 'wholesale',
+    allowWholesale: perm.allowWholesale,
+  });
+  return { ...computed, notes: out.notes };
+}
+
+export async function getWholesaleCart(user, opts = {}) {
+  const [cart, perm] = await Promise.all([
+    Cart.findOne({ user: user._id }).lean(),
+    resolveUserWholesalePermission(user),
+  ]);
+  const computed = await computeCart(cart?.wholesaleItems || [], {
+    ...opts,
+    orderMode: 'wholesale',
+    allowWholesale: perm.allowWholesale,
+  });
+  return { ...computed, notes: cart?.wholesaleNotes || '' };
+}
+
+export function addWholesaleCartItem(user, { variantId, qty }) {
+  return mutateWholesaleCartLine(user, { variantId, qty, replaceQty: false });
+}
+
+export function setWholesaleCartItemQty(user, { variantId, qty }) {
+  return mutateWholesaleCartLine(user, { variantId, qty, replaceQty: true });
+}
+
+export async function removeWholesaleCartItem(user, variantId) {
+  const [cart, perm] = await Promise.all([
+    Cart.findOneAndUpdate(
+      { user: user._id },
+      { $pull: { wholesaleItems: { variantId } } },
+      { returnDocument: 'after' },
+    ).lean(),
+    resolveUserWholesalePermission(user),
+  ]);
+  const computed = await computeCart(cart?.wholesaleItems || [], {
+    orderMode: 'wholesale',
+    allowWholesale: perm.allowWholesale,
+  });
+  return { ...computed, notes: cart?.wholesaleNotes || '' };
+}
+
+export async function clearWholesaleCart(user) {
+  const [cart, perm] = await Promise.all([
+    Cart.findOneAndUpdate(
+      { user: user._id },
+      { $set: { wholesaleItems: [], wholesaleNotes: '' } },
+      { returnDocument: 'after' },
+    ).lean(),
+    resolveUserWholesalePermission(user),
+  ]);
+  const computed = await computeCart([], { orderMode: 'wholesale', allowWholesale: perm.allowWholesale });
+  return { ...computed, notes: cart?.wholesaleNotes || '' };
+}
+
+export async function updateWholesaleCartNotes(user, notes = '') {
+  const [cart, perm] = await Promise.all([
+    Cart.findOneAndUpdate(
+      { user: user._id },
+      { $set: { wholesaleNotes: String(notes || '').trim() } },
+      { upsert: true, returnDocument: 'after' },
+    ).lean(),
+    resolveUserWholesalePermission(user),
+  ]);
+  const computed = await computeCart(cart?.wholesaleItems || [], {
+    orderMode: 'wholesale',
+    allowWholesale: perm.allowWholesale,
+  });
+  return { ...computed, notes: cart?.wholesaleNotes || '' };
+}
+
+export async function quoteWholesaleCart(user, { items = [], deliveryMethod = 'home_delivery', pincode = null } = {}) {
+  const perm = await resolveUserWholesalePermission(user);
+  return computeCart(items, {
+    deliveryMethod,
+    pincode,
+    orderMode: 'wholesale',
+    allowWholesale: perm.allowWholesale,
+  });
 }

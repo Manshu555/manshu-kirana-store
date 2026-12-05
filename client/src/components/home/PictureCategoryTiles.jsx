@@ -5,6 +5,27 @@ import { useTranslation } from 'react-i18next';
 import { CategoryIcon } from '../ui/CategoryIcon.jsx';
 import { Skeleton } from '../ui/Skeleton.jsx';
 
+const BUNDLED_CATEGORY_TILES = new Set([
+  'fresh-vegetables',
+  'fruits-vegetables',
+  'dairy-bakery',
+  'atta-rice-dal',
+  'oil-masala',
+  'snacks-namkeen',
+  'beverages',
+  'personal-care',
+  'household',
+  'frozen-food',
+  'baby-care',
+]);
+
+function resolveTilePhotoUrl(c) {
+  if (c.tile?.url) return c.tile.url;
+  if (c.image) return c.image;
+  if (BUNDLED_CATEGORY_TILES.has(c.slug)) return `/images/categories/${c.slug}.jpg`;
+  return null;
+}
+
 /**
  * Picture-first category cards (§23.4): a real product photo, an icon badge and a short
  * label in the current language with the other language underneath. Each card is one
@@ -17,7 +38,8 @@ function Tile({ c, lng }) {
   const hi = c.shortLabelHi || c.nameHi || '';
   const primary = lng === 'hi' && hi ? hi : en;
   const secondary = lng === 'hi' ? en : hi;
-  const photo = c.tile?.url && !failed ? c.tile.url : null;
+  const rawPhoto = resolveTilePhotoUrl(c);
+  const photo = rawPhoto && !failed ? rawPhoto : null;
 
   return (
     <Link

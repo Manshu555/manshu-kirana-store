@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setupTestApp, teardown } from './helpers.js';
+import { Category } from '../src/models/Category.js';
 import { Product } from '../src/models/Product.js';
 import { attachMissingImages, loadImageMap } from '../src/seed/attachImages.js';
 
@@ -48,5 +49,23 @@ describe('attachMissingImages', () => {
 
     const again = await attachMissingImages({ apply: true, upload });
     expect(again.updated).toBe(0);
+    expect(again.categoriesUpdated).toBe(0);
+  });
+
+  it('fills empty category tileImage without overwriting Admin category tileImage', async () => {
+    await Category.updateMany({}, { $set: { tileImage: { url: '', publicId: '' }, image: '' } });
+    await Category.updateOne(
+      { slug: 'dairy-bakery' },
+      { $set: { tileImage: { url: 'https://example.test/custom-dairy.jpg', altEn: 'Custom' } } },
+    );
+    const upload = async ({ sourceUrl, key }) => ({ url: `https://res.cloudinary.test/${key}.jpg`, publicId: key, sourceUrl });
+    const res = await attachMissingImages({ apply: true, upload });
+    expect(res.categoriesUpdated).toBeGreaterThan(0);
+
+    const dairy = await Category.findOne({ slug: 'dairy-bakery' }).lean();
+    expect(dairy.tileImage.url).toBe('https://example.test/custom-dairy.jpg');
+
+    const bev = await Category.findOne({ slug: 'beverages' }).lean();
+    expect(bev.tileImage.url).toMatch(/^https:\/\/res\.cloudinary\.test\//);
   });
 });

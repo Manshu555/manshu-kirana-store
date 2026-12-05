@@ -183,6 +183,7 @@ export const updateSettingsBodySchema = z
       })
       .optional(),
     hindiFuzzySearchEnabled: z.boolean().optional(),
+    requireWholesaleApproval: z.boolean().optional(),
     deploymentStage: z.enum(['development', 'pilot', 'production']).optional(),
   })
   .strict();

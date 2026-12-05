@@ -76,9 +76,27 @@ function emitOrderUpdateEvents(orderDto) {
   }
 }
 
-export async function listAdminOrders({ status, q, date, slot, refundStatus, page = 1, limit = 20 }) {
+export async function listAdminOrders({
+  status,
+  orderType,
+  deliveryMethod,
+  packagingType,
+  q,
+  date,
+  slot,
+  refundStatus,
+  page = 1,
+  limit = 20,
+}) {
   const clauses = [];
   if (status) clauses.push({ status });
+  if (orderType === 'retail') {
+    clauses.push({ $or: [{ orderType: 'retail' }, { orderType: { $exists: false } }] });
+  } else if (orderType === 'wholesale') {
+    clauses.push({ orderType: 'wholesale' });
+  }
+  if (deliveryMethod) clauses.push({ deliveryMethod });
+  if (packagingType) clauses.push({ 'items.packagingType': packagingType });
   if (refundStatus) {
     const statuses = String(refundStatus)
       .split(',')
@@ -86,7 +104,7 @@ export async function listAdminOrders({ status, q, date, slot, refundStatus, pag
       .filter(Boolean);
     if (statuses.length) clauses.push({ 'refund.status': { $in: statuses } });
   }
-  if (date) clauses.push({ 'deliverySlot.date': date });
+  if (date) clauses.push({ $or: [{ 'deliveryBatch.date': date }, { 'deliverySlot.date': date }] });
   if (slot) clauses.push({ 'deliverySlot.windowId': slot });
 
   if (q && q.trim()) {
@@ -310,4 +328,37 @@ export async function logAdminOrderWhatsapp(idOrOrderId, { status }, adminUser) 
   ).lean();
   if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
   return getAdminOrder(order._id);
+}
+
+/**
+ * Marks a COD/cash order as payment collected (admin audit log recorded).
+ */
+export async function recordAdminCodPayment(idOrOrderId, { note = '' } = {}, adminUser) {
+  const order = await Order.findOne(buildOrderLookup(idOrOrderId));
+  if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
+  if (order.payment?.method !== 'cod') {
+    throw ApiError.coded(409, 'PAYMENT_NOT_COD', 'Only COD / cash orders can be manually marked paid');
+  }
+  if (['Cancelled', 'PaymentFailed', 'Expired'].includes(order.status)) {
+    throw ApiError.coded(409, 'ORDER_NOT_ELIGIBLE', `Cannot record payment for "${order.status}" order`);
+  }
+  if (order.payment?.codCollected && order.payment?.status === 'paid') {
+    return getAdminOrder(order._id);
+  }
+  const now = new Date();
+  order.payment.codCollected = true;
+  order.payment.status = 'paid';
+  order.payment.paidAt = order.payment.paidAt || now;
+  order.statusHistory.push({
+    status: order.status,
+    at: now,
+    by: adminUser._id,
+    actorType: 'admin',
+    note: String(note || '').trim() || 'COD / cash payment recorded by admin',
+  });
+  await order.save();
+
+  const dto = await getAdminOrder(order._id);
+  emitOrderUpdateEvents(dto);
+  return dto;
 }

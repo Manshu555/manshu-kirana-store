@@ -11,7 +11,8 @@ import { formatPrice } from '../../utils/format.js';
 import { useAdminToast } from './AdminToast.jsx';
 import { formatAdminStock, paiseToRupeeStr, parseAdminQty, parseRupees } from './rupees.js';
 
-const PACKAGED_UNITS = ['kg', 'g', 'l', 'ml', 'packet', 'piece', 'dozen', 'pack'];
+const PACKAGED_UNITS = ['kg', 'g', 'l', 'ml', 'packet', 'piece', 'dozen', 'pack', 'bottle', 'pouch', 'bag', 'bori', 'bundle', 'crate', 'carton', 'case', 'sack'];
+const PACKAGING_TYPES = ['unit', 'bottle', 'pouch', 'packet', 'bundle', 'crate', 'carton', 'case', 'bag', 'sack'];
 
 const MEASURE_DEFAULTS = {
   weight: {
@@ -64,6 +65,17 @@ function emptyPackaged() {
     stockStr: '0',
     lowStockStr: '',
     isActive: true,
+    wholesaleEnabled: false,
+    sellingUnit: '',
+    packagingType: 'unit',
+    unitsPerPack: '1',
+    minimumOrderQuantity: '1',
+    quantityIncrement: '1',
+    wholesalePriceStr: '',
+    bulkPricingTiers: [],
+    stockSourceSku: '',
+    returnablePackagingEnabled: false,
+    crateDepositStr: '0',
   };
 }
 
@@ -87,6 +99,17 @@ function emptyLoose(measure = 'weight') {
     stockStr: '0',
     lowStockStr: '',
     isActive: true,
+    wholesaleEnabled: false,
+    sellingUnit: '',
+    packagingType: 'unit',
+    unitsPerPack: '1',
+    minimumOrderQuantity: '1',
+    quantityIncrement: '1',
+    wholesalePriceStr: '',
+    bulkPricingTiers: [],
+    stockSourceSku: '',
+    returnablePackagingEnabled: false,
+    crateDepositStr: '0',
   };
 }
 
@@ -132,6 +155,21 @@ function variantToDraft(v) {
     stockUnit: 'pack',
     lowStockStr: v.lowStockThreshold != null ? String(v.lowStockThreshold) : '',
     isActive: v.isActive !== false,
+    wholesaleEnabled: Boolean(v.wholesaleEnabled),
+    sellingUnit: v.sellingUnit || '',
+    packagingType: v.packagingType || 'unit',
+    unitsPerPack: String(v.unitsPerPack ?? 1),
+    minimumOrderQuantity: String(v.minimumOrderQuantity ?? 1),
+    quantityIncrement: String(v.quantityIncrement ?? 1),
+    wholesalePriceStr: v.wholesalePrice != null ? paiseToRupeeStr(v.wholesalePrice) : '',
+    bulkPricingTiers: (v.bulkPricingTiers || []).map((tier) => ({
+      minQty: String(tier.minQty),
+      priceStr: paiseToRupeeStr(tier.pricePaise),
+    })),
+    stockSourceSku: v.stockSourceVariantId ? '' : '',
+    stockSourceVariantId: v.stockSourceVariantId || null,
+    returnablePackagingEnabled: Boolean(v.returnablePackagingEnabled),
+    crateDepositStr: v.returnablePackagingEnabled && v.crateDeposit ? paiseToRupeeStr(v.crateDeposit) : '0',
   };
 }
 
@@ -364,6 +402,25 @@ export function ProductFormModal({ open, product, categories, onClose, onSaved }
         if (!Number.isFinite(unitValue) || unitValue <= 0 || !Number.isSafeInteger(stock) || stock < 0) {
           return setErr(t('errors:VALIDATION_FAILED'));
         }
+        const unitsPerPack = Math.max(1, Number(v.unitsPerPack) || 1);
+        const minimumOrderQuantity = Math.max(1, Number(v.minimumOrderQuantity) || 1);
+        const quantityIncrement = Math.max(1, Number(v.quantityIncrement) || 1);
+        const wholesalePrice = v.wholesalePriceStr?.trim() ? parseRupees(v.wholesalePriceStr) : null;
+        if (v.wholesalePriceStr?.trim() && wholesalePrice === null) {
+          return setErr(t('products.form.validation.invalidPrice'));
+        }
+        const bulkPricingTiers = [];
+        for (const tier of v.bulkPricingTiers || []) {
+          const minQ = Number(tier.minQty);
+          const pPaise = parseRupees(tier.priceStr);
+          if (!Number.isSafeInteger(minQ) || minQ < 1 || pPaise === null) {
+            return setErr(t('products.form.validation.invalidPrice'));
+          }
+          bulkPricingTiers.push({ minQty: minQ, pricePaise: pPaise });
+        }
+        const returnable = Boolean(v.returnablePackagingEnabled);
+        const crateDeposit = returnable && v.crateDepositStr?.trim() ? parseRupees(v.crateDepositStr) ?? 0 : 0;
+
         builtVariants.push({
           ...(v.id ? { id: v.id } : {}),
           kind: 'packaged',
@@ -376,6 +433,18 @@ export function ProductFormModal({ open, product, categories, onClose, onSaved }
           stock,
           lowStockThreshold: low,
           isActive: v.isActive,
+          wholesaleEnabled: Boolean(v.wholesaleEnabled),
+          sellingUnit: (v.sellingUnit || '').trim(),
+          packagingType: v.packagingType || 'unit',
+          unitsPerPack,
+          minimumOrderQuantity,
+          quantityIncrement,
+          wholesalePrice,
+          bulkPricingTiers,
+          ...(v.stockSourceSku?.trim() ? { stockSourceSku: v.stockSourceSku.trim().toUpperCase() } : {}),
+          ...(v.stockSourceVariantId && !v.stockSourceSku?.trim() ? { stockSourceVariantId: v.stockSourceVariantId } : {}),
+          returnablePackagingEnabled: returnable,
+          crateDeposit,
         });
       }
     }
@@ -747,6 +816,204 @@ export function ProductFormModal({ open, product, categories, onClose, onSaved }
                       />
                       {t('products.form.optionActive')}
                     </label>
+
+                    {/* Wholesale, Bulk Packaging & Optional Crate Deposit Settings */}
+                    <div className="sm:col-span-3 space-y-3 rounded-xl border border-brand-200/80 bg-white p-3.5">
+                      <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-bold text-brand-900">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(v.wholesaleEnabled)}
+                          onChange={(e) => updateVariant(v.key, { wholesaleEnabled: e.target.checked })}
+                          className="h-4 w-4 accent-brand-700"
+                        />
+                        {t('products.form.wholesaleEnabled')}
+                      </label>
+
+                      {v.wholesaleEnabled && (
+                        <div className="grid gap-3 pt-1 sm:grid-cols-3">
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.sellingUnit')}</span>
+                            <input
+                              type="text"
+                              value={v.sellingUnit || ''}
+                              onChange={(e) => updateVariant(v.key, { sellingUnit: e.target.value })}
+                              placeholder="Crate / Carton / 25 kg Bag"
+                              className="min-h-10 w-full rounded-xl border border-ink-200 px-3 text-sm"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.packagingType')}</span>
+                            <select
+                              value={v.packagingType || 'unit'}
+                              onChange={(e) => updateVariant(v.key, { packagingType: e.target.value })}
+                              className="min-h-10 w-full rounded-xl border border-ink-200 bg-white px-3 text-sm"
+                            >
+                              {PACKAGING_TYPES.map((pt) => (
+                                <option key={pt} value={pt}>
+                                  {pt}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.unitsPerPack')}</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={v.unitsPerPack ?? '1'}
+                              onChange={(e) => updateVariant(v.key, { unitsPerPack: e.target.value })}
+                              className="min-h-10 w-full rounded-xl border border-ink-200 px-3 text-sm tabular"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.minOrderQty')}</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={v.minimumOrderQuantity ?? '1'}
+                              onChange={(e) => updateVariant(v.key, { minimumOrderQuantity: e.target.value })}
+                              className="min-h-10 w-full rounded-xl border border-ink-200 px-3 text-sm tabular"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.qtyIncrement')}</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={v.quantityIncrement ?? '1'}
+                              onChange={(e) => updateVariant(v.key, { quantityIncrement: e.target.value })}
+                              className="min-h-10 w-full rounded-xl border border-ink-200 px-3 text-sm tabular"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.wholesalePriceRupees')}</span>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={v.wholesalePriceStr || ''}
+                              onChange={(e) => updateVariant(v.key, { wholesalePriceStr: e.target.value })}
+                              placeholder={v.priceStr || '0'}
+                              className="min-h-10 w-full rounded-xl border border-ink-200 px-3 text-sm tabular"
+                            />
+                          </label>
+                          <label className="block sm:col-span-2">
+                            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('products.form.stockSourceSku')}</span>
+                            <select
+                              value={
+                                v.stockSourceSku ||
+                                (v.stockSourceVariantId
+                                  ? variants.find((other) => other.id === v.stockSourceVariantId)?.sku || ''
+                                  : '')
+                              }
+                              onChange={(e) =>
+                                updateVariant(v.key, { stockSourceSku: e.target.value, stockSourceVariantId: null })
+                              }
+                              className="min-h-10 w-full rounded-xl border border-ink-200 bg-white px-3 text-sm"
+                            >
+                              <option value="">{t('products.form.ownStockOption')}</option>
+                              {variants
+                                .filter((other) => other.key !== v.key && other.sku?.trim())
+                                .map((other) => (
+                                  <option key={other.key} value={other.sku.trim().toUpperCase()}>
+                                    {other.sku.trim().toUpperCase()} ({other.label || other.unit})
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          <div className="space-y-1">
+                            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold text-ink-800">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(v.returnablePackagingEnabled)}
+                                onChange={(e) =>
+                                  updateVariant(v.key, {
+                                    returnablePackagingEnabled: e.target.checked,
+                                    crateDepositStr: e.target.checked ? v.crateDepositStr : '0',
+                                  })
+                                }
+                                className="h-4 w-4 accent-brand-700"
+                              />
+                              {t('products.form.returnableCrate')}
+                            </label>
+                            {v.returnablePackagingEnabled && (
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                aria-label={t('products.form.crateDepositRupees')}
+                                placeholder={t('products.form.crateDepositRupees')}
+                                value={v.crateDepositStr || '0'}
+                                onChange={(e) => updateVariant(v.key, { crateDepositStr: e.target.value })}
+                                className="min-h-10 w-full rounded-xl border border-ink-200 px-3 text-sm tabular"
+                              />
+                            )}
+                          </div>
+
+                          {/* Bulk Pricing Tiers */}
+                          <div className="sm:col-span-3 space-y-2 border-t border-ink-100 pt-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-ink-700">{t('products.form.bulkTiers')}</span>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() =>
+                                  updateVariant(v.key, {
+                                    bulkPricingTiers: [...(v.bulkPricingTiers || []), { minQty: '5', priceStr: v.wholesalePriceStr || v.priceStr || '0' }],
+                                  })
+                                }
+                              >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('products.form.addTier')}
+                              </Button>
+                            </div>
+                            {(v.bulkPricingTiers || []).map((tier, tIdx) => (
+                              <div key={tIdx} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  aria-label={t('products.form.tierMinQty')}
+                                  placeholder={t('products.form.tierMinQty')}
+                                  value={tier.minQty}
+                                  onChange={(e) => {
+                                    const nextTiers = (v.bulkPricingTiers || []).map((x, idx2) =>
+                                      idx2 === tIdx ? { ...x, minQty: e.target.value } : x,
+                                    );
+                                    updateVariant(v.key, { bulkPricingTiers: nextTiers });
+                                  }}
+                                  className="min-h-10 rounded-xl border border-ink-200 px-3 text-sm tabular"
+                                />
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  aria-label={t('products.form.tierPriceRupees')}
+                                  placeholder={t('products.form.tierPriceRupees')}
+                                  value={tier.priceStr}
+                                  onChange={(e) => {
+                                    const nextTiers = (v.bulkPricingTiers || []).map((x, idx2) =>
+                                      idx2 === tIdx ? { ...x, priceStr: e.target.value } : x,
+                                    );
+                                    updateVariant(v.key, { bulkPricingTiers: nextTiers });
+                                  }}
+                                  className="min-h-10 rounded-xl border border-ink-200 px-3 text-sm tabular"
+                                />
+                                <button
+                                  type="button"
+                                  aria-label={t('common:remove')}
+                                  onClick={() =>
+                                    updateVariant(v.key, {
+                                      bulkPricingTiers: (v.bulkPricingTiers || []).filter((_, idx2) => idx2 !== tIdx),
+                                    })
+                                  }
+                                  className="grid h-10 w-10 place-items-center rounded-xl text-red-700 hover:bg-red-50"
+                                >
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-3">

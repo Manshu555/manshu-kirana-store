@@ -6,10 +6,18 @@ import { emitToAdmins, emitToUser } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getAdminOrder } from './adminOrders.service.js';
 
-export async function getPackingQueue({ date, slot } = {}) {
-  const filter = { status: 'Confirmed' };
-  if (date) filter['deliverySlot.date'] = date;
-  if (slot) filter['deliverySlot.windowId'] = slot;
+export async function getPackingQueue({ date, slot, orderType, deliveryMethod, packagingType } = {}) {
+  const clauses = [{ status: 'Confirmed' }];
+  if (date) clauses.push({ $or: [{ 'deliveryBatch.date': date }, { 'deliverySlot.date': date }] });
+  if (slot) clauses.push({ 'deliverySlot.windowId': slot });
+  if (orderType === 'retail') {
+    clauses.push({ $or: [{ orderType: 'retail' }, { orderType: { $exists: false } }] });
+  } else if (orderType === 'wholesale') {
+    clauses.push({ orderType: 'wholesale' });
+  }
+  if (deliveryMethod) clauses.push({ deliveryMethod });
+  if (packagingType) clauses.push({ 'items.packagingType': packagingType });
+  const filter = clauses.length === 1 ? clauses[0] : { $and: clauses };
 
   const orders = await Order.find(filter)
     .populate('user', 'name phone email')
@@ -35,6 +43,8 @@ export async function getPackingQueue({ date, slot } = {}) {
     groupMap.get(gKey).orders.push({
       id: String(o._id),
       orderId: o.orderId,
+      orderType: o.orderType || 'retail',
+      wholesaleSummary: o.wholesaleSummary || null,
       customerLanguage: o.customerLanguage || 'en',
       customer: {
         name: o.shippingAddress?.name || o.user?.name || '',
@@ -43,6 +53,7 @@ export async function getPackingQueue({ date, slot } = {}) {
       shippingAddress: o.shippingAddress || null,
       deliveryMethod: o.deliveryMethod,
       deliverySlot: o.deliverySlot,
+      deliveryBatch: o.deliveryBatch || null,
       payment: {
         method: o.payment?.method,
         status: o.payment?.status,
@@ -56,6 +67,9 @@ export async function getPackingQueue({ date, slot } = {}) {
         nameHi: it.nameHi || '',
         variantLabel: it.variantLabel || '',
         kind: it.kind || 'packaged',
+        packagingType: it.packagingType || '',
+        sellingUnit: it.sellingUnit || it.stockUnit,
+        unitsPerPack: it.unitsPerPack || 1,
         stockUnit: it.stockUnit,
         qty: it.qty,
         qtyLabel: it.kind === 'loose' ? formatQuantity(it.qty, it.stockUnit) : `${it.qty} × ${it.variantLabel || 'pack'}`,
@@ -78,6 +92,9 @@ export async function getPackingQueue({ date, slot } = {}) {
         nameHi: it.nameHi || '',
         variantLabel: it.variantLabel || '',
         kind: it.kind || 'packaged',
+        packagingType: it.packagingType || '',
+        sellingUnit: it.sellingUnit || it.stockUnit,
+        unitsPerPack: it.unitsPerPack || 1,
         stockUnit: it.stockUnit,
         totalQty: 0,
         orders: [],

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LIMITS,
   PriceError,
+  computeLineBreakdown,
   formatQuantity,
   lineMrp,
   linePrice,
@@ -9,10 +10,14 @@ import {
   parseRupees,
   pricePerDisplayUnit,
   rateAmount,
+  resolvePackagedUnitPrice,
   sumPaise,
+  validateBulkPricingTiers,
   validateLooseConfig,
   validateLooseQty,
   validatePackQty,
+  validateQty,
+  validateWholesalePackQty,
 } from '../index.js';
 
 const toor = {
@@ -160,5 +165,80 @@ describe('quantities', () => {
     expect(formatQuantity(1000, 'g')).toBe('1 kg');
     expect(formatQuantity(750, 'g', { unit: 'kg' })).toBe('0.75 kg');
     expect(formatQuantity(1500, 'g', { labels: { kg: 'किलो', g: 'ग्राम' } })).toBe('1.5 किलो');
+  });
+});
+
+describe('wholesale packaging rules & tiered pricing', () => {
+  const crate = {
+    kind: 'packaged',
+    price: 48000,
+    mrp: 52000,
+    wholesaleEnabled: true,
+    minimumOrderQuantity: 2,
+    quantityIncrement: 2,
+    wholesalePrice: 44000,
+    bulkPricingTiers: [
+      { minQty: 5, pricePaise: 42000 },
+      { minQty: 10, pricePaise: 40000 },
+    ],
+    returnablePackagingEnabled: true,
+    crateDeposit: 5000,
+  };
+
+  it('enforces MOQ, increment, and bulk line limits only in wholesale mode', () => {
+    expect(validateWholesalePackQty(crate, 1)).toEqual({ code: 'QTY_BELOW_MIN', params: { min: 2 } });
+    expect(validateWholesalePackQty(crate, 3)).toEqual({ code: 'QTY_BAD_STEP', params: { step: 2, min: 2 } });
+    expect(validateWholesalePackQty(crate, 4)).toBeNull();
+    expect(validateWholesalePackQty(crate, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX + 1).code).toBe('QTY_ABOVE_MAX');
+    expect(validateQty(crate, 60, { allowWholesale: true })).toBeNull();
+    expect(validateQty(crate, 60, { allowWholesale: false }).code).toBe('QTY_ABOVE_MAX');
+  });
+
+  it('computes retail, base wholesale, and bulk tier unit prices + optional crate deposit accurately', () => {
+    expect(resolvePackagedUnitPrice(crate, 10, { allowWholesale: false })).toEqual({
+      unitPrice: 48000,
+      priceMode: 'retail',
+      tierMinQty: null,
+    });
+    expect(resolvePackagedUnitPrice(crate, 2, { allowWholesale: true })).toEqual({
+      unitPrice: 44000,
+      priceMode: 'wholesale',
+      tierMinQty: null,
+    });
+    expect(resolvePackagedUnitPrice(crate, 6, { allowWholesale: true })).toEqual({
+      unitPrice: 42000,
+      priceMode: 'tier',
+      tierMinQty: 5,
+    });
+    expect(resolvePackagedUnitPrice(crate, 12, { allowWholesale: true })).toEqual({
+      unitPrice: 40000,
+      priceMode: 'tier',
+      tierMinQty: 10,
+    });
+
+    const b = computeLineBreakdown(crate, 6, { allowWholesale: true });
+    expect(b).toEqual({
+      unitPrice: 42000,
+      lineTotal: 252000,
+      lineMrp: 312000,
+      priceMode: 'tier',
+      tierMinQty: 5,
+      crateDepositPerUnit: 5000,
+      crateDepositTotal: 30000,
+    });
+
+    // Disabled returnable packaging must never charge crateDeposit
+    const nonReturnable = { ...crate, returnablePackagingEnabled: false };
+    expect(computeLineBreakdown(nonReturnable, 4, { allowWholesale: true }).crateDepositTotal).toBe(0);
+  });
+
+  it('validates ascending unique bulkPricingTiers', () => {
+    expect(validateBulkPricingTiers(crate.bulkPricingTiers)).toEqual([]);
+    expect(
+      validateBulkPricingTiers([
+        { minQty: 5, pricePaise: 42000 },
+        { minQty: 5, pricePaise: 40000 },
+      ])[0].code,
+    ).toBe('TIERS_NOT_ASCENDING');
   });
 });

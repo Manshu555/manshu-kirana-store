@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2, ClipboardList, MessageCircle, Search, Truck, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardList, MessageCircle, Search, Truck, Wallet, XCircle } from 'lucide-react';
 import { get, patch, post } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
@@ -320,10 +321,15 @@ export default function OrdersPage() {
   const { t, i18n } = useTranslation('admin');
   const errorText = useErrorText();
   const toast = useAdminToast();
+  const [searchParams] = useSearchParams();
 
   const [q, setQ] = useState('');
   const debouncedQ = useDebounce(q, 250);
   const [status, setStatus] = useState('');
+  const [orderType, setOrderType] = useState(searchParams.get('orderType') || '');
+  const [deliveryMethod, setDeliveryMethod] = useState('');
+  const [packagingType, setPackagingType] = useState('');
+  const [batchDate, setBatchDate] = useState('');
   const [refundOnly, setRefundOnly] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -342,13 +348,17 @@ export default function OrdersPage() {
       const params = { page, limit: 20 };
       if (debouncedQ.trim()) params.q = debouncedQ.trim();
       if (status) params.status = status;
+      if (orderType) params.orderType = orderType;
+      if (deliveryMethod) params.deliveryMethod = deliveryMethod;
+      if (packagingType) params.packagingType = packagingType;
+      if (batchDate) params.date = batchDate;
       if (refundOnly) params.refundStatus = 'pending,failed';
       const data = await get('/admin/orders', { params });
       setState({ status: 'ready', data, error: null });
     } catch (err) {
       setState({ status: 'error', data: null, error: err });
     }
-  }, [page, debouncedQ, status, refundOnly]);
+  }, [page, debouncedQ, status, orderType, deliveryMethod, packagingType, batchDate, refundOnly]);
 
   useEffect(() => {
     load();
@@ -358,6 +368,16 @@ export default function OrdersPage() {
     try {
       await patch(`/admin/orders/${order.orderId}/status`, { status: nextStatus });
       toast(t('orders.toast.statusUpdated', { status: t(`orders.statuses.${nextStatus}`) }));
+      load();
+    } catch (err) {
+      toast(errorText(err), 'error');
+    }
+  };
+
+  const recordCodPayment = async (order) => {
+    try {
+      await patch(`/admin/orders/${order.orderId}/payment`, { note: 'Marked paid in admin orders' });
+      toast(t('orders.toast.paymentRecorded'));
       load();
     } catch (err) {
       toast(errorText(err), 'error');
@@ -430,6 +450,58 @@ export default function OrdersPage() {
             </option>
           ))}
         </select>
+        <select
+          aria-label={t('orders.filters.orderType')}
+          value={orderType}
+          onChange={(e) => {
+            setOrderType(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm font-semibold"
+        >
+          <option value="">{t('orders.filters.allTypes')}</option>
+          <option value="retail">{t('wholesale.modes.retail')}</option>
+          <option value="wholesale">{t('wholesale.modes.wholesale')}</option>
+        </select>
+        <select
+          aria-label={t('orders.filters.deliveryMethod')}
+          value={deliveryMethod}
+          onChange={(e) => {
+            setDeliveryMethod(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm font-semibold"
+        >
+          <option value="">{t('orders.filters.allMethods')}</option>
+          <option value="home_delivery">{t('orders.detail.methodDelivery')}</option>
+          <option value="store_pickup">{t('orders.detail.methodPickup')}</option>
+        </select>
+        <select
+          aria-label={t('orders.filters.packagingType')}
+          value={packagingType}
+          onChange={(e) => {
+            setPackagingType(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm font-semibold"
+        >
+          <option value="">{t('orders.filters.allPackaging')}</option>
+          {['crate', 'carton', 'case', 'bag', 'sack', 'bundle'].map((p) => (
+            <option key={p} value={p} className="capitalize">
+              {p}
+            </option>
+          ))}
+        </select>
+        <input
+          type="date"
+          aria-label={t('orders.filters.date')}
+          value={batchDate}
+          onChange={(e) => {
+            setBatchDate(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm"
+        />
         <button
           type="button"
           aria-pressed={refundOnly}
@@ -468,6 +540,12 @@ export default function OrdersPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-extrabold text-ink-900 tabular">{o.orderId}</h2>
+                      {o.orderType === 'wholesale' && (
+                        <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-extrabold text-brand-900">
+                          {t('wholesale.badge')}
+                          {o.wholesaleSummary?.businessName ? ` · ${o.wholesaleSummary.businessName}` : ''}
+                        </span>
+                      )}
                       <StatusBadge status={o.status} t={t} />
                       <span className="text-base font-extrabold text-ink-900 tabular">{formatPrice(o.pricing?.grandTotal)}</span>
                     </div>
@@ -490,6 +568,12 @@ export default function OrdersPage() {
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         )}
                         {t(next.labelKey)}
+                      </Button>
+                    )}
+                    {o.payment?.method === 'cod' && !o.payment?.codCollected && !['Cancelled', 'PaymentFailed', 'Expired'].includes(o.status) && (
+                      <Button variant="secondary" size="sm" onClick={() => recordCodPayment(o)}>
+                        <Wallet className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                        {t('orders.actions.recordPayment')}
                       </Button>
                     )}
                     {WA_STATUSES.has(o.status) && (

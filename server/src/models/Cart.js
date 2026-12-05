@@ -40,6 +40,17 @@ const mergeRecordSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const uniqueVariants = (items) => {
+  if (!Array.isArray(items)) return true;
+  const seen = new Set();
+  for (const item of items) {
+    const id = String(item.variantId);
+    if (seen.has(id)) return false;
+    seen.add(id);
+  }
+  return true;
+};
+
 const cartSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
@@ -53,20 +64,26 @@ const cartSchema = new mongoose.Schema(
           message: `Cart cannot exceed ${LIMITS.LINES_MAX} items`,
         },
         {
-          validator: (items) => {
-            if (!Array.isArray(items)) return true;
-            const seen = new Set();
-            for (const item of items) {
-              const id = String(item.variantId);
-              if (seen.has(id)) return false;
-              seen.add(id);
-            }
-            return true;
-          },
+          validator: uniqueVariants,
           message: 'Duplicate variant lines are not allowed in cart',
         },
       ],
     },
+    wholesaleItems: {
+      type: [cartItemSchema],
+      default: [],
+      validate: [
+        {
+          validator: (items) => Array.isArray(items) && items.length <= LIMITS.LINES_MAX,
+          message: `Wholesale cart cannot exceed ${LIMITS.LINES_MAX} items`,
+        },
+        {
+          validator: uniqueVariants,
+          message: 'Duplicate variant lines are not allowed in wholesale cart',
+        },
+      ],
+    },
+    wholesaleNotes: { type: String, trim: true, maxlength: 400, default: '' },
     mergeHistory: {
       type: [mergeRecordSchema],
       default: [],

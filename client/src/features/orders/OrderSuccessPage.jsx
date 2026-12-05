@@ -71,6 +71,12 @@ export default function OrderSuccessPage() {
                 {order.deliverySlot?.date} · {order.deliverySlot?.label}
               </strong>
             </p>
+            {order.pricing?.crateDepositTotal > 0 && (
+              <p className="flex justify-between">
+                <span className="text-ink-600">{t('wholesale:cart.crateDepositTotal')}</span>
+                <strong className="text-ink-900 tabular">{formatPrice(order.pricing.crateDepositTotal)}</strong>
+              </p>
+            )}
             <p className="flex justify-between">
               <span className="text-ink-600">{t('detail.grandTotal')}</span>
               <strong className="font-extrabold text-ink-900 tabular">{formatPrice(order.pricing?.grandTotal)}</strong>

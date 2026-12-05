@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
 import { formatQuantity, parseQuantity } from '@mks/shared/quantity';
 import { lineMrp, linePrice, pricePerDisplayUnit } from '@mks/shared/pricing';
-import { validateLooseConfig } from '@mks/shared/looseRules';
+import { validateBulkPricingTiers, validateLooseConfig } from '@mks/shared/looseRules';
 import { Category } from '../models/Category.js';
 import { InventoryMovement } from '../models/InventoryMovement.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
-import { stockStatus } from './catalog.service.js';
+import { effectiveVariantStock, stockStatus } from './catalog.service.js';
 import { change, publishInventoryEvents, withInventoryTransaction } from './inventory.service.js';
 import { getThresholdDefaults, stockUnitOf } from './lowStock.service.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -14,9 +14,10 @@ import { slugify } from '../utils/slugify.js';
 
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function toAdminVariantDTO(v, defaults) {
+function toAdminVariantDTO(v, defaults, variantsById = null) {
   const kind = v.kind || 'packaged';
   const stockUnit = stockUnitOf(v);
+  const effStock = effectiveVariantStock(v, variantsById);
   return {
     id: String(v._id),
     kind,
@@ -27,10 +28,25 @@ function toAdminVariantDTO(v, defaults) {
     mrp: v.mrp,
     price: v.price,
     stock: v.stock,
+    effectiveStock: effStock,
     stockUnit,
-    stockStatus: stockStatus(v, defaults.packs, defaults.loose),
+    stockStatus: stockStatus(v, defaults.packs, defaults.loose, variantsById),
     lowStockThreshold: v.lowStockThreshold ?? null,
     isActive: v.isActive !== false,
+    wholesaleEnabled: Boolean(v.wholesaleEnabled),
+    sellingUnit: v.sellingUnit || '',
+    packagingType: v.packagingType || 'unit',
+    unitsPerPack: v.unitsPerPack || 1,
+    minimumOrderQuantity: v.minimumOrderQuantity || 1,
+    quantityIncrement: v.quantityIncrement || 1,
+    wholesalePrice: v.wholesalePrice ?? null,
+    bulkPricingTiers: (v.bulkPricingTiers || []).map((t) => ({
+      minQty: t.minQty,
+      pricePaise: t.pricePaise,
+    })),
+    stockSourceVariantId: v.stockSourceVariantId ? String(v.stockSourceVariantId) : null,
+    returnablePackagingEnabled: Boolean(v.returnablePackagingEnabled),
+    crateDeposit: v.returnablePackagingEnabled ? v.crateDeposit || 0 : 0,
     loose:
       kind === 'loose' && v.loose
         ? {
@@ -58,6 +74,7 @@ export function toAdminProductDTO(p, defaults, lockedVariantIds = []) {
           slug: p.category.slug,
         }
       : { id: String(p.category || '') };
+  const variantsById = new Map((p.variants || []).map((v) => [String(v._id), v]));
   return {
     id: String(p._id),
     name: p.name,
@@ -76,7 +93,7 @@ export function toAdminProductDTO(p, defaults, lockedVariantIds = []) {
     tags: [...(p.tags || [])],
     searchKeywords: [...(p.searchKeywords || [])],
     searchKeywordsHi: [...(p.searchKeywordsHi || [])],
-    variants: (p.variants || []).map((v) => toAdminVariantDTO(v, defaults)),
+    variants: (p.variants || []).map((v) => toAdminVariantDTO(v, defaults, variantsById)),
     lockedVariantIds,
     isFeatured: Boolean(p.isFeatured),
     isBestSeller: Boolean(p.isBestSeller),
@@ -107,6 +124,41 @@ function assertValidVariants(variants) {
     }
     seenSkus.add(sku);
 
+    const tiers = (raw.bulkPricingTiers || []).map((t) => ({ minQty: t.minQty, pricePaise: t.pricePaise }));
+    if (tiers.length > 0) {
+      const tierErrs = validateBulkPricingTiers(tiers);
+      if (tierErrs.length) {
+        throw ApiError.coded(
+          400,
+          'VALIDATION_FAILED',
+          'Bulk pricing tiers are invalid',
+          undefined,
+          tierErrs.map((e) => ({
+            path: `variants.${idx}.${e.field}`,
+            code: e.code,
+            message: `${e.field}: ${e.code}`,
+          })),
+        );
+      }
+    }
+
+    const assignedId = raw.id ? new mongoose.Types.ObjectId(raw.id) : new mongoose.Types.ObjectId();
+    const returnablePackagingEnabled = Boolean(raw.returnablePackagingEnabled);
+    const wholesaleFields = {
+      wholesaleEnabled: Boolean(raw.wholesaleEnabled),
+      sellingUnit: raw.sellingUnit?.trim() || '',
+      packagingType: raw.packagingType || 'unit',
+      unitsPerPack: raw.unitsPerPack ?? 1,
+      minimumOrderQuantity: raw.minimumOrderQuantity ?? 1,
+      quantityIncrement: raw.quantityIncrement ?? 1,
+      wholesalePrice: raw.wholesalePrice ?? null,
+      bulkPricingTiers: tiers,
+      stockSourceVariantId: raw.stockSourceVariantId ? new mongoose.Types.ObjectId(raw.stockSourceVariantId) : null,
+      _stockSourceSku: raw.stockSourceSku ? raw.stockSourceSku.trim().toUpperCase() : '',
+      returnablePackagingEnabled,
+      crateDeposit: returnablePackagingEnabled ? (raw.crateDeposit ?? 0) : 0,
+    };
+
     if (raw.kind === 'loose') {
       if (!raw.loose) {
         throw ApiError.coded(400, 'VALIDATION_FAILED', 'Loose configuration is required for a loose option', undefined, [
@@ -135,6 +187,7 @@ function assertValidVariants(variants) {
       const derivedMrp = pricePerDisplayUnit(looseInput, 'mrp') ?? derivedPrice;
       normalized.push({
         id: raw.id,
+        assignedId,
         kind: 'loose',
         label: raw.label?.trim() || `1 ${looseInput.displayUnit}`,
         unitValue: 1,
@@ -146,6 +199,7 @@ function assertValidVariants(variants) {
         lowStockThreshold: raw.lowStockThreshold ?? null,
         isActive: raw.isActive !== false,
         loose: looseInput,
+        ...wholesaleFields,
       });
     } else {
       if (!raw.label?.trim()) {
@@ -160,6 +214,7 @@ function assertValidVariants(variants) {
       }
       normalized.push({
         id: raw.id,
+        assignedId,
         kind: 'packaged',
         label: raw.label.trim(),
         unitValue: raw.unitValue ?? 1,
@@ -171,7 +226,58 @@ function assertValidVariants(variants) {
         lowStockThreshold: raw.lowStockThreshold ?? null,
         isActive: raw.isActive !== false,
         loose: undefined,
+        ...wholesaleFields,
       });
+    }
+  }
+
+  // Resolve shared-stock references cleanly across variants on the same product
+  const byId = new Map(normalized.map((v) => [String(v.assignedId), v]));
+  const bySku = new Map(normalized.map((v) => [v.sku, v]));
+  for (const [idx, v] of normalized.entries()) {
+    if (!v.stockSourceVariantId && v._stockSourceSku) {
+      const target = bySku.get(v._stockSourceSku);
+      if (!target) {
+        throw ApiError.coded(
+          400,
+          'VALIDATION_FAILED',
+          `Shared stock SKU ${v._stockSourceSku} was not found on this product`,
+          undefined,
+          [{ path: `variants.${idx}.stockSourceSku`, code: 'SOURCE_NOT_FOUND', message: 'Source variant SKU not found' }],
+        );
+      }
+      v.stockSourceVariantId = target.assignedId;
+    }
+    delete v._stockSourceSku;
+
+    if (v.stockSourceVariantId) {
+      const target = byId.get(String(v.stockSourceVariantId));
+      if (!target || String(target.assignedId) === String(v.assignedId)) {
+        throw ApiError.coded(
+          400,
+          'VALIDATION_FAILED',
+          'Shared stock source must reference another option on this product',
+          undefined,
+          [{ path: `variants.${idx}.stockSourceVariantId`, code: 'INVALID_SOURCE', message: 'Invalid stock source variant' }],
+        );
+      }
+      if (target.stockSourceVariantId) {
+        throw ApiError.coded(
+          400,
+          'VALIDATION_FAILED',
+          'Shared stock source cannot point to another linked option',
+          undefined,
+          [{ path: `variants.${idx}.stockSourceVariantId`, code: 'CHAINED_SOURCE', message: 'Cannot chain shared stock' }],
+        );
+      }
+      if (!v.id && v.stock > 0) {
+        throw ApiError.coded(
+          400,
+          'SHARED_STOCK_INITIAL_FORBIDDEN',
+          `Initial stock for linked option ${v.sku} must be added on base option ${target.sku}`,
+          { sku: v.sku, sourceSku: target.sku },
+        );
+      }
     }
   }
   return normalized;
@@ -223,8 +329,38 @@ async function getLockedVariantIds(productId, variantIds) {
   return [...locked];
 }
 
+function buildVariantDoc(v, overrides = {}) {
+  return {
+    _id: v.assignedId,
+    kind: v.kind,
+    label: v.label,
+    unitValue: v.unitValue,
+    unit: v.unit,
+    sku: v.sku,
+    mrp: v.mrp,
+    price: v.price,
+    stock: 0,
+    stockVersion: 0,
+    lowStockThreshold: v.lowStockThreshold,
+    isActive: v.isActive,
+    loose: v.loose,
+    wholesaleEnabled: v.wholesaleEnabled,
+    sellingUnit: v.sellingUnit,
+    packagingType: v.packagingType,
+    unitsPerPack: v.unitsPerPack,
+    minimumOrderQuantity: v.minimumOrderQuantity,
+    quantityIncrement: v.quantityIncrement,
+    wholesalePrice: v.wholesalePrice,
+    bulkPricingTiers: v.bulkPricingTiers,
+    stockSourceVariantId: v.stockSourceVariantId,
+    returnablePackagingEnabled: v.returnablePackagingEnabled,
+    crateDeposit: v.crateDeposit,
+    ...overrides,
+  };
+}
+
 export async function listAdminProducts(query) {
-  const { q, category, type, active, missingHindi, missingImage, page, limit } = query;
+  const { q, category, type, active, missingHindi, missingImage, wholesaleEnabled, page, limit } = query;
   const clauses = [];
 
   if (q) {
@@ -259,6 +395,9 @@ export async function listAdminProducts(query) {
     clauses.push({
       $or: [{ images: { $size: 0 } }, { images: { $exists: false } }, { 'images.0.url': '' }],
     });
+  }
+  if (wholesaleEnabled !== undefined) {
+    clauses.push({ 'variants.wholesaleEnabled': wholesaleEnabled });
   }
 
   const filter = clauses.length ? { $and: clauses } : {};
@@ -350,20 +489,7 @@ export async function createAdminProduct(body, adminUser) {
           tags: body.tags || [],
           searchKeywords: body.searchKeywords || [],
           searchKeywordsHi: body.searchKeywordsHi || [],
-          variants: variants.map((v) => ({
-            kind: v.kind,
-            label: v.label,
-            unitValue: v.unitValue,
-            unit: v.unit,
-            sku: v.sku,
-            mrp: v.mrp,
-            price: v.price,
-            stock: 0,
-            stockVersion: 0,
-            lowStockThreshold: v.lowStockThreshold,
-            isActive: v.isActive,
-            loose: v.loose,
-          })),
+          variants: variants.map((v) => buildVariantDoc(v)),
           isFeatured: body.isFeatured,
           isBestSeller: body.isBestSeller,
           isDailyEssential: body.isDailyEssential,
@@ -446,40 +572,17 @@ export async function updateAdminProduct(id, body, adminUser) {
           { sku: existing.sku },
         );
       }
-      nextVariants.push({
-        _id: existing._id,
-        kind: v.kind,
-        label: v.label,
-        unitValue: v.unitValue,
-        unit: v.unit,
-        sku: v.sku,
-        mrp: v.mrp,
-        price: v.price,
-        // Existing variant stock always stays untouched during metadata edits; use quick stock / inventory adjust.
-        stock: existing.stock,
-        stockVersion: existing.stockVersion || 0,
-        lowStockThreshold: v.lowStockThreshold,
-        isActive: v.isActive,
-        loose: v.loose,
-      });
+      nextVariants.push(
+        buildVariantDoc(v, {
+          _id: existing._id,
+          // Existing variant stock always stays untouched during metadata edits; use quick stock / inventory adjust.
+          stock: existing.stock,
+          stockVersion: existing.stockVersion || 0,
+        }),
+      );
     } else {
-      const newId = new mongoose.Types.ObjectId();
-      nextVariants.push({
-        _id: newId,
-        kind: v.kind,
-        label: v.label,
-        unitValue: v.unitValue,
-        unit: v.unit,
-        sku: v.sku,
-        mrp: v.mrp,
-        price: v.price,
-        stock: 0,
-        stockVersion: 0,
-        lowStockThreshold: v.lowStockThreshold,
-        isActive: v.isActive,
-        loose: v.loose,
-      });
-      if (v.stock > 0) newInitialStocks.push({ variantId: newId, qty: v.stock });
+      nextVariants.push(buildVariantDoc(v));
+      if (v.stock > 0) newInitialStocks.push({ variantId: v.assignedId, qty: v.stock });
     }
   }
 
@@ -531,35 +634,78 @@ export async function patchVariantPrice(productId, variantId, body) {
   const variant = product.variants.id(variantId);
   if (!variant) throw ApiError.notFound('Product option not found', 'VARIANT_NOT_FOUND');
 
+  const hasWholesaleFields = [
+    'wholesaleEnabled',
+    'wholesalePrice',
+    'bulkPricingTiers',
+    'minimumOrderQuantity',
+    'quantityIncrement',
+    'returnablePackagingEnabled',
+    'crateDeposit',
+  ].some((k) => body[k] !== undefined);
+
   if ((variant.kind || 'packaged') === 'loose') {
-    if (!body.rate) {
+    if (!body.rate && !hasWholesaleFields) {
       throw ApiError.coded(400, 'VALIDATION_FAILED', 'Rate is required for loose options');
     }
-    const nextLoose = {
-      ...(variant.loose?.toObject ? variant.loose.toObject() : variant.loose),
-      rate: body.rate,
-      mrpRate: body.mrpRate === null ? undefined : body.mrpRate ?? variant.loose?.mrpRate,
-    };
-    const errs = validateLooseConfig(nextLoose);
-    if (errs.length) {
+    if (body.rate) {
+      const nextLoose = {
+        ...(variant.loose?.toObject ? variant.loose.toObject() : variant.loose),
+        rate: body.rate,
+        mrpRate: body.mrpRate === null ? undefined : body.mrpRate ?? variant.loose?.mrpRate,
+      };
+      const errs = validateLooseConfig(nextLoose);
+      if (errs.length) {
+        throw ApiError.coded(
+          400,
+          'VALIDATION_FAILED',
+          'Loose pricing is invalid',
+          undefined,
+          errs.map((e) => ({ path: `loose.${e.field}`, code: e.code, message: `${e.field}: ${e.code}` })),
+        );
+      }
+      variant.loose = nextLoose;
+    }
+  } else {
+    const updatingRetail = body.price !== undefined || body.mrp !== undefined;
+    if (!updatingRetail && !hasWholesaleFields) {
+      throw ApiError.coded(400, 'VALIDATION_FAILED', 'Provide selling price/MRP or wholesale pricing fields');
+    }
+    if (updatingRetail) {
+      if (body.price === undefined || body.mrp === undefined) {
+        throw ApiError.coded(400, 'VALIDATION_FAILED', 'Both selling price and MRP are required');
+      }
+      if (body.price > body.mrp) {
+        throw ApiError.coded(400, 'PRICE_ABOVE_MRP', 'Selling price cannot exceed MRP');
+      }
+      variant.price = body.price;
+      variant.mrp = body.mrp;
+    }
+  }
+
+  if (body.wholesaleEnabled !== undefined) variant.wholesaleEnabled = Boolean(body.wholesaleEnabled);
+  if (body.wholesalePrice !== undefined) variant.wholesalePrice = body.wholesalePrice;
+  if (body.bulkPricingTiers !== undefined) {
+    const tierErrs = validateBulkPricingTiers(body.bulkPricingTiers);
+    if (tierErrs.length) {
       throw ApiError.coded(
         400,
         'VALIDATION_FAILED',
-        'Loose pricing is invalid',
+        'Bulk pricing tiers are invalid',
         undefined,
-        errs.map((e) => ({ path: `loose.${e.field}`, code: e.code, message: `${e.field}: ${e.code}` })),
+        tierErrs.map((e) => ({ path: e.field, code: e.code, message: `${e.field}: ${e.code}` })),
       );
     }
-    variant.loose = nextLoose;
-  } else {
-    if (body.price === undefined || body.mrp === undefined) {
-      throw ApiError.coded(400, 'VALIDATION_FAILED', 'Both selling price and MRP are required');
-    }
-    if (body.price > body.mrp) {
-      throw ApiError.coded(400, 'PRICE_ABOVE_MRP', 'Selling price cannot exceed MRP');
-    }
-    variant.price = body.price;
-    variant.mrp = body.mrp;
+    variant.bulkPricingTiers = body.bulkPricingTiers;
+  }
+  if (body.minimumOrderQuantity !== undefined) variant.minimumOrderQuantity = body.minimumOrderQuantity;
+  if (body.quantityIncrement !== undefined) variant.quantityIncrement = body.quantityIncrement;
+  if (body.returnablePackagingEnabled !== undefined) {
+    variant.returnablePackagingEnabled = Boolean(body.returnablePackagingEnabled);
+    if (!variant.returnablePackagingEnabled) variant.crateDeposit = 0;
+  }
+  if (body.crateDeposit !== undefined) {
+    variant.crateDeposit = variant.returnablePackagingEnabled ? body.crateDeposit : 0;
   }
 
   await product.save();

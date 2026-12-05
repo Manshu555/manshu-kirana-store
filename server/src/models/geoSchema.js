@@ -4,11 +4,11 @@ export const DEFAULT_DELIVERY_RADIUS_KM = 10;
 export const MIN_DELIVERY_RADIUS_KM = 0.5;
 export const MAX_DELIVERY_RADIUS_KM = 100;
 
-export const DEFAULT_DAILY_CUTOFF_TIME = '16:00';
+export const DEFAULT_DAILY_CUTOFF_TIME = '17:00';
 export const DEFAULT_DAILY_DELIVERY_WINDOW = Object.freeze({
-  label: '5:00 PM – 8:00 PM',
+  label: 'After 5:00 PM Daily Batch',
   start: '17:00',
-  end: '20:00',
+  end: '21:00',
 });
 
 export const coordinatesSchema = new mongoose.Schema(

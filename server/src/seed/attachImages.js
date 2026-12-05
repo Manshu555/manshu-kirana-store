@@ -1,7 +1,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
+import { TILE_PRODUCTS } from './seed.js';
 import { products as seedProducts } from './data/products.js';
 import { slugify } from '../utils/slugify.js';
 import { signCloudinaryParams } from '../services/cloudinary.service.js';
@@ -80,7 +82,16 @@ export async function attachMissingImages({ apply = false, upload, imageMap = lo
   ).lean();
 
   const uploaded = new Map(); // imageKey -> {url, publicId}
-  const report = { candidates: empty.length, updated: 0, wouldUpdate: 0, noPhoto: [], failed: [] };
+  const report = {
+    candidates: empty.length,
+    updated: 0,
+    wouldUpdate: 0,
+    noPhoto: [],
+    failed: [],
+    categoriesCandidates: 0,
+    categoriesUpdated: 0,
+    categoriesWouldUpdate: 0,
+  };
 
   for (const p of empty) {
     const key = keyBySlug.get(p.slug) || p.slug;
@@ -115,6 +126,58 @@ export async function attachMissingImages({ apply = false, upload, imageMap = lo
         report.stopped = e.message;
         break;
       }
+    }
+  }
+
+  // Also fill empty Category.tileImage from category map, TILE_PRODUCTS, or first category product photo
+  const emptyCats = await Category.find(
+    { $or: [{ 'tileImage.url': { $exists: false } }, { 'tileImage.url': '' }, { tileImage: null }] },
+    { _id: 1, slug: 1, name: 1, nameHi: 1 },
+  ).lean();
+  report.categoriesCandidates = emptyCats.length;
+
+  for (const c of emptyCats) {
+    const tileProductSlug = (TILE_PRODUCTS[c.slug] || []).find((s) => imageMap[s]);
+    const key = imageMap[`category:${c.slug}`] ? `category:${c.slug}` : tileProductSlug || null;
+    let sourceUrl = key ? imageMap[key] : null;
+    let existingProductImg = null;
+    if (!sourceUrl) {
+      const prod = await Product.findOne({ category: c._id, isActive: true, 'images.0.url': { $exists: true, $ne: '' } })
+        .select('images')
+        .lean();
+      if (prod?.images?.[0]?.url) existingProductImg = { url: prod.images[0].url, publicId: prod.images[0].publicId || '' };
+    }
+    if (!sourceUrl && !existingProductImg) continue;
+    if (!apply) {
+      report.categoriesWouldUpdate += 1;
+      continue;
+    }
+    try {
+      let img = existingProductImg || uploaded.get(key);
+      if (!img) {
+        img = upload ? await upload({ sourceUrl, key }) : { url: sourceUrl, publicId: '' };
+        uploaded.set(key, img);
+      }
+      const res = await Category.updateOne(
+        { _id: c._id, $or: [{ 'tileImage.url': { $exists: false } }, { 'tileImage.url': '' }, { tileImage: null }] },
+        {
+          $set: {
+            image: img.url,
+            tileImage: {
+              url: img.url,
+              publicId: img.publicId || '',
+              altEn: c.name.slice(0, 120),
+              altHi: (c.nameHi || '').slice(0, 120),
+            },
+          },
+        },
+      );
+      if (res.modifiedCount === 1) {
+        report.categoriesUpdated += 1;
+        log(`  ✓ category:${c.slug}`);
+      }
+    } catch (e) {
+      report.failed.push({ slug: `category:${c.slug}`, error: e.message });
     }
   }
   return report;

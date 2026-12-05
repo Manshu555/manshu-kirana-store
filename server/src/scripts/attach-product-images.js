@@ -50,7 +50,9 @@ async function main() {
       log: (m) => console.log(m),
     });
     console.log(`[attach-images] products without photos: ${report.candidates}`);
-    console.log(`[attach-images] ${apply ? `updated: ${report.updated}` : `would update: ${report.wouldUpdate}`}`);
+    console.log(`[attach-images] ${apply ? `products updated: ${report.updated}` : `products would update: ${report.wouldUpdate}`}`);
+    console.log(`[attach-images] categories without photos: ${report.categoriesCandidates}`);
+    console.log(`[attach-images] ${apply ? `categories updated: ${report.categoriesUpdated}` : `categories would update: ${report.categoriesWouldUpdate}`}`);
     if (report.noPhoto.length) console.log(`[attach-images] no photo available (${report.noPhoto.length}): ${report.noPhoto.join(', ')}`);
     if (report.failed.length) console.log(`[attach-images] failed (${report.failed.length}):`, report.failed);
     return report.failed.length ? 1 : 0;

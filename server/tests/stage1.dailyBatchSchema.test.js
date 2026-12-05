@@ -73,11 +73,11 @@ describe('Stage 1 — Daily batch schema additions, validation & migration', () 
     const s = await StoreSettings.get();
     expect(s.storeCoordinates).toBeNull();
     expect(s.deliveryRadiusKm).toBe(10);
-    expect(s.dailyCutoffTime).toBe('16:00');
+    expect(s.dailyCutoffTime).toBe('17:00');
     expect(s.dailyDeliveryWindow).toMatchObject({
-      label: '5:00 PM – 8:00 PM',
+      label: 'After 5:00 PM Daily Batch',
       start: '17:00',
-      end: '20:00',
+      end: '21:00',
     });
     // Legacy fields preserved
     expect(Array.isArray(s.deliveryPincodes)).toBe(true);
@@ -247,11 +247,11 @@ describe('Stage 1 — Daily batch schema additions, validation & migration', () 
     expect(applied1.updated).toBe(1);
     const rawAfterApply = await StoreSettings.collection.findOne({ _id: 'store' });
     expect(rawAfterApply.deliveryRadiusKm).toBe(10);
-    expect(rawAfterApply.dailyCutoffTime).toBe('16:00');
+    expect(rawAfterApply.dailyCutoffTime).toBe('17:00');
     expect(rawAfterApply.dailyDeliveryWindow).toEqual({
-      label: '5:00 PM – 8:00 PM',
+      label: 'After 5:00 PM Daily Batch',
       start: '17:00',
-      end: '20:00',
+      end: '21:00',
     });
     expect(rawAfterApply.storeCoordinates).toBeUndefined();
     // Preserved legacy settings

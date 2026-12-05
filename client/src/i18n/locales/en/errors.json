@@ -97,5 +97,11 @@
   "IMPORT_FILE_REQUIRED": "Please choose an .xlsx or .csv file to preview.",
   "IMPORT_ALREADY_APPLIED": "This import preview has already been applied.",
   "IMPORT_HAS_ERRORS": "Fix all row errors before applying.",
-  "LAUNCH_ACCEPTANCE_REQUIRED": "Owner launch acceptance must be recorded before switching to pilot or production."
+  "LAUNCH_ACCEPTANCE_REQUIRED": "Owner launch acceptance must be recorded before switching to pilot or production.",
+  "SHARED_STOCK_CONTROLLED": "Stock is linked to another option and updates automatically from it.",
+  "SHARED_STOCK_INITIAL_FORBIDDEN": "Initial stock must be set on the base unit option, not a linked crate/bag.",
+  "CRATE_RETURN_EXCEEDS_BALANCE": "Returned crate count cannot exceed the customer's pending crate balance.",
+  "BATCH_UNAVAILABLE": "No upcoming delivery batch is available on the schedule.",
+  "PAYMENT_NOT_COD": "Only Cash on Delivery orders can be manually marked paid.",
+  "ORDER_NOT_ELIGIBLE": "This order is not eligible for this action."
 }

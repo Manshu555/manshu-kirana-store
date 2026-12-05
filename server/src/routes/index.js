@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { optionalProtect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { homeSections, listCategories } from '../controllers/catalog.controller.js';
 import { getProduct, lineQuote, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
@@ -14,6 +15,7 @@ import wishlistRoutes from './wishlist.routes.js';
 import ordersRoutes from './orders.routes.js';
 import paymentRoutes from './payment.routes.js';
 import adminRoutes from './admin.routes.js';
+import wholesaleRoutes from './wholesale.routes.js';
 
 const router = Router();
 
@@ -29,7 +31,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.get('/categories', listCategories);
-router.get('/products/sections/home', homeSections);
+router.get('/products/sections/home', optionalProtect, homeSections);
 
 const csv = z
   .union([z.string(), z.array(z.string())])
@@ -38,6 +40,7 @@ const rupeesToPaise = z.coerce.number().min(0).max(1e6).transform((r) => Math.ro
 
 router.get(
   '/products',
+  optionalProtect,
   validate({
     query: z.object({
       category: z.string().trim().toLowerCase().max(80).optional(),
@@ -47,6 +50,7 @@ router.get(
       minPrice: rupeesToPaise.optional(),
       maxPrice: rupeesToPaise.optional(),
       inStock: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+      wholesale: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
       sort: z.enum(SORT_KEYS).optional(), // default: relevance for searches, popularity otherwise
       page: z.coerce.number().int().min(1).max(500).default(1),
       limit: z.coerce.number().int().min(1).max(60).default(24),
@@ -55,7 +59,7 @@ router.get(
   listProducts,
 );
 const slugParam = z.object({ slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/, 'Invalid product') });
-router.get('/products/:slug', validate({ params: slugParam }), getProduct);
+router.get('/products/:slug', optionalProtect, validate({ params: slugParam }), getProduct);
 router.get(
   '/products/:slug/reviews',
   validate({
@@ -97,10 +101,12 @@ const lineQuoteLimiter = rateLimit({
 router.post(
   '/cart/line-quote',
   lineQuoteLimiter,
+  optionalProtect,
   validate({
     body: z.object({
       variantId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid variant id'),
       qty: z.any(),
+      mode: z.enum(['retail', 'wholesale']).optional().default('retail'),
     }),
   }),
   lineQuote,
@@ -109,6 +115,7 @@ router.post(
 router.use('/auth', authRoutes);
 router.use('/users', usersRoutes);
 router.use('/cart', cartRoutes);
+router.use('/wholesale', wholesaleRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/orders', ordersRoutes);
 router.use('/payments', paymentRoutes);

@@ -79,6 +79,7 @@ export function toAdminSettingsDTO(s) {
       piece: s.defaultLooseLowStock?.piece ?? 20,
     },
     hindiFuzzySearchEnabled: s.hindiFuzzySearchEnabled !== false,
+    requireWholesaleApproval: s.requireWholesaleApproval !== false,
     deploymentStage: s.deploymentStage || 'development',
     launchAcceptance: s.launchAcceptance?.acceptedAt
       ? {

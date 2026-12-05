@@ -93,6 +93,13 @@ export default function OrderDetailPage() {
     if (!state.order) return;
     setBusy(true);
     try {
+      if (state.order.orderType === 'wholesale') {
+        for (const it of state.order.items || []) {
+          await post('/wholesale/cart/items', { variantId: it.variantId, qty: it.qty }).catch(() => null);
+        }
+        navigate('/wholesale');
+        return;
+      }
       await put('/cart', {
         items: state.order.items.map((it) => ({ variantId: it.variantId, qty: it.qty })),
       });
@@ -142,7 +149,14 @@ export default function OrderDetailPage() {
 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-extrabold text-ink-900 tabular">{t('detail.title', { orderId: o.orderId })}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-extrabold text-ink-900 tabular">{t('detail.title', { orderId: o.orderId })}</h1>
+              {o.orderType === 'wholesale' && (
+                <span className="rounded-full bg-saffron-100 px-2.5 py-0.5 text-xs font-extrabold text-ink-900">
+                  {t('wholesale:badgeLabel')}
+                </span>
+              )}
+            </div>
             <p className="text-sm text-ink-600">{t('detail.placedAt', { date: dateFmt.format(new Date(o.createdAt)) })}</p>
           </div>
           <span className="rounded-full bg-brand-100 px-3 py-1 text-sm font-extrabold text-brand-800">
@@ -221,6 +235,12 @@ export default function OrderDetailPage() {
               <dt className="text-ink-600">{t('detail.itemsTotal')}</dt>
               <dd className="tabular">{formatPrice(o.pricing?.itemsTotal)}</dd>
             </div>
+            {o.pricing?.crateDepositTotal > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-ink-600">{t('wholesale:cart.crateDepositTotal')}</dt>
+                <dd className="tabular">{formatPrice(o.pricing.crateDepositTotal)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-ink-600">{t('detail.deliveryFee')}</dt>
               <dd className="tabular">{formatPrice(o.pricing?.deliveryFee)}</dd>

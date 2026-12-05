@@ -1,0 +1,149 @@
+{
+  "badgeLabel": "Wholesale / Bulk",
+  "catalog": {
+    "pageTitle": "Wholesale & Bulk Orders",
+    "badge": "B2B Wholesale & Bulk Supply",
+    "heading": "Wholesale & Bulk Orders",
+    "subheading": "Order beverage crates (Coca-Cola, Campa), packaged drinking water pouches, cartons, and bulk grocery bags (bori) together.",
+    "searchPlaceholder": "Search beverages, crates, rice bori, SKU…",
+    "categoryFilter": "Filter wholesale products by category",
+    "brandFilter": "Filter wholesale products by brand",
+    "brandLabel": "Brand",
+    "emptyTitle": "No wholesale products configured yet",
+    "emptyHint": "Products enabled for bulk or crate ordering by the store admin will appear here.",
+    "guestPricingNotice": "Sign in with an approved wholesale account to unlock wholesale & bulk tier rates.",
+    "loginToOrder": "Log in / Register",
+    "pendingApprovalNotice": "Your wholesale account application is pending review. Retail prices apply until approved.",
+    "applyToUnlockNotice": "Apply for a business wholesale account to unlock wholesale rates for approved buyers.",
+    "approvedBusinessBanner": "Wholesale pricing unlocked for {{business}}",
+    "unitsPerPack": "{{count}} units / pack",
+    "moqIncrement": "Min {{min}} · Step +{{step}}",
+    "inStock": "In stock: {{count}}",
+    "outOfStock": "Out of stock",
+    "crateDepositBadge": "+{{amount}} returnable crate deposit",
+    "tierApplied": "{{minQty}}+ tier",
+    "retailRateShown": "Retail rate (wholesale upon approval)",
+    "quantityInputAria": "Quantity for {{name}}",
+    "addBtn": "Add",
+    "addedMsg": "Added {{qty}} × {{label}} to your bulk cart."
+  },
+  "schedule": {
+    "title": "Daily {{cutoff}} Batch Schedule",
+    "beforeCutoff": "Order by 5:00 PM IST for today's {{date}} batch dispatch.",
+    "afterCutoff": "After 5:00 PM IST: scheduled for next delivery batch ({{date}}).",
+    "batchEstimate": "Estimated batch: {{date}} · {{label}}",
+    "batchRuleHint": "Orders up to 5:00 PM IST enter the same-day evening dispatch batch; orders after 5:00 PM move to the next delivery day."
+  },
+  "cart": {
+    "title": "Bulk Order Cart",
+    "clear": "Clear bulk cart",
+    "signInPrompt": "Log in to save items in your bulk cart and place wholesale orders.",
+    "empty": "Your bulk cart is empty",
+    "emptyHint": "Add beverage crates, cartons, or bulk grocery bags from the catalog.",
+    "crateDepositLine": "Returnable deposit: {{amount}}",
+    "notesLabel": "Order notes / delivery instructions",
+    "notesPlaceholder": "Gate details, shop contact, unloading instructions…",
+    "totalPacks": "Total packs / crates",
+    "itemsSubtotal": "Items subtotal",
+    "crateDepositTotal": "Returnable crate deposit",
+    "estimatedTotal": "Estimated order total",
+    "proceedCheckout": "Proceed to wholesale checkout",
+    "mobileSummary": "{{count}} pack(s) in bulk cart",
+    "openBtn": "Review Bulk Cart"
+  },
+  "checkout": {
+    "title": "Wholesale Checkout",
+    "backToBulkCart": "Edit bulk cart",
+    "batchHeading": "Estimated Batch Dispatch (5:00 PM Rule)",
+    "batchUnavailable": "Delivery batch is currently unavailable on this schedule.",
+    "placeBulkOrder": "Place Wholesale Order"
+  },
+  "account": {
+    "pageTitle": "Wholesale Account & Crates",
+    "heading": "Wholesale & Business Account",
+    "subheading": "Apply for a wholesale account to purchase crates, cartons and bulk bags with business pricing.",
+    "goToBulkCatalog": "Go to Bulk Catalog",
+    "manageBtn": "Wholesale Account & Crates",
+    "applyBtn": "Apply for Wholesale Account",
+    "checkStatus": "View account status",
+    "wholesalePricesActive": "Wholesale Pricing Active",
+    "adminNote": "Admin note: {{note}}",
+    "paymentTermsNote": "Payment terms: Pay via Online (UPI / Card) or Cash on Delivery (postpaid credit is not enabled).",
+    "applyHeading": "Apply for a Business Wholesale Account",
+    "detailsHeading": "Business Account Details",
+    "gstinOptionalHint": "GSTIN is optional — any kirana, tea stall, restaurant or local shopkeeper can apply.",
+    "savedMessage": "Your wholesale account details have been saved and submitted for review.",
+    "submitBtn": "Submit Wholesale Application",
+    "resubmitBtn": "Update Wholesale Application",
+    "statuses": {
+      "none": {
+        "title": "Retail Account",
+        "badge": "Not applied",
+        "desc": "Submit your shop or business details below to request wholesale & bulk purchasing access."
+      },
+      "pending": {
+        "title": "Application Under Review",
+        "badge": "Pending",
+        "desc": "Your wholesale request is awaiting admin approval. Retail prices apply until approved."
+      },
+      "approved": {
+        "title": "Approved Wholesale Partner",
+        "badge": "Approved",
+        "desc": "Your account is approved for wholesale pricing and bulk quantity tiers."
+      },
+      "rejected": {
+        "title": "Application Not Approved",
+        "badge": "Rejected",
+        "desc": "Please update your business details below and resubmit for review."
+      },
+      "suspended": {
+        "title": "Wholesale Access Suspended",
+        "badge": "Suspended",
+        "desc": "Your wholesale privileges are currently suspended. Contact the store admin for assistance."
+      }
+    },
+    "fields": {
+      "businessName": "Shop / Business name",
+      "contactPerson": "Contact person",
+      "phone": "Mobile number",
+      "businessAddress": "Business address",
+      "pincode": "PIN code",
+      "businessType": "Business type",
+      "gstin": "GSTIN (optional)"
+    },
+    "placeholders": {
+      "businessName": "e.g. Sharma Kirana & Cold Drinks",
+      "gstin": "Optional 15-character GSTIN"
+    },
+    "businessTypes": {
+      "kirana": "Kirana / General Store",
+      "restaurant": "Restaurant / Dhaba",
+      "tea_stall": "Tea Stall / Snacks Shop",
+      "caterer": "Caterer / Event Supplier",
+      "office": "Office / Canteen",
+      "retailer": "Beverage Retailer",
+      "other": "Other Business"
+    }
+  },
+  "crates": {
+    "myHeading": "Returnable Crate Balance & History",
+    "mySubheading": "Tracks returnable beverage crates supplied, returned empty crates, and deposit adjustments (when enabled).",
+    "supplied": "Crates supplied",
+    "returned": "Crates returned",
+    "pendingBalance": "Pending balance",
+    "depositHeld": "Net deposit held",
+    "noHistory": "No crate ledger movements recorded for your account yet.",
+    "cols": {
+      "date": "Date",
+      "action": "Action",
+      "qty": "Qty",
+      "depositRefund": "Deposit / Refund",
+      "note": "Reference / Note"
+    },
+    "actions": {
+      "supply": "Supplied",
+      "return": "Returned",
+      "adjustment": "Adjustment"
+    }
+  }
+}

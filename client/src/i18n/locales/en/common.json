@@ -87,5 +87,12 @@
     "taxesNote": "Prices include all taxes. Product images are for representation only.",
     "whatsapp": "Chat with us on WhatsApp",
     "closed": "Closed"
-  }
+  },
+  "all": "All",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "save": "Save",
+  "remove": "Remove",
+  "increase": "Increase",
+  "decrease": "Decrease"
 }

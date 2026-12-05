@@ -17,6 +17,7 @@
     "orders": "Orders",
     "packing": "Packing",
     "customers": "Customers",
+    "wholesale": "Wholesale",
     "coupons": "Coupons",
     "settings": "Store settings",
     "importExport": "Import / Export"
@@ -185,6 +186,21 @@
       "currentStock": "Current stock: {{stock}} (change via Quick Stock)",
       "lowStock": "Low-stock alert at",
       "optionActive": "Option available",
+      "wholesaleEnabled": "Enable wholesale & bulk ordering",
+      "sellingUnit": "Selling unit (e.g. Crate / Carton / Bag)",
+      "packagingType": "Packaging type",
+      "unitsPerPack": "Units per pack/crate",
+      "minOrderQty": "Minimum order qty",
+      "qtyIncrement": "Quantity increment",
+      "wholesalePriceRupees": "Wholesale price (₹)",
+      "stockSourceSku": "Share stock from option (optional)",
+      "ownStockOption": "Independent stock for this option",
+      "returnableCrate": "Returnable crate deposit enabled",
+      "crateDepositRupees": "Crate deposit (₹ / crate)",
+      "bulkTiers": "Bulk quantity pricing tiers",
+      "addTier": "Add tier",
+      "tierMinQty": "Min qty (e.g. 5)",
+      "tierPriceRupees": "Tier price (₹)",
       "measure": "Sold by",
       "measureWeight": "Weight (g / kg)",
       "measureVolume": "Volume (ml / L)",
@@ -338,6 +354,15 @@
     "searchPlaceholder": "Search order ID, customer name or phone",
     "allStatuses": "All statuses",
     "refundAttentionOnly": "Refunds needing attention",
+    "filters": {
+      "orderType": "Order type",
+      "allTypes": "All order types",
+      "deliveryMethod": "Delivery method",
+      "allMethods": "All delivery methods",
+      "packagingType": "Packaging type",
+      "allPackaging": "All packaging",
+      "date": "Batch / Delivery date"
+    },
     "statuses": {
       "pending_payment": "Awaiting payment",
       "Pending": "Pending",
@@ -352,6 +377,7 @@
       "pack": "Mark Packed",
       "outForDelivery": "Out for delivery",
       "deliver": "Mark Delivered",
+      "recordPayment": "Record cash paid",
       "cancel": "Cancel order",
       "initiateRefund": "Start Razorpay refund",
       "manualRefund": "Record manual refund",
@@ -360,6 +386,7 @@
     },
     "toast": {
       "statusUpdated": "Order updated to {{status}}",
+      "paymentRecorded": "Cash / COD payment recorded",
       "cancelled": "Order cancelled",
       "refundInitiated": "Refund request sent",
       "manualRefundSaved": "Manual refund recorded",
@@ -578,5 +605,109 @@
     "expOrdersXlsx": "Export orders (.xlsx)",
     "expOrdersCsv": "Export orders (.csv)",
     "expMovementsCsv": "Export stock ledger (.csv)"
+  },
+  "wholesale": {
+    "title": "Wholesale & Crate Supply",
+    "subtitle": "Manage wholesale customer approvals, bulk sales reports, and returnable crate balances.",
+    "badge": "Wholesale",
+    "viewWholesaleOrders": "View Wholesale Orders",
+    "configureProducts": "Configure Bulk Products",
+    "tabs": {
+      "overview": "Overview",
+      "customers": "Wholesale Customers",
+      "reports": "Reports",
+      "crates": "Crates & Deposits"
+    },
+    "ranges": {
+      "today": "Today",
+      "7d": "7 Days",
+      "30d": "30 Days",
+      "all": "All time"
+    },
+    "modes": {
+      "retail": "Retail orders",
+      "wholesale": "Wholesale orders"
+    },
+    "kpi": {
+      "totalOrders": "Wholesale orders",
+      "pendingOrders": "Pending / active",
+      "completedOrders": "Completed",
+      "revenue": "Wholesale revenue",
+      "pendingCrates": "Pending crate returns"
+    },
+    "pendingApprovalsBanner": "{{count}} wholesale business account request(s) awaiting approval.",
+    "reviewNow": "Review applications",
+    "popularBulkTitle": "Popular Bulk Products",
+    "noBulkOrdersYet": "No wholesale orders in this period yet.",
+    "searchAccountsPlaceholder": "Search business, contact, phone, GSTIN…",
+    "allStatuses": "All statuses",
+    "accountStatuses": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "suspend": "Suspend"
+    },
+    "adminNoteLabel": "Review / audit note (optional)",
+    "noAccountsTitle": "No wholesale accounts found",
+    "noAccountsMsg": "Business applications submitted on the storefront appear here.",
+    "reportOrderCounts": "{{total}} orders ({{delivered}} delivered)",
+    "reports": {
+      "brandTitle": "Brand-wise Bulk Sales",
+      "customerHistoryTitle": "Customer-wise Wholesale History"
+    },
+    "cols": {
+      "product": "Product",
+      "packaging": "Packaging",
+      "qtySold": "Qty sold",
+      "revenue": "Revenue",
+      "brand": "Brand",
+      "customer": "Customer / Business",
+      "ordersCount": "Orders",
+      "totalSpent": "Total spend",
+      "lastOrder": "Last order",
+      "date": "Date",
+      "note": "Note / Order Ref"
+    },
+    "crates": {
+      "heading": "Optional Returnable Crate Supply & Ledger",
+      "optionalNote": "Track crates only for products or buyers where returnable packaging is enabled.",
+      "recordBtn": "+ Record Crate Movement",
+      "balancesTitle": "Customer Crate Balances ({{total}} pending return)",
+      "noBalances": "No customer crate movements recorded yet.",
+      "supplied": "Supplied",
+      "returned": "Returned",
+      "balance": "Pending balance",
+      "depositHeld": "Net deposit held",
+      "adjustBtn": "Adjust / Return",
+      "auditTitle": "Crate Audit Ledger",
+      "noLedger": "No ledger entries recorded yet.",
+      "selectCustomer": "Select customer…",
+      "action": "Movement type",
+      "actions": {
+        "supply": "Supply crates",
+        "return": "Return crates",
+        "adjustment": "Admin adjustment"
+      },
+      "qtyLabel": "Crate count",
+      "orderIdOpt": "Order ID (optional)",
+      "depositRupees": "Deposit charged (₹)",
+      "adjType": "Adjustment type",
+      "adjTypes": {
+        "none": "No financial change",
+        "refund": "Cash / UPI refund",
+        "credit": "Account credit",
+        "charge": "Additional charge"
+      },
+      "adjRupees": "Refund / Credit amount (₹)"
+    },
+    "toast": {
+      "accountUpdated": "Wholesale account status updated",
+      "crateRecorded": "Crate ledger movement recorded"
+    }
   }
 }

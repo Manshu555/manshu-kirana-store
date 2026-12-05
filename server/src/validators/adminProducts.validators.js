@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LIMITS } from '@mks/shared/limits';
 import { BASE_UNITS, DISPLAY_UNITS } from '@mks/shared/units';
-import { UNITS } from '../models/Product.js';
+import { PACKAGING_TYPES, UNITS } from '../models/Product.js';
 import { ADMIN_REASONS } from '../models/InventoryMovement.js';
 
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
@@ -29,6 +29,13 @@ export const looseConfigSchema = z
   })
   .strict();
 
+const bulkTierInputSchema = z
+  .object({
+    minQty: safeInt(1, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX),
+    pricePaise: safeInt(0, LIMITS.PACK_PRICE_MAX),
+  })
+  .strict();
+
 const variantInputSchema = z
   .object({
     id: objectId.optional(),
@@ -48,6 +55,19 @@ const variantInputSchema = z
     lowStockThreshold: safeInt(0, LIMITS.STOCK_MAX).nullable().optional().default(null),
     isActive: z.boolean().optional().default(true),
     loose: looseConfigSchema.optional(),
+    // Phase 2 wholesale & bulk packaging fields (optional, backward-compatible)
+    wholesaleEnabled: z.boolean().optional().default(false),
+    sellingUnit: z.string().trim().max(40).optional().default(''),
+    packagingType: z.enum(PACKAGING_TYPES).optional().default('unit'),
+    unitsPerPack: safeInt(1, LIMITS.UNITS_PER_PACK_MAX).optional().default(1),
+    minimumOrderQuantity: safeInt(1, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX).optional().default(1),
+    quantityIncrement: safeInt(1, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX).optional().default(1),
+    wholesalePrice: safeInt(0, LIMITS.PACK_PRICE_MAX).nullable().optional().default(null),
+    bulkPricingTiers: z.array(bulkTierInputSchema).max(LIMITS.WHOLESALE_TIERS_MAX).optional().default([]),
+    stockSourceVariantId: objectId.nullable().optional().default(null),
+    stockSourceSku: z.string().trim().max(40).optional().default(''),
+    returnablePackagingEnabled: z.boolean().optional().default(false),
+    crateDeposit: safeInt(0, LIMITS.PACK_PRICE_MAX).optional().default(0),
   })
   .strict();
 
@@ -67,6 +87,7 @@ export const listAdminProductsQuerySchema = z.object({
   active: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   missingHindi: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   missingImage: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  wholesaleEnabled: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -110,6 +131,13 @@ export const patchVariantPriceBodySchema = z
     mrp: safeInt(0, LIMITS.PACK_PRICE_MAX).optional(),
     rate: rateSchema.optional(),
     mrpRate: rateSchema.nullable().optional(),
+    wholesaleEnabled: z.boolean().optional(),
+    wholesalePrice: safeInt(0, LIMITS.PACK_PRICE_MAX).nullable().optional(),
+    bulkPricingTiers: z.array(bulkTierInputSchema).max(LIMITS.WHOLESALE_TIERS_MAX).optional(),
+    minimumOrderQuantity: safeInt(1, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX).optional(),
+    quantityIncrement: safeInt(1, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX).optional(),
+    returnablePackagingEnabled: z.boolean().optional(),
+    crateDeposit: safeInt(0, LIMITS.PACK_PRICE_MAX).optional(),
   })
   .strict();
 

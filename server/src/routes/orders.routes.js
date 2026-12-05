@@ -26,17 +26,28 @@ router.post(
   checkOrigin,
   createLimiter,
   validate({
-    body: z.object({
-      deliveryMethod: z.enum(['home_delivery', 'store_pickup']),
-      addressId: objectId.optional().nullable(),
-      slot: z.object({
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid slot date'),
-        windowId: z.string().trim().min(1).max(40),
+    body: z
+      .object({
+        deliveryMethod: z.enum(['home_delivery', 'store_pickup']),
+        addressId: objectId.optional().nullable(),
+        orderType: z.enum(['retail', 'wholesale']).optional().default('retail'),
+        slot: z
+          .object({
+            date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid slot date'),
+            windowId: z.string().trim().min(1).max(40),
+          })
+          .optional()
+          .nullable(),
+        paymentMethod: z.enum(['cod', 'razorpay']),
+        idempotencyKey: z.string().trim().min(6).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Invalid idempotency key'),
+        customerLanguage: z.enum(['en', 'hi']).optional(),
+        notes: z.string().trim().max(400).optional().default(''),
+      })
+      .superRefine((b, ctx) => {
+        if (b.orderType !== 'wholesale' && (!b.slot?.date || !b.slot?.windowId)) {
+          ctx.addIssue({ code: 'custom', path: ['slot'], message: 'Delivery or pickup slot is required' });
+        }
       }),
-      paymentMethod: z.enum(['cod', 'razorpay']),
-      idempotencyKey: z.string().trim().min(6).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Invalid idempotency key'),
-      customerLanguage: z.enum(['en', 'hi']).optional(),
-    }),
   }),
   postOrder,
 );

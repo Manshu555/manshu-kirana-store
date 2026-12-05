@@ -7,6 +7,7 @@ import {
   initiateAdminRefund,
   listAdminOrders,
   logAdminOrderWhatsapp,
+  recordAdminCodPayment,
   recordAdminManualRefund,
   transitionAdminOrderStatus,
 } from '../services/adminOrders.service.js';
@@ -20,6 +21,9 @@ export const orderRefParam = z.object({
 
 export const listAdminOrdersQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
+  orderType: z.enum(['retail', 'wholesale']).optional(),
+  deliveryMethod: z.enum(['home_delivery', 'store_pickup']).optional(),
+  packagingType: z.string().trim().max(30).optional(),
   refundStatus: z.string().trim().max(60).optional(),
   q: z.string().trim().max(80).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -50,6 +54,12 @@ export const manualRefundBodySchema = z
   })
   .strict();
 
+export const recordCodPaymentBodySchema = z
+  .object({
+    note: z.string().trim().max(400).optional().default(''),
+  })
+  .strict();
+
 export const whatsappLinkQuerySchema = z.object({
   template: z.enum(WHATSAPP_TEMPLATES).optional(),
 });
@@ -63,6 +73,9 @@ export const whatsappLogBodySchema = z
 export const packingQueueQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   slot: z.string().trim().max(40).optional(),
+  orderType: z.enum(['retail', 'wholesale']).optional(),
+  deliveryMethod: z.enum(['home_delivery', 'store_pickup']).optional(),
+  packagingType: z.string().trim().max(30).optional(),
 });
 
 export const patchOrderPackingBodySchema = z
@@ -91,6 +104,11 @@ export async function getOrderAdmin(req, res) {
 
 export async function patchOrderStatusAdmin(req, res) {
   const order = await transitionAdminOrderStatus(req.valid.params.id, req.valid.body, req.user);
+  res.json({ success: true, data: { order } });
+}
+
+export async function recordOrderPaymentAdmin(req, res) {
+  const order = await recordAdminCodPayment(req.valid.params.id, req.valid.body, req.user);
   res.json({ success: true, data: { order } });
 }
 

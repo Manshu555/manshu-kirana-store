@@ -14,6 +14,9 @@ export default function PackingPage() {
   const errorText = useErrorText();
   const toast = useAdminToast();
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
+  const [orderType, setOrderType] = useState('');
+  const [deliveryMethod, setDeliveryMethod] = useState('');
+  const [batchDate, setBatchDate] = useState('');
   const [checkedByOrder, setCheckedByOrder] = useState({});
   const [busyId, setBusyId] = useState(null);
 
@@ -24,7 +27,11 @@ export default function PackingPage() {
   const load = useCallback(async () => {
     setState((s) => ({ ...s, status: s.data ? 'ready' : 'loading', error: null }));
     try {
-      const data = await get('/admin/packing-queue');
+      const params = {};
+      if (orderType) params.orderType = orderType;
+      if (deliveryMethod) params.deliveryMethod = deliveryMethod;
+      if (batchDate) params.date = batchDate;
+      const data = await get('/admin/packing-queue', { params });
       const initial = {};
       for (const g of data.groups || []) {
         for (const o of g.orders || []) {
@@ -36,7 +43,7 @@ export default function PackingPage() {
     } catch (err) {
       setState({ status: 'error', data: null, error: err });
     }
-  }, []);
+  }, [orderType, deliveryMethod, batchDate]);
 
   useEffect(() => {
     load();
@@ -109,6 +116,36 @@ export default function PackingPage() {
         <p className="mt-1 text-xs font-semibold text-ink-600">{t('packing.exactWeightNote')}</p>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
+        <select
+          aria-label={t('orders.filters.orderType')}
+          value={orderType}
+          onChange={(e) => setOrderType(e.target.value)}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm font-semibold"
+        >
+          <option value="">{t('orders.filters.allTypes')}</option>
+          <option value="retail">{t('wholesale.modes.retail')}</option>
+          <option value="wholesale">{t('wholesale.modes.wholesale')}</option>
+        </select>
+        <select
+          aria-label={t('orders.filters.deliveryMethod')}
+          value={deliveryMethod}
+          onChange={(e) => setDeliveryMethod(e.target.value)}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm font-semibold"
+        >
+          <option value="">{t('orders.filters.allMethods')}</option>
+          <option value="home_delivery">{t('orders.detail.methodDelivery')}</option>
+          <option value="store_pickup">{t('orders.detail.methodPickup')}</option>
+        </select>
+        <input
+          type="date"
+          aria-label={t('orders.filters.date')}
+          value={batchDate}
+          onChange={(e) => setBatchDate(e.target.value)}
+          className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm"
+        />
+      </div>
+
       {state.status === 'loading' && !data && <Skeleton className="h-36 rounded-2xl" />}
       {state.status === 'error' && (
         <ErrorState message={`${t('packing.loadFailed')} ${errorText(state.error)}`} onRetry={load} />
@@ -151,9 +188,16 @@ export default function PackingPage() {
                   <article key={o.id} className="rounded-2xl border border-ink-100 bg-white p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-base font-extrabold text-ink-900 tabular">
-                          {o.orderId} · {o.customer.name} ({o.customer.phone})
-                        </h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-extrabold text-ink-900 tabular">
+                            {o.orderId} · {o.customer.name} ({o.customer.phone})
+                          </h3>
+                          {o.orderType === 'wholesale' && (
+                            <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-extrabold text-brand-900">
+                              {t('wholesale.badge')}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-sm font-semibold text-ink-700">
                           {o.payment.codAmount > 0
                             ? t('packing.codCollect', { amount: formatPrice(o.payment.codAmount) })

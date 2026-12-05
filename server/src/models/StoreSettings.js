@@ -178,6 +178,9 @@ const storeSettingsSchema = new mongoose.Schema(
     // Search (Rev 3.1)
     hindiFuzzySearchEnabled: { type: Boolean, default: true },
 
+    // Wholesale settings (Phase 3)
+    requireWholesaleApproval: { type: Boolean, default: true },
+
     // Launch stage & owner acceptance (§17.8)
     deploymentStage: { type: String, enum: ['development', 'pilot', 'production'], default: 'development' },
     launchAcceptance: {

@@ -51,6 +51,7 @@ const userSchema = new mongoose.Schema(
     },
     password: { type: String, required: true, select: false },
     role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
+    customerType: { type: String, enum: ['retail', 'wholesale'], default: 'retail' },
     isActive: { type: Boolean, default: true },
     whatsappOptIn: {
       granted: { type: Boolean, default: false },
@@ -91,6 +92,7 @@ userSchema.methods.toPublicDTO = function toPublicDTO() {
     email: this.email,
     phone: this.phone || null,
     role: this.role,
+    customerType: this.customerType || 'retail',
     whatsappOptIn: Boolean(this.whatsappOptIn?.granted),
     preferences: {
       language: this.preferences?.language || 'en',

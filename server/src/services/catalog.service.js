@@ -1,23 +1,37 @@
 import { pricePerDisplayUnit } from '@mks/shared/pricing';
 
-/** Shapes product documents for the storefront (never exposes internal fields). */
+/** Shapes product documents for the storefront (never exposes internal or restricted fields). */
 
 const DEFAULT_LOOSE_LOW_STOCK = { g: 2000, ml: 2000, piece: 20 };
 
-export function stockStatus(variant, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK) {
-  if (!variant.isActive || variant.stock <= 0) return 'out_of_stock';
-  if ((variant.kind || 'packaged') === 'loose' && variant.loose) {
-    if (variant.stock < variant.loose.minQty) return 'out_of_stock';
-    const threshold = variant.lowStockThreshold ?? defaultLooseLowStock?.[variant.loose.baseUnit] ?? 2000;
-    return variant.stock <= threshold ? 'low_stock' : 'in_stock';
+export function effectiveVariantStock(variant, variantsById = null) {
+  if (!variant || variant.isActive === false) return 0;
+  if (variant.stockSourceVariantId && variantsById) {
+    const src = variantsById.get(String(variant.stockSourceVariantId));
+    if (!src || src.isActive === false) return 0;
+    const perPack = Math.max(1, variant.unitsPerPack || 1);
+    return Math.floor(Math.max(0, src.stock || 0) / perPack);
   }
-  const threshold = variant.lowStockThreshold ?? defaultThreshold;
-  return variant.stock <= threshold ? 'low_stock' : 'in_stock';
+  return Math.max(0, variant.stock || 0);
 }
 
-export function toVariantDTO(v, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK) {
+export function stockStatus(variant, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK, variantsById = null) {
+  const effectiveStock = effectiveVariantStock(variant, variantsById);
+  if (!variant?.isActive || effectiveStock <= 0) return 'out_of_stock';
+  if ((variant.kind || 'packaged') === 'loose' && variant.loose) {
+    if (effectiveStock < variant.loose.minQty) return 'out_of_stock';
+    const threshold = variant.lowStockThreshold ?? defaultLooseLowStock?.[variant.loose.baseUnit] ?? 2000;
+    return effectiveStock <= threshold ? 'low_stock' : 'in_stock';
+  }
+  const threshold = variant.lowStockThreshold ?? defaultThreshold;
+  return effectiveStock <= threshold ? 'low_stock' : 'in_stock';
+}
+
+export function toVariantDTO(v, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK, opts = {}) {
+  const { allowWholesale = false, variantsById = null } = opts || {};
   const kind = v.kind || 'packaged';
-  const status = stockStatus(v, defaultThreshold, defaultLooseLowStock);
+  const availableStock = effectiveVariantStock(v, variantsById);
+  const status = stockStatus(v, defaultThreshold, defaultLooseLowStock, variantsById);
   if (kind === 'loose' && v.loose) {
     const loose = {
       baseUnit: v.loose.baseUnit,
@@ -42,13 +56,14 @@ export function toVariantDTO(v, defaultThreshold = 5, defaultLooseLowStock = DEF
       mrp,
       price,
       discountPct: mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0,
-      stock: v.isActive ? v.stock : 0,
+      stock: availableStock,
       stockUnit: loose.baseUnit,
       stockStatus: status,
+      wholesaleEnabled: false,
       loose,
     };
   }
-  return {
+  const dto = {
     id: String(v._id),
     kind: 'packaged',
     label: v.label,
@@ -58,16 +73,35 @@ export function toVariantDTO(v, defaultThreshold = 5, defaultLooseLowStock = DEF
     mrp: v.mrp,
     price: v.price,
     discountPct: v.mrp > 0 ? Math.round(((v.mrp - v.price) / v.mrp) * 100) : 0,
-    stock: v.isActive ? v.stock : 0,
+    stock: availableStock,
     stockUnit: 'pack',
     stockStatus: status,
+    wholesaleEnabled: Boolean(v.wholesaleEnabled),
+    sellingUnit: v.sellingUnit || '',
+    packagingType: v.packagingType || 'unit',
+    unitsPerPack: v.unitsPerPack || 1,
+    minimumOrderQuantity: v.minimumOrderQuantity || 1,
+    quantityIncrement: v.quantityIncrement || 1,
+    stockSourceVariantId: v.stockSourceVariantId ? String(v.stockSourceVariantId) : null,
+    returnablePackagingEnabled: Boolean(v.returnablePackagingEnabled),
+    crateDeposit: v.returnablePackagingEnabled ? v.crateDeposit || 0 : 0,
   };
+  if (allowWholesale && v.wholesaleEnabled) {
+    dto.wholesalePrice = v.wholesalePrice ?? null;
+    dto.bulkPricingTiers = (v.bulkPricingTiers || []).map((t) => ({
+      minQty: t.minQty,
+      pricePaise: t.pricePaise,
+    }));
+  }
+  return dto;
 }
 
-export function toProductCardDTO(p, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK) {
+export function toProductCardDTO(p, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK, opts = {}) {
+  const variantsById = new Map((p.variants || []).map((v) => [String(v._id), v]));
+  const dtoOpts = { ...(opts || {}), variantsById };
   const variants = (p.variants || [])
     .filter((v) => v.isActive)
-    .map((v) => toVariantDTO(v, defaultThreshold, defaultLooseLowStock));
+    .map((v) => toVariantDTO(v, defaultThreshold, defaultLooseLowStock, dtoOpts));
   // Default selection: first variant in stock, else the first one
   const defaultVariant = variants.find((v) => v.stockStatus !== 'out_of_stock') || variants[0] || null;
   return {
@@ -98,7 +132,22 @@ export function toProductCardDTO(p, defaultThreshold = 5, defaultLooseLowStock =
   };
 }
 
-const UNIT_NAMES = { kg: 'kg', g: 'g', l: 'litre', ml: 'ml', packet: 'packet', piece: 'piece', dozen: 'dozen', pack: 'pack' };
+const UNIT_NAMES = {
+  kg: 'kg',
+  g: 'g',
+  l: 'litre',
+  ml: 'ml',
+  packet: 'packet',
+  piece: 'piece',
+  dozen: 'dozen',
+  pack: 'pack',
+  bottle: 'bottle',
+  crate: 'crate',
+  carton: 'carton',
+  bag: 'bag',
+  bundle: 'bundle',
+  case: 'case',
+};
 
 /** Price per standard unit (₹/kg, ₹/litre, ₹/piece) for comparing pack sizes. Paise. */
 export function unitPrice(v) {
@@ -115,8 +164,8 @@ export function unitPrice(v) {
   return null;
 }
 
-export function toProductDetailDTO(p, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK) {
-  const card = toProductCardDTO(p, defaultThreshold, defaultLooseLowStock);
+export function toProductDetailDTO(p, defaultThreshold = 5, defaultLooseLowStock = DEFAULT_LOOSE_LOW_STOCK, opts = {}) {
+  const card = toProductCardDTO(p, defaultThreshold, defaultLooseLowStock, opts);
   const byId = new Map((p.variants || []).map((v) => [String(v._id), v]));
   return {
     ...card,

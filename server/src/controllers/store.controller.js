@@ -33,6 +33,7 @@ export async function publicSettings(_req, res) {
       pickupInstructions: s.pickupInstructions,
       pickupInstructionsHi: s.pickupInstructionsHi,
       codEnabled: s.codEnabled,
+      requireWholesaleApproval: s.requireWholesaleApproval !== false,
       banners: s.banners.filter((b) => b.isActive),
       social: s.social,
       status: computeStoreStatus(s),

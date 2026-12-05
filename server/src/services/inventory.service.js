@@ -149,6 +149,17 @@ async function applyChange(input, session) {
   const variant = product?.variants.find((v) => String(v._id) === String(vid));
   if (!variant) throw ApiError.notFound('This product option no longer exists', 'VARIANT_NOT_FOUND');
 
+  // Guard direct admin stock edits on linked packaging options so stock stays single-source-of-truth.
+  if (variant.stockSourceVariantId && !ORDER_REASONS.includes(input.reason)) {
+    const src = product.variants.find((v) => String(v._id) === String(variant.stockSourceVariantId));
+    throw ApiError.coded(
+      409,
+      'SHARED_STOCK_CONTROLLED',
+      `Stock for ${variant.sku} is shared with ${src?.sku || 'its base variant'}. Adjust stock on the base variant instead.`,
+      { stockSourceVariantId: String(variant.stockSourceVariantId), sourceSku: src?.sku || '' },
+    );
+  }
+
   const kind = variant.kind || 'packaged';
   const stockUnit = stockUnitOf(variant);
   if (input.expect) {
@@ -387,17 +398,25 @@ export async function restoreOrderLines(lines, { orderId, reference = '', reason
   const results = [];
   const failed = [];
   for (const [i, line] of lines.entries()) {
+    const unitsPerPack = line.stockSourceVariantId ? Math.max(1, line.unitsPerPack || 1) : 1;
+    const targetVariantId = line.stockSourceVariantId || line.variantId;
+    const restoreDelta = line.qty * unitsPerPack;
+    const expectKind = line.stockSourceKind || line.kind || 'packaged';
+    const expectUnit = line.stockSourceUnit || line.stockUnit || 'pack';
     try {
       results.push(
         await change(
           {
-            variantId: line.variantId,
-            delta: line.qty,
+            variantId: targetVariantId,
+            delta: restoreDelta,
             reason,
             actor,
             orderId,
             reference,
-            expect: { kind: line.kind || 'packaged', stockUnit: line.stockUnit || 'pack' },
+            note: line.stockSourceVariantId
+              ? `Restore ${line.qty} × ${line.sku || 'pack'} (${unitsPerPack}/pack)`
+              : undefined,
+            expect: { kind: expectKind, stockUnit: expectUnit },
             sale: 'restore',
             idempotencyKey: `order:${orderId || reference}:restore:${i}`,
             thresholdDefaults,
@@ -432,7 +451,7 @@ const lineStockUnit = (item, variant) => item.stockUnit || stockUnitOf(variant);
  * 409 INSUFFICIENT_STOCK `{ available, unit, name, nameHi }`. The stock write goes through `change()`.
  * @returns {Promise<import('mongoose').Types.ObjectId[]>} movement ids, one per line
  */
-export async function reserveStockInTxn({ orderObjectId, items, actorId = null, actorType = 'customer', session }) {
+export async function reserveStockInTxn({ orderObjectId, items, actorId = null, actorType = 'customer', allowWholesale = false, session }) {
   if (!session) throw new Error('reserveStockInTxn must run inside the order transaction (pass { session })');
   const thresholdDefaults = await getThresholdDefaults();
   const results = [];
@@ -453,20 +472,35 @@ export async function reserveStockInTxn({ orderObjectId, items, actorId = null, 
     const changed = () => ApiError.coded(409, 'ITEM_UNAVAILABLE', `${product.name} configuration changed`);
     if ((variant.kind || 'packaged') !== expectedKind) throw changed();
 
-    const ruleErr = validateQty(variant, item.qty);
+    const ruleErr = validateQty(variant, item.qty, { allowWholesale: Boolean(allowWholesale) });
     if (ruleErr) throw ApiError.coded(400, ruleErr.code, 'Invalid quantity for this item', ruleErr.params);
+
+    // Resolve shared underlying stock variant when configured by admin (Requirement §10)
+    const isLinked = Boolean(variant.stockSourceVariantId);
+    const unitsPerPack = isLinked ? Math.max(1, variant.unitsPerPack || 1) : 1;
+    const targetVariant = isLinked
+      ? (product.variants || []).find((v) => String(v._id) === String(variant.stockSourceVariantId))
+      : variant;
+    if (isLinked && (!targetVariant || !targetVariant.isActive)) throw unavailable();
+
+    const deductQty = item.qty * unitsPerPack;
+    const targetKind = targetVariant.kind || 'packaged';
+    const targetStockUnit = stockUnitOf(targetVariant);
 
     try {
       results.push(
         await change(
           {
-            variantId: item.variantId,
-            delta: -item.qty,
+            variantId: targetVariant._id,
+            delta: -deductQty,
             reason: 'order_placed',
             actor: { type: actorType, userId: actorId || undefined },
             orderId: orderObjectId,
             requireActive: true,
-            expect: { kind: expectedKind, stockUnit: lineStockUnit(item, variant) },
+            note: isLinked ? `Sold ${item.qty} × ${variant.sku} (${unitsPerPack} ${targetStockUnit}/pack)` : undefined,
+            expect: isLinked
+              ? { kind: targetKind, stockUnit: targetStockUnit }
+              : { kind: expectedKind, stockUnit: lineStockUnit(item, variant) },
             sale: 'place',
             idempotencyKey: `order:${orderObjectId}:place:${i}`,
             thresholdDefaults,
@@ -476,10 +510,11 @@ export async function reserveStockInTxn({ orderObjectId, items, actorId = null, 
       );
     } catch (err) {
       if (err?.code === 'INSUFFICIENT_STOCK') {
-        const available = err.params?.available ?? variant.stock;
+        const rawAvailable = err.params?.available ?? targetVariant.stock;
+        const available = isLinked ? Math.floor(Math.max(0, rawAvailable) / unitsPerPack) : rawAvailable;
         throw ApiError.coded(409, 'INSUFFICIENT_STOCK', `Only ${available} left of ${product.name}`, {
           available,
-          unit: err.params?.unit ?? stockUnitOf(variant),
+          unit: isLinked ? 'pack' : (err.params?.unit ?? stockUnitOf(variant)),
           name: product.name,
           nameHi: product.nameHi || '',
         });
@@ -506,7 +541,17 @@ export async function restoreOrderStockInTxn({ order, reason = 'order_cancelled'
     return { alreadyRestored: true, status: 'restored', movementIds: order.stockRestoration.movementIds || [] };
   }
   const res = await restoreOrderLines(
-    (order.items || []).map((it) => ({ variantId: it.variantId, qty: it.qty, kind: it.kind || 'packaged', stockUnit: it.stockUnit })),
+    (order.items || []).map((it) => ({
+      variantId: it.variantId,
+      sku: it.sku,
+      qty: it.qty,
+      kind: it.kind || 'packaged',
+      stockUnit: it.stockUnit,
+      stockSourceVariantId: it.stockSourceVariantId || null,
+      stockSourceKind: it.stockSourceKind || '',
+      stockSourceUnit: it.stockSourceUnit || '',
+      unitsPerPack: it.unitsPerPack || 1,
+    })),
     {
       orderId: order._id,
       reference: order.orderId || '',

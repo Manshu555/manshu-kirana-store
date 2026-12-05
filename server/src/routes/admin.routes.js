@@ -3,6 +3,23 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { adminOnly, checkOrigin, protect } from '../middleware/auth.js';
+import {
+  getWholesaleAccountAdmin,
+  listAdminWholesaleQuerySchema,
+  listWholesaleAccountsAdmin,
+  reviewWholesaleAccountAdmin,
+  reviewWholesaleStatusBodySchema,
+} from '../controllers/wholesale.controller.js';
+import {
+  crateBalancesAdmin,
+  crateLedgerAdmin,
+  crateLedgerQuerySchema,
+  crateMovementBodySchema,
+  recordCrateMovementAdmin,
+  wholesaleOverviewAdmin,
+  wholesaleRangeQuerySchema,
+  wholesaleReportsAdmin,
+} from '../controllers/adminWholesale.controller.js';
 import { singleImageUpload } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { getAdminStats, STATS_RANGES } from '../services/adminStats.service.js';
@@ -31,6 +48,8 @@ import {
   patchOrderPackingBodySchema,
   patchOrderStatusAdmin,
   patchPackingAdmin,
+  recordCodPaymentBodySchema,
+  recordOrderPaymentAdmin,
   whatsappLinkQuerySchema,
   whatsappLogBodySchema,
 } from '../controllers/adminOrders.controller.js';
@@ -198,6 +217,13 @@ router.patch(
   validate({ params: orderRefParam, body: patchAdminOrderStatusBodySchema }),
   patchOrderStatusAdmin,
 );
+router.patch(
+  '/orders/:id/payment',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: recordCodPaymentBodySchema }),
+  recordOrderPaymentAdmin,
+);
 router.post(
   '/orders/:id/cancel',
   checkOrigin,
@@ -295,5 +321,27 @@ router.get(
   exportOrdersAdmin,
 );
 router.get('/export/inventory-movements.csv', exportMovementsAdmin);
+
+// ---- Wholesale admin accounts ----
+router.get('/wholesale/accounts', validate({ query: listAdminWholesaleQuerySchema }), listWholesaleAccountsAdmin);
+router.get('/wholesale/accounts/:id', validate({ params: z.object({ id: objectId }) }), getWholesaleAccountAdmin);
+router.patch(
+  '/wholesale/accounts/:id/status',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: reviewWholesaleStatusBodySchema }),
+  reviewWholesaleAccountAdmin,
+);
+router.get('/wholesale/overview', validate({ query: wholesaleRangeQuerySchema }), wholesaleOverviewAdmin);
+router.get('/wholesale/reports', validate({ query: wholesaleRangeQuerySchema }), wholesaleReportsAdmin);
+router.get('/wholesale/crates/balances', crateBalancesAdmin);
+router.get('/wholesale/crates/ledger', validate({ query: crateLedgerQuerySchema }), crateLedgerAdmin);
+router.post(
+  '/wholesale/crates/movements',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ body: crateMovementBodySchema }),
+  recordCrateMovementAdmin,
+);
 
 export default router;

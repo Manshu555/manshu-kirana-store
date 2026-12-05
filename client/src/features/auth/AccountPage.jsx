@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { Heart, LayoutDashboard, LogOut, MapPin, Package, User as UserIcon } from 'lucide-react';
+import { Building2, Heart, LayoutDashboard, LogOut, MapPin, Package, User as UserIcon } from 'lucide-react';
 import { Button } from '../../components/ui/Button.jsx';
 import { logoutUser } from './authSlice.js';
 
@@ -54,6 +54,10 @@ export default function AccountPage() {
           <Button as={Link} to="/orders" variant="secondary" size="lg" className="w-full justify-start">
             <Package className="h-5 w-5 text-brand-700" aria-hidden="true" />
             {t('profile.viewOrders')}
+          </Button>
+          <Button as={Link} to="/wholesale/account" variant="secondary" size="lg" className="w-full justify-start">
+            <Building2 className="h-5 w-5 text-brand-700" aria-hidden="true" />
+            {t('wholesale:account.manageBtn')}
           </Button>
           <Button as={Link} to="/account/addresses" variant="secondary" size="lg" className="w-full justify-start">
             <MapPin className="h-5 w-5 text-brand-700" aria-hidden="true" />

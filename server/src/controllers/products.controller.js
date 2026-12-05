@@ -1,13 +1,14 @@
 import mongoose from 'mongoose';
 import { isSafeInt } from '@mks/shared/limits';
-import { PriceError, lineMrp, linePrice } from '@mks/shared/pricing';
+import { PriceError, computeLineBreakdown, lineMrp, linePrice } from '@mks/shared/pricing';
 import { formatQuantity } from '@mks/shared/quantity';
 import { validateQty } from '@mks/shared/looseRules';
 import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
 import { Review } from '../models/Review.js';
 import { StoreSettings } from '../models/StoreSettings.js';
-import { toProductCardDTO, toProductDetailDTO } from '../services/catalog.service.js';
+import { effectiveVariantStock, toProductCardDTO, toProductDetailDTO } from '../services/catalog.service.js';
+import { resolveUserWholesalePermission } from '../services/wholesaleAccount.service.js';
 import { buildSearchMatch, correctQuery, hiWordRegex, normalizeQuery, queryWords, relevanceExpr, wordRegex } from '../services/search.service.js';
 import { expandSearchWord } from '../services/hindiSearch.js';
 import { SYNONYMS } from '../services/search.service.js';
@@ -69,10 +70,13 @@ const categoryDTO = (c) =>
  * brand filter, price range ignores the price filter, categories ignore category),
  * so shoppers can always widen a selection.
  */
-async function runListing({ categoryDoc, q, brand, ids, minPrice, maxPrice, inStock, sort, page, limit }) {
+async function runListing({ categoryDoc, q, brand, ids, minPrice, maxPrice, inStock, wholesale, sort, page, limit }) {
   const base = { isActive: true };
   if (q) Object.assign(base, await buildSearchMatch(q));
   if (ids?.length) base._id = { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) };
+  if (wholesale === true) {
+    base.variants = { $elemMatch: { isActive: true, wholesaleEnabled: true } };
+  }
 
   const byCategory = categoryDoc ? { category: categoryDoc._id } : {};
   const byBrand = brand?.length ? { brand: { $in: brand } } : {};
@@ -136,6 +140,7 @@ export async function listProducts(req, res) {
   }
 
   const settings = await StoreSettings.get();
+  const { allowWholesale } = await resolveUserWholesalePermission(req.user, settings);
   const allowHindiFuzzy = settings.hindiFuzzySearchEnabled !== false;
   const rawQ = (query.q || '').trim();
   const q = rawQ ? normalizeQuery(rawQ) : '';
@@ -177,7 +182,7 @@ export async function listProducts(req, res) {
   res.json({
     success: true,
     data: {
-      items: result.items.map((p) => toProductCardDTO(p, settings.defaultLowStockThreshold, settings.defaultLooseLowStock)),
+      items: result.items.map((p) => toProductCardDTO(p, settings.defaultLowStockThreshold, settings.defaultLooseLowStock, { allowWholesale })),
       page: query.page,
       limit: query.limit,
       total,
@@ -262,6 +267,7 @@ export async function getProduct(req, res) {
   if (!product || !product.category?.isActive) throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND');
 
   const settings = await StoreSettings.get();
+  const { allowWholesale } = await resolveUserWholesalePermission(req.user, settings);
   const [related, sameBrand] = await Promise.all([
     Product.find({ isActive: true, category: product.category._id, _id: { $ne: product._id } })
       .sort({ soldCount: -1, _id: 1 })
@@ -282,9 +288,9 @@ export async function getProduct(req, res) {
   res.json({
     success: true,
     data: {
-      product: toProductDetailDTO(product, t, lt),
-      related: related.map((p) => toProductCardDTO(p, t, lt)),
-      moreFromBrand: sameBrand.map((p) => toProductCardDTO(p, t, lt)),
+      product: toProductDetailDTO(product, t, lt, { allowWholesale }),
+      related: related.map((p) => toProductCardDTO(p, t, lt, { allowWholesale })),
+      moreFromBrand: sameBrand.map((p) => toProductCardDTO(p, t, lt, { allowWholesale })),
     },
   });
 }
@@ -333,7 +339,7 @@ export async function listReviews(req, res) {
  * Independently recalculates price from DB config — never trusts client price.
  */
 export async function lineQuote(req, res) {
-  const { variantId, qty } = req.valid.body;
+  const { variantId, qty, mode } = req.valid.body;
   if (!isSafeInt(qty) || qty <= 0) {
     throw ApiError.coded(400, 'QTY_NOT_INTEGER', 'Please choose a valid quantity');
   }
@@ -348,16 +354,17 @@ export async function lineQuote(req, res) {
     throw ApiError.notFound('Variant not found', 'NOT_FOUND');
   }
 
-  const ruleErr = validateQty(variant, qty);
+  const { allowWholesale } = await resolveUserWholesalePermission(req.user);
+  const useWholesale = mode === 'wholesale' && allowWholesale && Boolean(variant.wholesaleEnabled);
+
+  const ruleErr = validateQty(variant, qty, { allowWholesale: useWholesale });
   if (ruleErr) {
     throw ApiError.coded(400, ruleErr.code, 'Invalid quantity for this item', ruleErr.params);
   }
 
-  let lineTotal;
-  let lineMrpVal;
+  let breakdown;
   try {
-    lineTotal = linePrice(variant, qty);
-    lineMrpVal = lineMrp(variant, qty);
+    breakdown = computeLineBreakdown(variant, qty, { allowWholesale: useWholesale });
   } catch (e) {
     if (e instanceof PriceError) {
       throw ApiError.coded(400, e.code, 'Quantity or price is out of range', e.params);
@@ -370,7 +377,8 @@ export async function lineQuote(req, res) {
   const qtyLabel = isLoose ? formatQuantity(qty, variant.loose.baseUnit) : `${qty} × ${variant.label}`;
   const qtyLabelHi = isLoose ? formatQuantity(qty, variant.loose.baseUnit, { labels: HI_UNIT_LABELS }) : qtyLabel;
 
-  const available = variant.stock;
+  const variantsById = new Map((product.variants || []).map((v) => [String(v._id), v]));
+  const available = effectiveVariantStock(variant, variantsById);
   const ok = available >= qty;
   const errors = ok ? [] : [{ code: 'INSUFFICIENT_STOCK', params: { available, unit: stockUnit } }];
 
@@ -383,8 +391,12 @@ export async function lineQuote(req, res) {
       qty,
       qtyLabel,
       qtyLabelHi,
-      lineTotal,
-      lineMrp: lineMrpVal,
+      unitPrice: breakdown.unitPrice,
+      priceMode: breakdown.priceMode,
+      tierMinQty: breakdown.tierMinQty,
+      crateDepositTotal: breakdown.crateDepositTotal,
+      lineTotal: breakdown.lineTotal,
+      lineMrp: breakdown.lineMrp,
       available,
       stockUnit,
       errors,

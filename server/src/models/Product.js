@@ -2,11 +2,52 @@ import mongoose from 'mongoose';
 import { LIMITS, isSafeInt } from '@mks/shared/limits';
 import { pricePerDisplayUnit } from '@mks/shared/pricing';
 import { BASE_UNITS, DISPLAY_UNITS } from '@mks/shared/units';
-import { validateLooseConfig } from '@mks/shared/looseRules';
+import { validateBulkPricingTiers, validateLooseConfig } from '@mks/shared/looseRules';
 import { cleanMultiline, cleanText } from '../utils/textSanitize.js';
 import { buildProductSearchIndex } from '../services/hindiDictionary.js';
 
-export const UNITS = ['kg', 'g', 'l', 'ml', 'packet', 'piece', 'dozen', 'pack'];
+export const UNITS = [
+  'kg',
+  'g',
+  'l',
+  'ml',
+  'packet',
+  'piece',
+  'dozen',
+  'pack',
+  'bottle',
+  'crate',
+  'carton',
+  'bag',
+  'bundle',
+  'case',
+];
+export const PACKAGING_TYPES = ['unit', 'pack', 'bottle', 'crate', 'carton', 'bag', 'bundle', 'case'];
+
+const nullableSafeInt = {
+  validator: (v) => v == null || isSafeInt(v),
+  message: 'Value must be null or a safe non-negative integer',
+};
+
+const bulkTierSchema = new mongoose.Schema(
+  {
+    minQty: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: LIMITS.WHOLESALE_PACKS_PER_LINE_MAX,
+      validate: [isSafeInt, 'Tier minimum quantity must be a positive integer'],
+    },
+    pricePaise: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: LIMITS.PACK_PRICE_MAX,
+      validate: [isSafeInt, 'Tier price must be a safe integer in paise'],
+    },
+  },
+  { _id: false },
+);
 
 const rateSchema = new mongoose.Schema(
   {
@@ -62,6 +103,48 @@ const variantSchema = new mongoose.Schema(
     stockVersion: { type: Number, min: 0, default: 0, validate: isSafeInt },
     isActive: { type: Boolean, default: true },
     loose: { type: looseConfigSchema, default: undefined },
+    // Wholesale & bulk packaging configuration (Phase 2 — optional, backward-compatible)
+    wholesaleEnabled: { type: Boolean, default: false },
+    sellingUnit: { type: String, trim: true, maxlength: 40, default: '' },
+    packagingType: { type: String, enum: PACKAGING_TYPES, default: 'unit' },
+    unitsPerPack: {
+      type: Number,
+      min: 1,
+      max: LIMITS.UNITS_PER_PACK_MAX,
+      default: 1,
+      validate: [isSafeInt, 'unitsPerPack must be a positive safe integer'],
+    },
+    minimumOrderQuantity: {
+      type: Number,
+      min: 1,
+      max: LIMITS.WHOLESALE_PACKS_PER_LINE_MAX,
+      default: 1,
+      validate: [isSafeInt, 'minimumOrderQuantity must be a positive safe integer'],
+    },
+    quantityIncrement: {
+      type: Number,
+      min: 1,
+      max: LIMITS.WHOLESALE_PACKS_PER_LINE_MAX,
+      default: 1,
+      validate: [isSafeInt, 'quantityIncrement must be a positive safe integer'],
+    },
+    wholesalePrice: {
+      type: Number,
+      min: 0,
+      max: LIMITS.PACK_PRICE_MAX,
+      default: null,
+      validate: nullableSafeInt,
+    },
+    bulkPricingTiers: { type: [bulkTierSchema], default: [] },
+    stockSourceVariantId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    returnablePackagingEnabled: { type: Boolean, default: false },
+    crateDeposit: {
+      type: Number,
+      min: 0,
+      max: LIMITS.PACK_PRICE_MAX,
+      default: 0,
+      validate: [isSafeInt, 'crateDeposit must be a safe integer in paise'],
+    },
   },
   { _id: true },
 );
@@ -85,6 +168,22 @@ variantSchema.pre('validate', function checkVariant() {
   } else {
     this.loose = undefined;
     if (this.price > this.mrp) this.invalidate('price', 'Selling price cannot exceed MRP');
+  }
+
+  if (Array.isArray(this.bulkPricingTiers) && this.bulkPricingTiers.length > 0) {
+    const tierPlain = this.bulkPricingTiers.map((t) => (t?.toObject ? t.toObject() : t));
+    const tierErrs = validateBulkPricingTiers(tierPlain);
+    for (const e of tierErrs) {
+      this.invalidate(e.field, `Bulk pricing tier invalid: ${e.code}`);
+    }
+  }
+
+  if (!this.returnablePackagingEnabled) {
+    this.crateDeposit = 0;
+  }
+
+  if (this.stockSourceVariantId && this._id && String(this.stockSourceVariantId) === String(this._id)) {
+    this.invalidate('stockSourceVariantId', 'Variant cannot reference itself as stockSourceVariantId');
   }
 });
 
@@ -123,6 +222,21 @@ const productSchema = new mongoose.Schema(
         {
           validator: (v) => Array.isArray(v) && v.filter((x) => x.kind === 'loose').length <= 1,
           message: 'A product may have at most one loose variant',
+        },
+        {
+          validator(v) {
+            if (!Array.isArray(v)) return true;
+            const byId = new Map(v.filter((x) => x?._id).map((x) => [String(x._id), x]));
+            for (const item of v) {
+              if (!item?.stockSourceVariantId) continue;
+              const srcId = String(item.stockSourceVariantId);
+              if (item._id && srcId === String(item._id)) return false;
+              const src = byId.get(srcId);
+              if (!src || src.stockSourceVariantId) return false;
+            }
+            return true;
+          },
+          message: 'Shared stockSourceVariantId must point to an unlinked variant on the same product',
         },
       ],
     },

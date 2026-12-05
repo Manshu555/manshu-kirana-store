@@ -19,13 +19,14 @@ import { products } from './data/products.js';
 import { bannerHindi, categoryHindi, productHindi } from './data/hindi.js';
 
 // Representative product photo per category tile (picture-first navigation, §23.4)
-const TILE_PRODUCTS = {
+export const TILE_PRODUCTS = {
   'fresh-vegetables': ['tomato-hybrid', 'fresh-onion', 'coriander-leaves'],
+  'fruits-vegetables': ['tomato-hybrid', 'fresh-onion', 'coriander-leaves'],
   'dairy-bakery': ['amul-taaza-toned-milk', 'amul-butter-pasteurised'],
   'atta-rice-dal': ['aashirvaad-shudh-chakki-atta', 'tata-sampann-toor-dal'],
   'oil-masala': ['fortune-sunlite-refined-sunflower-oil', 'everest-turmeric-powder'],
   'snacks-namkeen': ['haldiram-s-aloo-bhujia', 'parle-g-gold-biscuits'],
-  beverages: ['tata-tea-gold', 'red-label-tea'],
+  beverages: ['tata-tea-gold', 'coca-cola-soft-drink', 'red-label-tea'],
   'personal-care': ['dettol-original-soap', 'colgate-strong-teeth-toothpaste'],
   household: ['surf-excel-easy-wash-detergent-powder', 'vim-dishwash-bar'],
   'frozen-food': ['safal-frozen-green-peas', 'mccain-french-fries'],

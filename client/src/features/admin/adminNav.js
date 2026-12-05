@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Building2,
   ClipboardList,
   FileSpreadsheet,
   LayoutDashboard,
@@ -23,6 +24,7 @@ export const ADMIN_SECTIONS = Object.freeze([
   { key: 'orders', path: '/admin/orders', icon: ClipboardList, step: '6.5' },
   { key: 'packing', path: '/admin/packing', icon: PackageCheck, step: '6.6' },
   { key: 'customers', path: '/admin/customers', icon: Users, step: '6.7' },
+  { key: 'wholesale', path: '/admin/wholesale', icon: Building2, step: '6.7b' },
   { key: 'coupons', path: '/admin/coupons', icon: TicketPercent, step: '6.8' },
   { key: 'settings', path: '/admin/settings', icon: Settings, step: '6.9' },
   { key: 'importExport', path: '/admin/import-export', icon: FileSpreadsheet, step: '6.10' },

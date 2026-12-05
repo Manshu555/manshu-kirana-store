@@ -21,6 +21,9 @@ const CheckoutPage = lazy(() => import('../features/checkout/CheckoutPage.jsx'))
 const OrdersPage = lazy(() => import('../features/orders/OrdersPage.jsx'));
 const OrderDetailPage = lazy(() => import('../features/orders/OrderDetailPage.jsx'));
 const OrderSuccessPage = lazy(() => import('../features/orders/OrderSuccessPage.jsx'));
+const WholesaleCatalogPage = lazy(() => import('../features/wholesale/WholesaleCatalogPage.jsx'));
+const WholesaleAccountPage = lazy(() => import('../features/wholesale/WholesaleAccountPage.jsx'));
+const WholesaleCheckoutPage = lazy(() => import('../features/wholesale/WholesaleCheckoutPage.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout.jsx').then((m) => ({ default: m.AdminLayout })));
 const AdminOverviewPage = lazy(() => import('../features/admin/OverviewPage.jsx'));
@@ -30,6 +33,7 @@ const AdminInventoryPage = lazy(() => import('../features/admin/InventoryPage.js
 const AdminOrdersPage = lazy(() => import('../features/admin/OrdersPage.jsx'));
 const AdminPackingPage = lazy(() => import('../features/admin/PackingPage.jsx'));
 const AdminCustomersPage = lazy(() => import('../features/admin/CustomersPage.jsx'));
+const AdminWholesalePage = lazy(() => import('../features/admin/WholesaleAdminPage.jsx'));
 const AdminCouponsPage = lazy(() => import('../features/admin/CouponsPage.jsx'));
 const AdminSettingsPage = lazy(() => import('../features/admin/SettingsPage.jsx'));
 const AdminImportExportPage = lazy(() => import('../features/admin/ImportExportPage.jsx'));
@@ -55,12 +59,15 @@ export default function AppRoutes() {
             <Route key={p} path={p} element={<ContentPage page={p} />} />
           ))}
           <Route path="product/:slug" element={<ProductDetailPage />} />
+          <Route path="wholesale" element={<WholesaleCatalogPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password/:token" element={<ResetPasswordPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="account" element={<AccountPage />} />
+            <Route path="wholesale/account" element={<WholesaleAccountPage />} />
+            <Route path="wholesale/checkout" element={<WholesaleCheckoutPage />} />
             <Route path="account/addresses" element={<AddressesPage />} />
             <Route path="account/wishlist" element={<WishlistPage />} />
             <Route path="account/orders" element={<OrdersPage />} />
@@ -81,6 +88,7 @@ export default function AppRoutes() {
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="packing" element={<AdminPackingPage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="wholesale" element={<AdminWholesalePage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="import-export" element={<AdminImportExportPage />} />

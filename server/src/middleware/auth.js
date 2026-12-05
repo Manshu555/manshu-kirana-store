@@ -27,6 +27,22 @@ export async function protect(req, _res, next) {
   return next();
 }
 
+/** Attaches `req.user` when a valid access cookie exists, without failing guests. */
+export async function optionalProtect(req, _res, next) {
+  const token = req.cookies?.[ACCESS_COOKIE];
+  if (!token) return next();
+  try {
+    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET);
+    const user = await User.findById(payload.sub);
+    if (user && user.isActive && user.refreshTokenVersion === payload.ver) {
+      req.user = user;
+    }
+  } catch {
+    // Treat expired/invalid tokens as guest on public endpoints
+  }
+  return next();
+}
+
 /** Requires an authenticated admin account (`role === 'admin'`). */
 export function adminOnly(req, _res, next) {
   if (!req.user) return next(ApiError.unauthorized());

@@ -2,40 +2,56 @@ import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { toProductCardDTO } from '../services/catalog.service.js';
+import { resolveUserWholesalePermission } from '../services/wholesaleAccount.service.js';
 
 const CARD_FIELDS = 'name nameHi slug brand category images variants ratingAvg ratingCount soldCount createdAt';
 const SECTION_SIZE = 12;
 
 export async function listCategories(_req, res) {
-  const [categories, counts] = await Promise.all([
+  const [categories, stats] = await Promise.all([
     Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
-    Product.aggregate([{ $match: { isActive: true } }, { $group: { _id: '$category', count: { $sum: 1 } } }]),
+    Product.aggregate([
+      { $match: { isActive: true } },
+      { $sort: { soldCount: -1, _id: 1 } },
+      {
+        $group: {
+          _id: '$category',
+          count: { $sum: 1 },
+          sampleImage: { $first: { $arrayElemAt: ['$images.url', 0] } },
+        },
+      },
+    ]),
   ]);
-  const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
+  const statMap = new Map(stats.map((c) => [String(c._id), c]));
   res.json({
     success: true,
-    data: categories.map((c) => ({
-      id: String(c._id),
-      name: c.name,
-      nameHi: c.nameHi || '',
-      slug: c.slug,
-      description: c.description,
-      descriptionHi: c.descriptionHi || '',
-      shortLabel: c.shortLabel || '',
-      shortLabelHi: c.shortLabelHi || '',
-      image: c.image,
-      tile: c.tileImage?.url ? { url: c.tileImage.url, altEn: c.tileImage.altEn || '', altHi: c.tileImage.altHi || '' } : null,
-      showOnHome: c.showOnHome !== false,
-      homeOrder: c.homeOrder || 0,
-      color: c.color,
-      icon: c.icon,
-      productCount: countMap.get(String(c._id)) || 0,
-    })),
+    data: categories.map((c) => {
+      const st = statMap.get(String(c._id));
+      const tileUrl = c.tileImage?.url || c.image || st?.sampleImage || '';
+      return {
+        id: String(c._id),
+        name: c.name,
+        nameHi: c.nameHi || '',
+        slug: c.slug,
+        description: c.description,
+        descriptionHi: c.descriptionHi || '',
+        shortLabel: c.shortLabel || '',
+        shortLabelHi: c.shortLabelHi || '',
+        image: c.image || tileUrl,
+        tile: tileUrl ? { url: tileUrl, altEn: c.tileImage?.altEn || c.name, altHi: c.tileImage?.altHi || c.nameHi || '' } : null,
+        showOnHome: c.showOnHome !== false,
+        homeOrder: c.homeOrder || 0,
+        color: c.color,
+        icon: c.icon,
+        productCount: st?.count || 0,
+      };
+    }),
   });
 }
 
-export async function homeSections(_req, res) {
+export async function homeSections(req, res) {
   const settings = await StoreSettings.get();
+  const { allowWholesale } = await resolveUserWholesalePermission(req.user, settings);
   const threshold = settings.defaultLowStockThreshold;
   const looseLow = settings.defaultLooseLowStock;
   const active = { isActive: true };
@@ -85,7 +101,7 @@ export async function homeSections(_req, res) {
   const offerOrder = new Map(offerIds.map((o, i) => [String(o._id), i]));
   offerDocs.sort((a, b) => offerOrder.get(String(a._id)) - offerOrder.get(String(b._id)));
 
-  const map = (list) => list.map((p) => toProductCardDTO(p, threshold, looseLow));
+  const map = (list) => list.map((p) => toProductCardDTO(p, threshold, looseLow, { allowWholesale }));
   res.json({
     success: true,
     data: [

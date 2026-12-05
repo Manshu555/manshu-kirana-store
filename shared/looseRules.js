@@ -18,16 +18,57 @@ export function validateLooseQty(loose, qty) {
   return null;
 }
 
-/** Number of packs for a packaged variant. */
+/** Number of packs for a retail packaged variant. */
 export function validatePackQty(qty) {
   if (!isSafeInt(qty) || qty <= 0) return { code: 'QTY_NOT_INTEGER', params: {} };
   if (qty > LIMITS.PACKS_PER_LINE_MAX) return { code: 'QTY_ABOVE_MAX', params: { max: LIMITS.PACKS_PER_LINE_MAX } };
   return null;
 }
 
-/** Validates any variant quantity. */
-export function validateQty(variant, qty) {
-  return (variant?.kind || 'packaged') === 'loose' ? validateLooseQty(variant.loose, qty) : validatePackQty(qty);
+/** Validates wholesale packaged quantity against MOQ, increment, and bulk line ceiling. */
+export function validateWholesalePackQty(variant, qty) {
+  if (!isSafeInt(qty) || qty <= 0) return { code: 'QTY_NOT_INTEGER', params: {} };
+  const minQty = Math.max(1, isSafeInt(variant?.minimumOrderQuantity) ? variant.minimumOrderQuantity : 1);
+  const step = Math.max(1, isSafeInt(variant?.quantityIncrement) ? variant.quantityIncrement : 1);
+  if (qty < minQty) return { code: 'QTY_BELOW_MIN', params: { min: minQty } };
+  if (qty > LIMITS.WHOLESALE_PACKS_PER_LINE_MAX) {
+    return { code: 'QTY_ABOVE_MAX', params: { max: LIMITS.WHOLESALE_PACKS_PER_LINE_MAX } };
+  }
+  if ((qty - minQty) % step !== 0) {
+    return { code: 'QTY_BAD_STEP', params: { step, min: minQty } };
+  }
+  return null;
+}
+
+/** Validates any variant quantity (enforcing wholesale rules only when wholesale ordering is permitted). */
+export function validateQty(variant, qty, { allowWholesale = false } = {}) {
+  if ((variant?.kind || 'packaged') === 'loose') return validateLooseQty(variant.loose, qty);
+  if (allowWholesale && variant?.wholesaleEnabled) return validateWholesalePackQty(variant, qty);
+  return validatePackQty(qty);
+}
+
+/** Validates bulk pricing tiers (unique strictly ascending minQty, integer paise prices). */
+export function validateBulkPricingTiers(tiers = []) {
+  const errors = [];
+  if (!Array.isArray(tiers)) return [{ field: 'bulkPricingTiers', code: 'INVALID_TIERS' }];
+  if (tiers.length > LIMITS.WHOLESALE_TIERS_MAX) {
+    errors.push({ field: 'bulkPricingTiers', code: 'TOO_MANY_TIERS' });
+  }
+  let prevMin = 0;
+  for (let i = 0; i < tiers.length; i += 1) {
+    const t = tiers[i];
+    if (!t || !inRange(t.minQty, 1, LIMITS.WHOLESALE_PACKS_PER_LINE_MAX)) {
+      errors.push({ field: `bulkPricingTiers.${i}.minQty`, code: 'INVALID_MIN_QTY' });
+    } else if (t.minQty <= prevMin) {
+      errors.push({ field: `bulkPricingTiers.${i}.minQty`, code: 'TIERS_NOT_ASCENDING' });
+    } else {
+      prevMin = t.minQty;
+    }
+    if (!t || !inRange(t.pricePaise, 0, LIMITS.PACK_PRICE_MAX)) {
+      errors.push({ field: `bulkPricingTiers.${i}.pricePaise`, code: 'INVALID_PRICE' });
+    }
+  }
+  return errors;
 }
 
 /**

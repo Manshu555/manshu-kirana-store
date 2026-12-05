@@ -6,6 +6,11 @@ import mongoose from 'mongoose';
 import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
 import { StoreSettings } from '../models/StoreSettings.js';
+import {
+  DEFAULT_DAILY_CUTOFF_TIME,
+  DEFAULT_DAILY_DELIVERY_WINDOW,
+  DEFAULT_DELIVERY_RADIUS_KM,
+} from '../models/geoSchema.js';
 import { slugify } from '../utils/slugify.js';
 import { pricePerDisplayUnit } from '@mks/shared/pricing';
 import { buildProductSearchIndex } from '../services/hindiDictionary.js';
@@ -15,7 +20,7 @@ import { bannerHindi, categoryHindi, productHindi } from './data/hindi.js';
 
 // Representative product photo per category tile (picture-first navigation, §23.4)
 const TILE_PRODUCTS = {
-  'fruits-vegetables': ['tomato-hybrid', 'fresh-onion', 'banana-robusta'],
+  'fresh-vegetables': ['tomato-hybrid', 'fresh-onion', 'coriander-leaves'],
   'dairy-bakery': ['amul-taaza-toned-milk', 'amul-butter-pasteurised'],
   'atta-rice-dal': ['aashirvaad-shudh-chakki-atta', 'tata-sampann-toor-dal'],
   'oil-masala': ['fortune-sunlite-refined-sunflower-oil', 'everest-turmeric-powder'],
@@ -79,6 +84,11 @@ export const defaultSettings = {
   pickupWindows: [
     { id: 'pickup-day', label: '8:00 AM – 9:00 PM', start: '08:00', end: '21:00', days: [], cutoffMinutes: 30, capacity: 0 },
   ],
+  // Daily batch delivery defaults (storeCoordinates intentionally left null until admin sets real pin)
+  storeCoordinates: null,
+  deliveryRadiusKm: DEFAULT_DELIVERY_RADIUS_KM,
+  dailyCutoffTime: DEFAULT_DAILY_CUTOFF_TIME,
+  dailyDeliveryWindow: { ...DEFAULT_DAILY_DELIVERY_WINDOW },
   deliveryFee: rupees(30),
   freeDeliveryAbove: rupees(499),
   minOrderAmount: rupees(199),
@@ -94,10 +104,10 @@ export const defaultSettings = {
     {
       id: 'fresh-daily',
       eyebrow: 'Picked this morning',
-      title: 'Fresh vegetables & fruits, straight to your door',
-      subtitle: 'Hand-sorted by us every day, with daily deals on seasonal produce.',
+      title: 'Fresh vegetables & greens, straight to your door',
+      subtitle: 'Hand-sorted by us every day, with daily deals on seasonal vegetables.',
       ctaLabel: 'Shop fresh',
-      ctaLink: '/category/fruits-vegetables',
+      ctaLink: '/category/fresh-vegetables',
       theme: 'green',
     },
     {

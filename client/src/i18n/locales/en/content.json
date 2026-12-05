@@ -2,7 +2,7 @@
   "templateNote": "This is a template. Have it reviewed before going live.",
   "about": {
     "title": "About {{name}}",
-    "intro": "{{name}} is a neighbourhood kirana store. We stock fresh fruits and vegetables, dairy, staples, snacks and household essentials, and now bring them to your door with the same care you get at our counter.",
+    "intro": "{{name}} is a neighbourhood kirana store. We stock fresh vegetables, dairy, staples, snacks and household essentials, and now bring them to your door with the same care you get at our counter.",
     "promiseTitle": "What we promise",
     "promises": [
       "Fresh produce sorted by hand every morning.",

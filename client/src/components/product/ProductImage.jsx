@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CategoryIcon } from '../ui/CategoryIcon.jsx';
+import { resolveProductFallbackIcon } from '../ui/GroceryIcons.jsx';
 import { cn } from '../../utils/format.js';
 
 /**
@@ -23,7 +24,10 @@ export function ProductImage({ src, alt, label, tint = '#EEF8F0', icon = 'Shoppi
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-brand-700/80">
-          <CategoryIcon name={icon} className={size === 'sm' ? 'h-5 w-5' : 'h-10 w-10'} strokeWidth={1.6} />
+          <CategoryIcon
+            name={resolveProductFallbackIcon(label || alt, icon)}
+            className={size === 'sm' ? 'h-6 w-6' : 'h-14 w-14'}
+          />
           {size !== 'sm' && (
             <span className="line-clamp-2 px-3 text-center font-display text-xs font-semibold text-ink-700">{label || alt}</span>
           )}

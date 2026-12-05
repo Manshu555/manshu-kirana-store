@@ -3,7 +3,7 @@
  * actually say. To be reviewed by a native speaker before launch (Phase 8).
  */
 export const categoryHindi = {
-  'fruits-vegetables': { nameHi: 'फल और सब्ज़ियाँ', shortLabel: 'Fruits & Veg', shortLabelHi: 'फल-सब्ज़ी', descriptionHi: 'खेत से ताज़े फल, सब्ज़ियाँ और हरी पत्तियाँ — हर सुबह चुनी हुई।' },
+  'fresh-vegetables': { nameHi: 'ताज़ा सब्ज़ियाँ', shortLabel: 'Vegetables', shortLabelHi: 'सब्ज़ियाँ', descriptionHi: 'खेत से ताज़े सब्ज़ियाँ, साग और हरी पत्तियाँ — हर सुबह चुनी हुई।' },
   'dairy-bakery': { nameHi: 'दूध और ब्रेड', shortLabel: 'Dairy', shortLabelHi: 'दूध-दही', descriptionHi: 'दूध, दही, पनीर, मक्खन, चीज़, ब्रेड और अंडे।' },
   'atta-rice-dal': { nameHi: 'आटा, चावल और दाल', shortLabel: 'Atta & Dal', shortLabelHi: 'आटा-दाल', descriptionHi: 'हर रसोई का ज़रूरी सामान — आटा, चावल, दालें।' },
   'oil-masala': { nameHi: 'तेल और मसाले', shortLabel: 'Oil & Masala', shortLabelHi: 'तेल-मसाला', descriptionHi: 'खाने का तेल, घी, साबुत और पिसे मसाले, नमक और चीनी।' },
@@ -19,14 +19,11 @@ export const productHindi = {
   'Fresh Onion': 'ताज़ा प्याज़',
   'Fresh Potato': 'ताज़ा आलू',
   'Tomato Hybrid': 'टमाटर (हाइब्रिड)',
-  'Banana Robusta': 'केला (रोबस्टा)',
-  'Shimla Apple': 'शिमला सेब',
   'Green Chilli': 'हरी मिर्च',
   'Coriander Leaves': 'हरा धनिया',
   Ginger: 'अदरक',
   Lemon: 'नींबू',
   Cauliflower: 'फूल गोभी',
-  'Nagpur Orange': 'नागपुरी संतरा',
   'Carrot (Gajar)': 'गाजर',
   'Amul Taaza Toned Milk': 'अमूल ताज़ा टोंड दूध',
   'Amul Gold Full Cream Milk': 'अमूल गोल्ड फ़ुल क्रीम दूध',
@@ -137,7 +134,7 @@ export const productHindi = {
 export const bannerHindi = {
   'fresh-daily': {
     eyebrowHi: 'आज सुबह चुनी हुई',
-    titleHi: 'ताज़ी सब्ज़ियाँ और फल, सीधे आपके घर',
+    titleHi: 'ताज़ी सब्ज़ियाँ और हरा धनिया, सीधे आपके घर',
     subtitleHi: 'हम हर दिन खुद छाँटते हैं, मौसमी सब्ज़ियों पर रोज़ की छूट।',
     ctaLabelHi: 'ताज़ा सामान देखें',
   },

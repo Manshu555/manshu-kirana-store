@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, Pencil, Plus, Tags, Trash2, Upload } from 'lucide-react';
 import { api, del, get, post, put } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
+import { CategoryIcon } from '../../components/ui/CategoryIcon.jsx';
+import { CATEGORY_ICON_CHOICES } from '../../components/ui/GroceryIcons.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../../components/ui/States.jsx';
@@ -293,15 +295,40 @@ function CategoryModal({ open, category, categories, onClose, onSaved }) {
               className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
             />
           </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('categories.form.icon')}</span>
-            <input
-              type="text"
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
-            />
-          </label>
+          <div className="sm:col-span-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold text-ink-700">{t('categories.form.icon')}</span>
+              <div className="flex items-center gap-2">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ink-200 bg-surface">
+                  <CategoryIcon name={icon} className="h-6 w-6" />
+                </span>
+                <input
+                  type="text"
+                  value={icon}
+                  onChange={(e) => setIcon(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
+                />
+              </div>
+            </label>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {CATEGORY_ICON_CHOICES.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  title={choice}
+                  aria-label={choice}
+                  aria-pressed={icon === choice}
+                  onClick={() => setIcon(choice)}
+                  className={cn(
+                    'grid h-11 w-11 place-items-center rounded-xl border transition',
+                    icon === choice ? 'border-brand-700 bg-brand-50' : 'border-ink-200 bg-white hover:border-ink-300',
+                  )}
+                >
+                  <CategoryIcon name={choice} className="h-5 w-5" />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-4">

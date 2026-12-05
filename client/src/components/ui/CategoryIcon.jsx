@@ -1,8 +1,6 @@
-import { Apple, Baby, Cookie, CupSoda, Droplet, Milk, ShoppingBasket, Snowflake, Sparkles, SprayCan, Wheat } from 'lucide-react';
-
-const ICONS = { Apple, Baby, Cookie, CupSoda, Droplet, Milk, ShoppingBasket, Snowflake, Sparkles, SprayCan, Wheat };
+import { GROCERY_ICONS, ShoppingBasketIcon } from './GroceryIcons.jsx';
 
 export function CategoryIcon({ name, ...props }) {
-  const Icon = ICONS[name] || ShoppingBasket;
+  const Icon = GROCERY_ICONS[name] || ShoppingBasketIcon;
   return <Icon aria-hidden="true" {...props} />;
 }

@@ -27,7 +27,7 @@ describe('GET /api/v1/categories', () => {
   it('returns the 10 seeded categories in order with product counts', async () => {
     const res = await request(app).get('/api/v1/categories').expect(200);
     expect(res.body.data).toHaveLength(10);
-    expect(res.body.data[0]).toMatchObject({ name: 'Fruits & Vegetables', slug: 'fruits-vegetables' });
+    expect(res.body.data[0]).toMatchObject({ name: 'Fresh Vegetables', slug: 'fresh-vegetables' });
     expect(res.body.data.every((c) => c.productCount > 0)).toBe(true);
   });
 });

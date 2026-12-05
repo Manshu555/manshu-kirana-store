@@ -16,19 +16,16 @@ const L = (skuSuffix, loose, stock, label) => ({
 });
 
 export const products = [
-  // ── Fruits & Vegetables ──────────────────────────────────────────────
-  P('Fresh Onion', 'Manshu Fresh', 'fruits-vegetables', [['1 kg', 1, 'kg', 45, 38, 120], ['2 kg', 2, 'kg', 90, 72, 60]], 'bd', ['pyaz', 'kanda', 'vegetable']),
-  P('Fresh Potato', 'Manshu Fresh', 'fruits-vegetables', [['1 kg', 1, 'kg', 40, 32, 150], ['3 kg', 3, 'kg', 120, 89, 40]], 'bd', ['aloo', 'batata', 'vegetable']),
-  P('Tomato Hybrid', 'Manshu Fresh', 'fruits-vegetables', [['500 g', 500, 'g', 30, 24, 90], ['1 kg', 1, 'kg', 60, 46, 70]], 'bd', ['tamatar', 'vegetable']),
-  P('Banana Robusta', 'Manshu Fresh', 'fruits-vegetables', [['6 pcs', 6, 'piece', 48, 42, 60], ['1 dozen', 1, 'dozen', 90, 78, 40]], 'bf', ['kela', 'fruit']),
-  P('Shimla Apple', 'Manshu Fresh', 'fruits-vegetables', [['500 g', 500, 'g', 110, 95, 45], ['1 kg', 1, 'kg', 210, 179, 30]], 'f', ['seb', 'fruit']),
-  P('Green Chilli', 'Manshu Fresh', 'fruits-vegetables', [['100 g', 100, 'g', 12, 10, 80]], 'd', ['hari mirch', 'mirchi', 'vegetable']),
-  P('Coriander Leaves', 'Manshu Fresh', 'fruits-vegetables', [['100 g', 100, 'g', 15, 12, 70]], 'd', ['dhania', 'kothmir', 'herb']),
-  P('Ginger', 'Manshu Fresh', 'fruits-vegetables', [['250 g', 250, 'g', 40, 34, 50]], '', ['adrak', 'vegetable']),
-  P('Lemon', 'Manshu Fresh', 'fruits-vegetables', [['4 pcs', 4, 'piece', 24, 20, 80]], 'd', ['nimbu', 'lime', 'fruit']),
-  P('Cauliflower', 'Manshu Fresh', 'fruits-vegetables', [['1 pc (approx 500 g)', 1, 'piece', 40, 34, 35]], '', ['gobhi', 'phool gobi', 'vegetable']),
-  P('Nagpur Orange', 'Manshu Fresh', 'fruits-vegetables', [['1 kg', 1, 'kg', 120, 99, 40]], 'f', ['santra', 'fruit']),
-  P('Carrot (Gajar)', 'Manshu Fresh', 'fruits-vegetables', [['500 g', 500, 'g', 35, 29, 55]], '', ['gajar', 'vegetable']),
+  // ── Fresh Vegetables ─────────────────────────────────────────────────
+  P('Fresh Onion', 'Manshu Fresh', 'fresh-vegetables', [['1 kg', 1, 'kg', 45, 38, 120], ['2 kg', 2, 'kg', 90, 72, 60]], 'bd', ['pyaz', 'kanda', 'vegetable']),
+  P('Fresh Potato', 'Manshu Fresh', 'fresh-vegetables', [['1 kg', 1, 'kg', 40, 32, 150], ['3 kg', 3, 'kg', 120, 89, 40]], 'bd', ['aloo', 'batata', 'vegetable']),
+  P('Tomato Hybrid', 'Manshu Fresh', 'fresh-vegetables', [['500 g', 500, 'g', 30, 24, 90], ['1 kg', 1, 'kg', 60, 46, 70]], 'bd', ['tamatar', 'vegetable']),
+  P('Green Chilli', 'Manshu Fresh', 'fresh-vegetables', [['100 g', 100, 'g', 12, 10, 80]], 'd', ['hari mirch', 'mirchi', 'vegetable']),
+  P('Coriander Leaves', 'Manshu Fresh', 'fresh-vegetables', [['100 g', 100, 'g', 15, 12, 70]], 'd', ['dhania', 'kothmir', 'herb']),
+  P('Ginger', 'Manshu Fresh', 'fresh-vegetables', [['250 g', 250, 'g', 40, 34, 50]], '', ['adrak', 'vegetable']),
+  P('Lemon', 'Manshu Fresh', 'fresh-vegetables', [['4 pcs', 4, 'piece', 24, 20, 80]], 'd', ['nimbu', 'lime', 'vegetable']),
+  P('Cauliflower', 'Manshu Fresh', 'fresh-vegetables', [['1 pc (approx 500 g)', 1, 'piece', 40, 34, 35]], '', ['gobhi', 'phool gobi', 'vegetable']),
+  P('Carrot (Gajar)', 'Manshu Fresh', 'fresh-vegetables', [['500 g', 500, 'g', 35, 29, 55]], '', ['gajar', 'vegetable']),
 
   // ── Dairy & Bakery ───────────────────────────────────────────────────
   P('Amul Taaza Toned Milk', 'Amul', 'dairy-bakery', [['500 ml', 500, 'ml', 28, 28, 200], ['1 litre', 1, 'l', 56, 56, 120]], 'bd', ['doodh', 'milk pouch']),

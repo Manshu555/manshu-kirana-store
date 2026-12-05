@@ -1,5 +1,5 @@
 export const categories = [
-  { name: 'Fruits & Vegetables', slug: 'fruits-vegetables', color: '#E6F4DD', icon: 'Apple', description: 'Farm-fresh fruits, vegetables and herbs, picked every morning.' },
+  { name: 'Fresh Vegetables', slug: 'fresh-vegetables', color: '#E6F4DD', icon: 'Vegetables', description: 'Farm-fresh vegetables, greens and kitchen herbs, picked every morning.' },
   { name: 'Dairy & Bakery', slug: 'dairy-bakery', color: '#FFF4D9', icon: 'Milk', description: 'Milk, curd, paneer, butter, cheese, bread and eggs.' },
   { name: 'Atta, Rice & Dal', slug: 'atta-rice-dal', color: '#F6ECDD', icon: 'Wheat', description: 'Staples for every Indian kitchen — atta, rice, dals and pulses.' },
   { name: 'Oil & Masala', slug: 'oil-masala', color: '#FDE8D8', icon: 'Droplet', description: 'Cooking oils, ghee, whole and ground spices, salt and sugar.' },

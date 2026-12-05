@@ -8,7 +8,7 @@
   "minOrder": "Minimum order is {{min}}. Add {{more}} more to check out.",
   "proceed": "Proceed to checkout · {{total}}",
   "emptyTitle": "Your cart is empty",
-  "emptyText": "Add fresh fruits, vegetables and daily essentials to get started.",
+  "emptyText": "Add fresh vegetables and daily kitchen essentials to get started.",
   "addMoreFree": "Add {{amount}} more for FREE delivery",
   "gotFree": "Yay! You get FREE delivery",
   "remove": "Remove {{name}} from cart",

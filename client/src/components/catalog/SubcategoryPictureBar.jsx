@@ -24,9 +24,13 @@ const SUBGROUPS = {
     { q: 'curd', key: 'curdPaneer', icon: 'Milk', color: '#FFF4D9', img: 'https://images.openfoodfacts.org/images/products/890/164/802/2169/front_en.15.400.jpg' },
     { q: 'bread', key: 'breadEggs', icon: 'Cookie', color: '#F6ECDD', img: 'https://images.openfoodfacts.org/images/products/890/106/333/8593/front_en.3.400.jpg' },
   ],
+  'fresh-vegetables': [
+    { q: 'vegetable', key: 'vegetables', icon: 'Vegetables', color: '#E6F4DD', img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Bright_red_tomato_and_cross_section02.jpg/500px-Bright_red_tomato_and_cross_section02.jpg' },
+    { q: 'dhania', key: 'herbs', icon: 'Coriander', color: '#E6F4DD', img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Bunches_of_coriander_leaves.jpg/500px-Bunches_of_coriander_leaves.jpg' },
+  ],
   'fruits-vegetables': [
-    { q: 'vegetable', key: 'vegetables', icon: 'Apple', color: '#E6F4DD', img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Bright_red_tomato_and_cross_section02.jpg/500px-Bright_red_tomato_and_cross_section02.jpg' },
-    { q: 'fruit', key: 'fruits', icon: 'Apple', color: '#FFEBDD', img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/500px-Red_Apple.jpg' },
+    { q: 'vegetable', key: 'vegetables', icon: 'Vegetables', color: '#E6F4DD', img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Bright_red_tomato_and_cross_section02.jpg/500px-Bright_red_tomato_and_cross_section02.jpg' },
+    { q: 'dhania', key: 'herbs', icon: 'Coriander', color: '#E6F4DD', img: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Bunches_of_coriander_leaves.jpg/500px-Bunches_of_coriander_leaves.jpg' },
   ],
 };
 

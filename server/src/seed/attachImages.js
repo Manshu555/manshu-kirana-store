@@ -20,16 +20,35 @@ export function loadImageMap(file = IMAGES_FILE) {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SOURCE_UA = 'ManshuKiranaStore-ImageImport/1.0 (one-off catalogue photo import)';
+
 /**
- * Uploads a remote image to Cloudinary by URL (Cloudinary fetches it; nothing is downloaded here).
- * The public id is fixed per image key, so re-running overwrites rather than duplicating assets.
+ * Fetches a source photo with a descriptive User-Agent, pacing requests and backing off on 429/5xx.
+ * (Wikimedia rate-limits Cloudinary's own fetcher, so the bytes are fetched here and uploaded directly.)
+ */
+async function fetchSourceImage(url, { attempts = 5, pauseMs = 1500 } = {}) {
+  for (let i = 0; i < attempts; i += 1) {
+    await sleep(i === 0 ? pauseMs : pauseMs * 4 * 2 ** i);
+    const res = await fetch(url, { headers: { 'User-Agent': SOURCE_UA }, signal: AbortSignal.timeout(30_000) });
+    const type = res.headers.get('content-type') || '';
+    if (res.ok && type.startsWith('image/')) return new Blob([await res.arrayBuffer()], { type });
+    if (res.status !== 429 && res.status < 500) throw new Error(`source image ${res.status} ${type}`);
+  }
+  throw new Error('source image still rate-limited after retries');
+}
+
+/**
+ * Uploads a source photo to Cloudinary. The public id is fixed per image key, so re-running overwrites rather
+ * than duplicating assets.
  */
 export function cloudinaryUrlUploader({ cloudName, apiKey, apiSecret, folder = 'mks/products' }) {
   return async ({ sourceUrl, key }) => {
+    const image = await fetchSourceImage(sourceUrl);
     const timestamp = Math.floor(Date.now() / 1000);
     const params = { folder, overwrite: 'true', public_id: key, timestamp };
     const form = new FormData();
-    form.append('file', sourceUrl);
+    form.append('file', image, `${key}.jpg`);
     form.append('api_key', apiKey);
     for (const [k, v] of Object.entries(params)) form.append(k, String(v));
     form.append('signature', signCloudinaryParams(params, apiSecret));
@@ -91,6 +110,11 @@ export async function attachMissingImages({ apply = false, upload, imageMap = lo
     } catch (e) {
       report.failed.push({ slug: p.slug, error: e.message });
       log(`  ✗ ${p.slug}: ${e.message}`);
+      // A credentials/permission problem will fail every upload: stop instead of repeating it 70 times.
+      if (/missing permissions|invalid cloud_name|invalid api_key|invalid signature/i.test(e.message)) {
+        report.stopped = e.message;
+        break;
+      }
     }
   }
   return report;

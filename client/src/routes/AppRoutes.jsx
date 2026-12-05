@@ -5,6 +5,7 @@ import HomePage from '../features/catalog/HomePage.jsx';
 import { LoaderCircle } from 'lucide-react';
 
 const ProductListPage = lazy(() => import('../features/catalog/ProductListPage.jsx'));
+const ProductDetailPage = lazy(() => import('../features/catalog/ProductDetailPage.jsx'));
 const CategoriesPage = lazy(() => import('../features/catalog/CategoriesPage.jsx'));
 const WishlistPage = lazy(() => import('../features/wishlist/WishlistPage.jsx'));
 const ContentPage = lazy(() => import('../features/content/ContentPage.jsx'));
@@ -31,7 +32,7 @@ export default function AppRoutes() {
           {['about', 'contact', 'delivery-info', 'refund-policy', 'terms', 'privacy'].map((p) => (
             <Route key={p} path={p} element={<ContentPage page={p} />} />
           ))}
-          <Route path="product/:slug" element={<ComingSoon title="Product details" phase={2} />} />
+          <Route path="product/:slug" element={<ProductDetailPage />} />
           <Route path="login" element={<ComingSoon title="Login & sign up" phase={3} />} />
           <Route path="register" element={<ComingSoon title="Sign up" phase={3} />} />
           <Route path="checkout" element={<ComingSoon title="Checkout" phase={4} />} />

@@ -1,12 +1,14 @@
 import mongoose from 'mongoose';
 import { Category } from '../models/Category.js';
 import { Product } from '../models/Product.js';
+import { Review } from '../models/Review.js';
 import { StoreSettings } from '../models/StoreSettings.js';
-import { toProductCardDTO } from '../services/catalog.service.js';
-import { buildSearchFilter, escapeRegex, normalizeQuery } from '../services/search.service.js';
+import { toProductCardDTO, toProductDetailDTO } from '../services/catalog.service.js';
+import { buildSearchMatch, correctQuery, normalizeQuery, relevanceExpr, wordRegex, queryWords } from '../services/search.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const SORTS = {
+  relevance: { relevance: -1, soldCount: -1, _id: 1 },
   popular: { soldCount: -1, _id: 1 },
   newest: { createdAt: -1, _id: 1 },
   price_asc: { minPrice: 1, _id: 1 },
@@ -16,103 +18,180 @@ const SORTS = {
 };
 export const SORT_KEYS = Object.keys(SORTS);
 
-export async function listProducts(req, res) {
-  const { category, q, brand, ids, minPrice, maxPrice, inStock, sort, page, limit } = req.valid.query;
-  const match = { isActive: true };
-  let categoryDoc = null;
-
-  if (category) {
-    categoryDoc = await Category.findOne({ slug: category, isActive: true }).lean();
-    if (!categoryDoc) throw ApiError.notFound('Category not found');
-    match.category = categoryDoc._id;
-  }
-  if (q) Object.assign(match, buildSearchFilter(q));
-  if (brand?.length) match.brand = { $in: brand };
-  if (ids?.length) match._id = { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) };
-
-  const pipeline = [
-    { $match: match },
-    {
-      $addFields: {
-        activeVariants: { $filter: { input: '$variants', as: 'v', cond: '$$v.isActive' } },
-      },
-    },
-    {
-      $addFields: {
-        minPrice: { $min: '$activeVariants.price' },
-        totalStock: { $sum: '$activeVariants.stock' },
-        maxDiscount: {
-          $max: {
-            $map: {
-              input: '$activeVariants',
-              as: 'v',
-              in: {
-                $cond: [{ $gt: ['$$v.mrp', 0] }, { $divide: [{ $subtract: ['$$v.mrp', '$$v.price'] }, '$$v.mrp'] }, 0],
-              },
-            },
+const derivedFields = [
+  { $addFields: { activeVariants: { $filter: { input: '$variants', as: 'v', cond: '$$v.isActive' } } } },
+  {
+    $addFields: {
+      minPrice: { $min: '$activeVariants.price' },
+      totalStock: { $sum: '$activeVariants.stock' },
+      maxDiscount: {
+        $max: {
+          $map: {
+            input: '$activeVariants',
+            as: 'v',
+            in: { $cond: [{ $gt: ['$$v.mrp', 0] }, { $divide: [{ $subtract: ['$$v.mrp', '$$v.price'] }, '$$v.mrp'] }, 0] },
           },
         },
       },
     },
-  ];
-  const post = {};
+  },
+];
+
+const categoryDTO = (c) =>
+  c ? { id: String(c._id), name: c.name, slug: c.slug, description: c.description, color: c.color, icon: c.icon } : null;
+
+/**
+ * Runs the listing query. Facets ignore their own filter (brand counts ignore the
+ * brand filter, price range ignores the price filter, categories ignore category),
+ * so shoppers can always widen a selection.
+ */
+async function runListing({ categoryDoc, q, brand, ids, minPrice, maxPrice, inStock, sort, page, limit }) {
+  const base = { isActive: true };
+  if (q) Object.assign(base, await buildSearchMatch(q));
+  if (ids?.length) base._id = { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) };
+
+  const byCategory = categoryDoc ? { category: categoryDoc._id } : {};
+  const byBrand = brand?.length ? { brand: { $in: brand } } : {};
+  const byPrice = {};
   if (minPrice != null || maxPrice != null) {
-    post.minPrice = {};
-    if (minPrice != null) post.minPrice.$gte = minPrice;
-    if (maxPrice != null) post.minPrice.$lte = maxPrice;
+    byPrice.minPrice = {};
+    if (minPrice != null) byPrice.minPrice.$gte = minPrice;
+    if (maxPrice != null) byPrice.minPrice.$lte = maxPrice;
   }
-  if (inStock) post.totalStock = { $gt: 0 };
-  if (Object.keys(post).length) pipeline.push({ $match: post });
+  const byStock = inStock ? { totalStock: { $gt: 0 } } : {};
+  const all = { ...byCategory, ...byBrand, ...byPrice, ...byStock };
+  const sortKey = sort || (q ? 'relevance' : 'popular');
 
-  pipeline.push({
-    $facet: {
-      items: [
-        { $sort: SORTS[sort] },
-        { $skip: (page - 1) * limit },
-        { $limit: limit },
-        { $lookup: { from: 'categories', localField: 'category', foreignField: '_id', as: 'category' } },
-        { $set: { category: { $first: '$category' } } },
-      ],
-      total: [{ $count: 'n' }],
+  const pipeline = [
+    { $match: base },
+    ...derivedFields,
+    ...(sortKey === 'relevance' && q ? [{ $addFields: { relevance: relevanceExpr(q) } }] : []),
+    {
+      $facet: {
+        items: [
+          { $match: all },
+          { $sort: SORTS[sortKey === 'relevance' && !q ? 'popular' : sortKey] },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+          { $lookup: { from: 'categories', localField: 'category', foreignField: '_id', as: 'category' } },
+          { $set: { category: { $first: '$category' } } },
+        ],
+        total: [{ $match: all }, { $count: 'n' }],
+        brands: [
+          { $match: { ...byCategory, ...byPrice, ...byStock, brand: { $nin: ['', null] } } },
+          { $group: { _id: '$brand', count: { $sum: 1 } } },
+          { $sort: { count: -1, _id: 1 } },
+          { $limit: 60 },
+        ],
+        priceRange: [
+          { $match: { ...byCategory, ...byBrand, ...byStock } },
+          { $group: { _id: null, min: { $min: '$minPrice' }, max: { $max: '$minPrice' } } },
+        ],
+        categories: [
+          { $match: { ...byBrand, ...byPrice, ...byStock } },
+          { $group: { _id: '$category', count: { $sum: 1 } } },
+          { $lookup: { from: 'categories', localField: '_id', foreignField: '_id', as: 'c' } },
+          { $set: { c: { $first: '$c' } } },
+          { $sort: { 'c.sortOrder': 1 } },
+        ],
+        inStockCount: [{ $match: { ...byCategory, ...byBrand, ...byPrice, totalStock: { $gt: 0 } } }, { $count: 'n' }],
+      },
     },
-  });
+  ];
 
-  const [settings, [result]] = await Promise.all([StoreSettings.get(), Product.aggregate(pipeline)]);
+  const [result] = await Product.aggregate(pipeline);
+  return { result, sortKey };
+}
+
+export async function listProducts(req, res) {
+  const query = req.valid.query;
+  let categoryDoc = null;
+  if (query.category) {
+    categoryDoc = await Category.findOne({ slug: query.category, isActive: true }).lean();
+    if (!categoryDoc) throw ApiError.notFound('Category not found');
+  }
+
+  const q = query.q ? normalizeQuery(query.q) : '';
+  let effectiveQ = q;
+  let { result, sortKey } = await runListing({ ...query, q, categoryDoc });
+  let correctedQuery = null;
+
+  // Typo tolerance: nothing found → try a corrected query once
+  if (q && (result.total[0]?.n || 0) === 0) {
+    const corrected = await correctQuery(q);
+    if (corrected && corrected !== q) {
+      const retry = await runListing({ ...query, q: corrected, categoryDoc });
+      if ((retry.result.total[0]?.n || 0) > 0) {
+        ({ result, sortKey } = retry);
+        correctedQuery = corrected;
+        effectiveQ = corrected;
+      }
+    }
+  }
+
+  const settings = await StoreSettings.get();
   const total = result.total[0]?.n || 0;
+  const range = result.priceRange[0];
   res.json({
     success: true,
     data: {
       items: result.items.map((p) => toProductCardDTO(p, settings.defaultLowStockThreshold)),
-      page,
-      limit,
+      page: query.page,
+      limit: query.limit,
       total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-      category: categoryDoc
-        ? { id: String(categoryDoc._id), name: categoryDoc.name, slug: categoryDoc.slug, description: categoryDoc.description, color: categoryDoc.color, icon: categoryDoc.icon }
-        : null,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+      sort: sortKey,
+      category: categoryDTO(categoryDoc),
+      search: q ? { query: query.q.trim(), correctedQuery, effectiveQuery: effectiveQ } : null,
+      facets: {
+        brands: result.brands.map((b) => ({ name: b._id, count: b.count })),
+        priceRange: range ? { min: range.min ?? 0, max: range.max ?? 0 } : { min: 0, max: 0 },
+        categories: result.categories
+          .filter((c) => c.c?.isActive)
+          .map((c) => ({ slug: c.c.slug, name: c.c.name, count: c.count })),
+        inStockCount: result.inStockCount[0]?.n || 0,
+      },
     },
   });
 }
 
 export async function suggest(req, res) {
-  const q = normalizeQuery(req.valid.query.q);
-  if (!q) return res.json({ success: true, data: { products: [], categories: [] } });
+  let q = normalizeQuery(req.valid.query.q);
+  if (!q) return res.json({ success: true, data: { products: [], categories: [], correctedQuery: null } });
 
-  const [products, categories] = await Promise.all([
-    Product.find({ isActive: true, ...buildSearchFilter(q) })
-      .select('name slug brand images variants soldCount')
-      .sort({ soldCount: -1 })
-      .limit(8)
-      .lean(),
-    Category.find({ isActive: true, name: new RegExp(escapeRegex(q.split(' ')[0]), 'i') })
-      .select('name slug icon color')
-      .limit(3)
-      .lean(),
-  ]);
+  const find = async (term) =>
+    Product.aggregate([
+      { $match: { isActive: true, ...(await buildSearchMatch(term)) } },
+      { $addFields: { relevance: relevanceExpr(term) } },
+      { $sort: { relevance: -1, soldCount: -1, _id: 1 } },
+      { $limit: 8 },
+      { $project: { name: 1, slug: 1, brand: 1, images: { $slice: ['$images', 1] }, variants: 1 } },
+    ]);
+
+  let products = await find(q);
+  let correctedQuery = null;
+  if (!products.length) {
+    const corrected = await correctQuery(q);
+    if (corrected) {
+      products = await find(corrected);
+      if (products.length) {
+        correctedQuery = corrected;
+        q = corrected;
+      }
+    }
+  }
+  const words = queryWords(q);
+  const categories = words.length
+    ? await Category.find({ isActive: true, $or: words.map((w) => ({ name: wordRegex(w) })) })
+        .select('name slug icon color')
+        .limit(3)
+        .lean()
+    : [];
 
   res.json({
     success: true,
     data: {
+      correctedQuery,
       products: products.map((p) => {
         const active = p.variants.filter((v) => v.isActive);
         return {
@@ -125,6 +204,76 @@ export async function suggest(req, res) {
         };
       }),
       categories: categories.map((c) => ({ id: String(c._id), name: c.name, slug: c.slug, icon: c.icon, color: c.color })),
+    },
+  });
+}
+
+export async function getProduct(req, res) {
+  const { slug } = req.valid.params;
+  const product = await Product.findOne({ slug, isActive: true }).populate('category', 'name slug color icon isActive').lean();
+  if (!product || !product.category?.isActive) throw ApiError.notFound('Product not found');
+
+  const settings = await StoreSettings.get();
+  const [related, sameBrand] = await Promise.all([
+    Product.find({ isActive: true, category: product.category._id, _id: { $ne: product._id } })
+      .sort({ soldCount: -1, _id: 1 })
+      .limit(12)
+      .populate('category', 'name slug color')
+      .lean(),
+    product.brand
+      ? Product.find({ isActive: true, brand: product.brand, _id: { $ne: product._id }, category: { $ne: product.category._id } })
+          .sort({ soldCount: -1, _id: 1 })
+          .limit(8)
+          .populate('category', 'name slug color')
+          .lean()
+      : [],
+  ]);
+
+  const t = settings.defaultLowStockThreshold;
+  res.json({
+    success: true,
+    data: {
+      product: toProductDetailDTO(product, t),
+      related: related.map((p) => toProductCardDTO(p, t)),
+      moreFromBrand: sameBrand.map((p) => toProductCardDTO(p, t)),
+    },
+  });
+}
+
+export async function listReviews(req, res) {
+  const { slug } = req.valid.params;
+  const { page, limit } = req.valid.query;
+  const product = await Product.findOne({ slug, isActive: true }).select('_id').lean();
+  if (!product) throw ApiError.notFound('Product not found');
+
+  const filter = { product: product._id, isPublished: true };
+  const [items, total, dist] = await Promise.all([
+    Review.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Review.countDocuments(filter),
+    Review.aggregate([{ $match: filter }, { $group: { _id: '$rating', n: { $sum: 1 } } }]),
+  ]);
+  const distribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  let sum = 0;
+  for (const d of dist) {
+    distribution[d._id] = d.n;
+    sum += d._id * d.n;
+  }
+  res.json({
+    success: true,
+    data: {
+      items: items.map((r) => ({
+        id: String(r._id),
+        authorName: r.authorName,
+        rating: r.rating,
+        title: r.title,
+        comment: r.comment,
+        verifiedPurchase: r.verifiedPurchase,
+        createdAt: r.createdAt,
+      })),
+      page,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      summary: { count: total, average: total ? Math.round((sum / total) * 10) / 10 : null, distribution },
     },
   });
 }

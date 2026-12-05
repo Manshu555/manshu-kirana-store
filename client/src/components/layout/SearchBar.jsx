@@ -120,6 +120,11 @@ export function SearchBar({ className, autoFocus = false }) {
 
       {showPanel && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 animate-pop overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-pop)]">
+          {state.status === 'done' && state.data?.correctedQuery && options.length > 0 && (
+            <p className="border-b border-ink-100 px-4 py-2 text-xs text-ink-500">
+              Showing results for <span className="font-semibold text-ink-800">{state.data.correctedQuery}</span>
+            </p>
+          )}
           <ul id={listId} role="listbox" className="max-h-[60vh] overflow-y-auto py-1.5">
             {options.map((o, i) => (
               <li key={o.key} id={`${listId}-${i}`} role="option" aria-selected={active === i}>

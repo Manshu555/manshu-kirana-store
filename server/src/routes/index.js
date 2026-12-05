@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { homeSections, listCategories } from '../controllers/catalog.controller.js';
-import { listProducts, suggest, SORT_KEYS } from '../controllers/products.controller.js';
+import { getProduct, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
 import { checkDelivery, publicSettings, storeStatus } from '../controllers/store.controller.js';
 
 const router = Router();
@@ -38,12 +38,25 @@ router.get(
       minPrice: rupeesToPaise.optional(),
       maxPrice: rupeesToPaise.optional(),
       inStock: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
-      sort: z.enum(SORT_KEYS).default('popular'),
+      sort: z.enum(SORT_KEYS).optional(), // default: relevance for searches, popularity otherwise
       page: z.coerce.number().int().min(1).max(500).default(1),
       limit: z.coerce.number().int().min(1).max(60).default(24),
     }),
   }),
   listProducts,
+);
+const slugParam = z.object({ slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/, 'Invalid product') });
+router.get('/products/:slug', validate({ params: slugParam }), getProduct);
+router.get(
+  '/products/:slug/reviews',
+  validate({
+    params: slugParam,
+    query: z.object({
+      page: z.coerce.number().int().min(1).max(200).default(1),
+      limit: z.coerce.number().int().min(1).max(20).default(5),
+    }),
+  }),
+  listReviews,
 );
 router.get('/search/suggest', validate({ query: z.object({ q: z.string().max(60).default('') }) }), suggest);
 router.get('/settings/public', publicSettings);

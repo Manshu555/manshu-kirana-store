@@ -43,3 +43,35 @@ export function toProductCardDTO(p, defaultThreshold = 5) {
     inStock: variants.some((v) => v.stockStatus !== 'out_of_stock'),
   };
 }
+
+const UNIT_NAMES = { kg: 'kg', g: 'g', l: 'litre', ml: 'ml', packet: 'packet', piece: 'piece', dozen: 'dozen', pack: 'pack' };
+
+/** Price per standard unit (₹/kg, ₹/litre, ₹/piece) for comparing pack sizes. Paise. */
+export function unitPrice(v) {
+  if (!v.unitValue) return null;
+  if (v.unit === 'g') return { per: 'kg', value: Math.round((v.price / v.unitValue) * 1000) };
+  if (v.unit === 'kg') return { per: 'kg', value: Math.round(v.price / v.unitValue) };
+  if (v.unit === 'ml') return { per: 'litre', value: Math.round((v.price / v.unitValue) * 1000) };
+  if (v.unit === 'l') return { per: 'litre', value: Math.round(v.price / v.unitValue) };
+  if (v.unit === 'piece' && v.unitValue > 1) return { per: 'piece', value: Math.round(v.price / v.unitValue) };
+  return null;
+}
+
+export function toProductDetailDTO(p, defaultThreshold = 5) {
+  const card = toProductCardDTO(p, defaultThreshold);
+  const byId = new Map((p.variants || []).map((v) => [String(v._id), v]));
+  return {
+    ...card,
+    category: p.category
+      ? { id: String(p.category._id), name: p.category.name, slug: p.category.slug, color: p.category.color, icon: p.category.icon }
+      : null,
+    description: p.description,
+    images: (p.images || []).map((i) => i.url),
+    tags: p.tags || [],
+    variants: card.variants.map((v) => ({
+      ...v,
+      unitName: UNIT_NAMES[v.unit] || v.unit,
+      unitPrice: unitPrice(byId.get(v.id)),
+    })),
+  };
+}

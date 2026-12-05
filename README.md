@@ -3,7 +3,7 @@
 Online grocery store for **Manshu Kirana Store** — a neighbourhood kirana shop.
 React + Vite + Tailwind storefront, Node.js + Express + MongoDB API.
 
-> Build status: **Phase 1 of 8 complete** (setup, design system, homepage). See
+> Build status: **Phase 2 of 8 complete** (setup, design system, homepage, catalogue with search, filters and product pages). See
 > [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full plan and what each phase adds.
 
 ## Requirements

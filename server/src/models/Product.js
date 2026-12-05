@@ -58,6 +58,8 @@ const variantSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0, max: LIMITS.PACK_PRICE_MAX, validate: isSafeInt },
     stock: { type: Number, required: true, min: 0, max: LIMITS.STOCK_MAX, validate: isSafeInt, default: 0 },
     lowStockThreshold: { type: Number, min: 0, max: LIMITS.STOCK_MAX, default: null }, // null -> store default
+    // Incremented by every inventory.service change; InventoryMovement.stockVersion orders the ledger (Phase 5)
+    stockVersion: { type: Number, min: 0, default: 0, validate: isSafeInt },
     isActive: { type: Boolean, default: true },
     loose: { type: looseConfigSchema, default: undefined },
   },
@@ -159,6 +161,7 @@ productSchema.index({ searchTermsHi: 1, isActive: 1 });
 productSchema.index({ searchAliases: 1, isActive: 1 });
 productSchema.index({ 'variants.kind': 1 });
 productSchema.index({ 'variants.sku': 1 }, { unique: true });
+productSchema.index({ 'variants._id': 1 }); // inventory.service locates a product by variant id (Phase 5)
 productSchema.index({ category: 1, isActive: 1 });
 productSchema.index({ brand: 1 });
 productSchema.index({ soldCount: -1 });

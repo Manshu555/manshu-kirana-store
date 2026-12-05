@@ -164,21 +164,23 @@ for (const lng of ['en', 'hi']) {
 }
 
 for (const lng of ['en', 'hi']) {
-  test(`every screen in ${lng}: translated, fits 360px, axe clean`, async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    const missing = [];
-    page.on('console', (m) => m.text().includes('[i18n] missing') && missing.push(m.text()));
-    const failures = [];
-    for (const [name, path] of Object.entries(SCREENS)) {
+  // One test per screen: each gets its own time budget, and a failure names the screen.
+  for (const [name, path] of Object.entries(SCREENS)) {
+    test(`screen ${name} in ${lng}: translated, fits 360px, axe clean`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      const missing = [];
+      page.on('console', (m) => m.text().includes('[i18n] missing') && missing.push(m.text()));
       await openIn(page, lng, path);
       await page.screenshot({ path: `e2e/screenshots/1a-screen-${name}-${lng}-360.png`, fullPage: true });
       await expectFits(page, name);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-      for (const v of violations.filter((x) => ['serious', 'critical'].includes(x.impact))) failures.push(`${name}: ${v.id} — ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
-    }
-    expect(failures, failures.join('\n')).toEqual([]);
-    expect(missing, missing.join('\n')).toEqual([]);
-  });
+      const failures = violations
+        .filter((x) => ['serious', 'critical'].includes(x.impact))
+        .map((v) => `${name}: ${v.id} — ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
+      expect(failures, failures.join('\n')).toEqual([]);
+      expect(missing, missing.join('\n')).toEqual([]);
+    });
+  }
 
   test(`cart drawer in ${lng}: add, open, fits, axe clean`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });

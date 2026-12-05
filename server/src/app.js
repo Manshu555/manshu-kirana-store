@@ -7,6 +7,7 @@ import morgan from 'morgan';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
 import apiRoutes from './routes/index.js';
+import phase5Routes from './routes/phase5.routes.js';
 import { razorpayWebhook } from './controllers/payment.controller.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
@@ -50,6 +51,8 @@ export function createApp() {
     }),
   );
 
+  // Phase 5 first: GET /products/stock must win over GET /products/:slug (see routes/phase5.routes.js)
+  app.use('/api/v1', phase5Routes);
   app.use('/api/v1', apiRoutes);
   app.use(notFound);
   app.use(errorHandler);

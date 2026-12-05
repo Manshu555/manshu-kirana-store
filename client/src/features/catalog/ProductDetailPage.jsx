@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { BadgeCheck, CircleCheck, Clock, Heart, MapPin, PackageX, Plus, ShieldCheck, Star, Store, Truck } from 'lucide-react';
@@ -21,6 +21,8 @@ import { useLocalized } from '../../i18n/localized.js';
 import { useVariantLabel } from '../../i18n/variantLabel.js';
 import { useQuantityLabel, formatWindow } from '../../i18n/formatters.js';
 import { useErrorText } from '../../hooks/useErrorText.js';
+import { useLiveStock } from '../../realtime/useLiveStock.js';
+import { withLiveStock } from '../../realtime/stockFeed.js';
 
 function Gallery({ images, alts, name, tint, icon }) {
   const { t, i18n } = useTranslation('product');
@@ -211,7 +213,10 @@ export default function ProductDetailPage() {
     return () => ctrl.abort();
   }, [slug, reload]);
 
-  const product = state.data?.product;
+  const fetchedProduct = state.data?.product;
+  // Stock changes from other shoppers / the admin arrive live (socket, or polling while offline).
+  const liveStock = useLiveStock(fetchedProduct?.id, state.data);
+  const product = useMemo(() => withLiveStock(fetchedProduct, liveStock), [fetchedProduct, liveStock]);
   const requested = params.get('v');
   const variant =
     product?.variants.find((v) => v.id === requested) ||

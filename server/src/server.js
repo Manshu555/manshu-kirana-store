@@ -6,6 +6,7 @@ import { createApp } from './app.js';
 import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
 import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
+import { attachRealtime, closeRealtime } from './realtime/index.js';
 
 async function main() {
   const { inMemory } = await connectDB();
@@ -25,19 +26,27 @@ async function main() {
 
   const app = createApp();
   const server = http.createServer(app);
+  attachRealtime(server); // Socket.IO, CORS limited to CLIENT_ORIGIN (§13)
   server.listen(env.PORT, () => {
     console.log(`[api] Manshu Kirana Store API on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
   });
 
-  sweepExpiredPendingOrders().catch((err) => console.error('[sweep] boot error:', err.message));
-  const sweepTimer = setInterval(() => {
-    sweepExpiredPendingOrders().catch((err) => console.error('[sweep] interval error:', err.message));
-  }, 5 * 60 * 1000);
-  sweepTimer.unref();
+  // Payment-expiry sweep: once at boot (a Render Free instance that slept catches up on wake-up), then on an
+  // interval. Orders are also expired lazily when read (expireOrderIfDue). EXPIRY_SWEEP_ENABLED=false turns
+  // the timer off; EXPIRY_SWEEP_INTERVAL_MS sets it (default 5 minutes).
+  let sweepTimer = null;
+  if (env.EXPIRY_SWEEP_ENABLED) {
+    sweepExpiredPendingOrders().catch((err) => console.error('[sweep] boot error:', err.message));
+    sweepTimer = setInterval(() => {
+      sweepExpiredPendingOrders().catch((err) => console.error('[sweep] interval error:', err.message));
+    }, env.EXPIRY_SWEEP_INTERVAL_MS);
+    sweepTimer.unref();
+  }
 
   const shutdown = async (signal) => {
     console.log(`[api] ${signal} received, shutting down`);
     clearInterval(sweepTimer);
+    await closeRealtime().catch(() => {}); // disconnects sockets and closes the HTTP server
     server.close();
     await disconnectDB().catch(() => {});
     process.exit(0);

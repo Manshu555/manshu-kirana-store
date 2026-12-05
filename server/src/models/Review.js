@@ -7,7 +7,8 @@ import mongoose from 'mongoose';
  */
 const reviewSchema = new mongoose.Schema(
   {
-    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true, index: true },
+    // No single-field index: {product, isPublished, createdAt} below already serves product lookups (Phase 5 index audit)
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', default: null },
     authorName: { type: String, trim: true, maxlength: 60, required: true },

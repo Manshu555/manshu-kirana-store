@@ -25,6 +25,13 @@ const schema = z
     RAZORPAY_KEY_ID: z.string().trim().optional().default(''),
     RAZORPAY_KEY_SECRET: z.string().trim().optional().default(''),
     RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
+    // Phase 5 — realtime tickets and the payment-expiry sweep timer (§5.3, §13, §17.2)
+    REALTIME_TICKET_SECRET: z.string().trim().optional().default(''),
+    EXPIRY_SWEEP_ENABLED: z
+      .string()
+      .optional()
+      .transform((v) => (v === undefined ? true : v === 'true' || v === '1')),
+    EXPIRY_SWEEP_INTERVAL_MS: z.coerce.number().int().min(10_000).max(3_600_000).default(300_000),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -43,6 +50,9 @@ const schema = z
       }
       if (!env.JWT_REFRESH_SECRET || env.JWT_REFRESH_SECRET.length < 32) {
         ctx.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'must be at least 32 characters in production' });
+      }
+      if (env.REALTIME_TICKET_SECRET && env.REALTIME_TICKET_SECRET.length < 32) {
+        ctx.addIssue({ code: 'custom', path: ['REALTIME_TICKET_SECRET'], message: 'must be at least 32 characters when set' });
       }
       if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
         ctx.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'must differ from JWT_ACCESS_SECRET' });

@@ -35,9 +35,55 @@ function detectPriceChanges(prevItems, nextItems) {
 
 const errPayload = (e) => ({ status: e.status, code: e.code || 'SERVER_ERROR', params: e.params || {}, message: e.message });
 
+/*
+ * Signed-in cart changes are optimistic: the screen updates the moment the customer taps, and the
+ * server is told afterwards. Writes go through one queue so a quick run of taps reaches the server
+ * in order, and each write sends the line's latest quantity (not "+1"), so the server ends up
+ * matching the screen. The server still validates every write; if it refuses one, the cart is
+ * reloaded from the server and the reason is shown.
+ */
+let cartWriteQueue = Promise.resolve();
+let queuedWrites = 0;
+function queueCartRequest(task) {
+  queuedWrites += 1;
+  const run = cartWriteQueue.then(task);
+  cartWriteQueue = run.then(
+    () => {},
+    () => {},
+  );
+  return run.finally(() => {
+    queuedWrites -= 1;
+  });
+}
+
+const lineQty = (state, variantId) => state.cart.items.find((i) => i.variantId === variantId)?.qty ?? 0;
+
+/** Sends one line's current on-screen quantity to the server (0 removes it). */
+function pushLineToServer(variantId, getState) {
+  const qty = lineQty(getState(), variantId);
+  return qty > 0 ? patch(`/cart/items/${variantId}`, { qty }) : del(`/cart/items/${variantId}`);
+}
+
+async function applyCartChange({ dispatch, getState, rejectWithValue }, variantId, localAction, names = {}) {
+  if (!getState().auth.user) {
+    save('mks.pendingMergeId', null);
+    dispatch(localAction);
+    return null;
+  }
+  const before = lineQty(getState(), variantId);
+  dispatch(localAction);
+  if (lineQty(getState(), variantId) === before) return null; // nothing changed (e.g. already at the maximum)
+  try {
+    return await queueCartRequest(() => pushLineToServer(variantId, getState));
+  } catch (e) {
+    if (queuedWrites === 0) dispatch(fetchServerCart());
+    return rejectWithValue({ ...errPayload(e), ...names });
+  }
+}
+
 export const fetchServerCart = createAsyncThunk('cart/fetchServer', async (_, { rejectWithValue }) => {
   try {
-    return await get('/cart');
+    return await queueCartRequest(() => get('/cart'));
   } catch (e) {
     return rejectWithValue(errPayload(e));
   }
@@ -100,114 +146,51 @@ export const revalidateGuestCart = createAsyncThunk('cart/revalidateGuest', asyn
   }
 });
 
-export const syncAddItem = createAsyncThunk('cart/syncAdd', async (payload, { dispatch, getState, rejectWithValue }) => {
-  const { auth } = getState();
-  if (!auth.user) {
-    save('mks.pendingMergeId', null);
-    dispatch(addItem(payload));
-    return null;
-  }
-  const { product, variant, qty: requestedQty } = payload;
-  const isLoose = (variant.kind || 'packaged') === 'loose' && variant.loose;
-  const qty = isLoose ? (requestedQty ?? variant.loose.presetQtys?.[0] ?? variant.loose.minQty) : (requestedQty ?? 1);
-  try {
-    const data = await post('/cart/items', { variantId: variant.id, qty });
-    return { cart: data, notice: { code: 'ADDED', params: { name: product.name, nameHi: product.nameHi || '' } } };
-  } catch (e) {
-    return rejectWithValue({ ...errPayload(e), name: product.name, nameHi: product.nameHi || '' });
-  }
+const namesOf = (item) => (item ? { name: item.name, nameHi: item.nameHi || '' } : {});
+
+export const syncAddItem = createAsyncThunk('cart/syncAdd', async (payload, api) =>
+  applyCartChange(api, payload.variant.id, addItem(payload), {
+    name: payload.product.name,
+    nameHi: payload.product.nameHi || '',
+  }),
+);
+
+export const syncSetLooseQty = createAsyncThunk('cart/syncSetLoose', async ({ variantId, qty }, api) =>
+  applyCartChange(api, variantId, setLooseQty({ variantId, qty })),
+);
+
+export const syncIncrementItem = createAsyncThunk('cart/syncInc', async (variantId, api) => {
+  const item = api.getState().cart.items.find((i) => i.variantId === variantId);
+  return applyCartChange(api, variantId, incrementItem(variantId), namesOf(item));
 });
 
-export const syncSetLooseQty = createAsyncThunk('cart/syncSetLoose', async ({ variantId, qty }, { dispatch, getState, rejectWithValue }) => {
-  const { auth } = getState();
-  if (!auth.user) {
-    save('mks.pendingMergeId', null);
-    dispatch(setLooseQty({ variantId, qty }));
-    return null;
-  }
-  try {
-    return await patch(`/cart/items/${variantId}`, { qty });
-  } catch (e) {
-    return rejectWithValue(errPayload(e));
-  }
-});
+export const syncDecrementItem = createAsyncThunk('cart/syncDec', async (variantId, api) =>
+  applyCartChange(api, variantId, decrementItem(variantId)),
+);
 
-export const syncIncrementItem = createAsyncThunk('cart/syncInc', async (variantId, { dispatch, getState, rejectWithValue }) => {
-  const { auth, cart } = getState();
-  if (!auth.user) {
-    save('mks.pendingMergeId', null);
-    dispatch(incrementItem(variantId));
-    return null;
-  }
-  const item = cart.items.find((i) => i.variantId === variantId);
-  if (!item) return null;
-  let nextQty;
-  if (item.kind === 'loose' && item.loose) {
-    if (!item.loose.allowCustomQty) {
-      const nextPreset = (item.loose.presetQtys || []).find((q) => q > item.qty && q <= looseMaxFor(item));
-      if (!nextPreset) {
-        return rejectWithValue({ code: 'MAX_QTY', params: { name: item.name, nameHi: item.nameHi, max: looseMaxFor(item), label: item.label }, isNotice: true });
-      }
-      nextQty = nextPreset;
-    } else {
-      nextQty = item.qty + item.loose.stepQty;
+export const syncRemoveItem = createAsyncThunk('cart/syncRemove', async (variantId, api) =>
+  applyCartChange(api, variantId, removeItem(variantId)),
+);
+
+/**
+ * Wraps a local cart reducer. For a signed-in cart, a changed line drops its server-computed totals
+ * (and the server summary) so the screen recalculates them until the server replies.
+ */
+function localEdit(variantIdOf, reducer) {
+  return (state, action) => {
+    const variantId = variantIdOf(action.payload);
+    const before = state.items.find((i) => i.variantId === variantId)?.qty ?? 0;
+    reducer(state, action);
+    if (state.mode !== 'server') return;
+    const item = state.items.find((i) => i.variantId === variantId);
+    if ((item?.qty ?? 0) === before) return;
+    if (item) {
+      delete item.lineTotal;
+      delete item.lineMrp;
     }
-  } else {
-    nextQty = item.qty + 1;
-  }
-  try {
-    return await patch(`/cart/items/${variantId}`, { qty: nextQty });
-  } catch (e) {
-    return rejectWithValue({ ...errPayload(e), name: item.name, nameHi: item.nameHi || '' });
-  }
-});
-
-export const syncDecrementItem = createAsyncThunk('cart/syncDec', async (variantId, { dispatch, getState, rejectWithValue }) => {
-  const { auth, cart } = getState();
-  if (!auth.user) {
-    save('mks.pendingMergeId', null);
-    dispatch(decrementItem(variantId));
-    return null;
-  }
-  const item = cart.items.find((i) => i.variantId === variantId);
-  if (!item) return null;
-
-  let nextQty;
-  if (item.kind === 'loose' && item.loose) {
-    if (!item.loose.allowCustomQty) {
-      const prev = (item.loose.presetQtys || []).filter((q) => q < item.qty);
-      nextQty = prev.length ? prev[prev.length - 1] : 0;
-    } else {
-      nextQty = item.qty - item.loose.stepQty;
-      if (nextQty < item.loose.minQty) nextQty = 0;
-    }
-  } else {
-    nextQty = item.qty - 1;
-  }
-
-  try {
-    if (nextQty <= 0) {
-      return await del(`/cart/items/${variantId}`);
-    }
-    return await patch(`/cart/items/${variantId}`, { qty: nextQty });
-  } catch (e) {
-    return rejectWithValue(errPayload(e));
-  }
-});
-
-export const syncRemoveItem = createAsyncThunk('cart/syncRemove', async (variantId, { dispatch, getState, rejectWithValue }) => {
-  const { auth } = getState();
-  if (!auth.user) {
-    save('mks.pendingMergeId', null);
-    dispatch(removeItem(variantId));
-    return null;
-  }
-  try {
-    return await del(`/cart/items/${variantId}`);
-  } catch (e) {
-    return rejectWithValue(errPayload(e));
-  }
-});
+    state.summary = null;
+  };
+}
 
 /**
  * Cart state supporting both guest localStorage cart and server-side persistent cart.
@@ -225,9 +208,13 @@ const slice = createSlice({
     drawerOpen: false,
     notice: null,
     priceNotices: [],
+    /** Signed-in cart changes shown on screen but not yet answered by the server. */
+    syncing: 0,
+    /** Newest server cart received while other changes were still pending. */
+    latestServerCart: null,
   },
   reducers: {
-    addItem(state, { payload }) {
+    addItem: localEdit((p) => p.variant.id, (state, { payload }) => {
       const { product, variant, qty: requestedQty } = payload;
       const names = { name: product.name, nameHi: product.nameHi || '' };
       const isLoose = (variant.kind || 'packaged') === 'loose' && variant.loose;
@@ -313,8 +300,8 @@ const slice = createSlice({
         mrp: variant.mrp,
       });
       state.notice = { code: 'ADDED', params: names };
-    },
-    setLooseQty(state, { payload }) {
+    }),
+    setLooseQty: localEdit((p) => p.variantId, (state, { payload }) => {
       const { variantId, qty } = payload;
       const item = state.items.find((i) => i.variantId === variantId);
       if (!item) return;
@@ -330,8 +317,8 @@ const slice = createSlice({
       if (!isSafeInt(qty) || qty <= 0 || qty > max) return;
       item.qty = qty;
       item.maxQty = max;
-    },
-    decrementItem(state, { payload: variantId }) {
+    }),
+    decrementItem: localEdit((p) => p, (state, { payload: variantId }) => {
       const item = state.items.find((i) => i.variantId === variantId);
       if (!item) return;
       if (item.kind === 'loose' && item.loose) {
@@ -348,8 +335,8 @@ const slice = createSlice({
       }
       item.qty -= 1;
       if (item.qty <= 0) state.items = state.items.filter((i) => i.variantId !== variantId);
-    },
-    incrementItem(state, { payload: variantId }) {
+    }),
+    incrementItem: localEdit((p) => p, (state, { payload: variantId }) => {
       const item = state.items.find((i) => i.variantId === variantId);
       if (!item) return;
       if (item.kind === 'loose' && item.loose) {
@@ -376,10 +363,10 @@ const slice = createSlice({
         return;
       }
       item.qty += 1;
-    },
-    removeItem(state, { payload: variantId }) {
+    }),
+    removeItem: localEdit((p) => p, (state, { payload: variantId }) => {
       state.items = state.items.filter((i) => i.variantId !== variantId);
-    },
+    }),
     clearCart(state) {
       state.items = [];
       state.summary = null;
@@ -426,6 +413,7 @@ const slice = createSlice({
     };
 
     const resetServerPending = (s) => {
+      s.latestServerCart = null;
       s.mode = 'server';
       s.items = [];
       s.summary = null;
@@ -434,6 +422,7 @@ const slice = createSlice({
       s.mergeLoading = false;
     };
     const resetToGuest = (s) => {
+      s.latestServerCart = null;
       s.mode = 'guest';
       s.items = load('mks.cart', []);
       s.summary = null;
@@ -452,7 +441,10 @@ const slice = createSlice({
       .addCase(fetchServerCart.pending, (s) => {
         s.loading = true;
       })
-      .addCase(fetchServerCart.fulfilled, (s, { payload }) => applyServerCart(s, payload))
+      .addCase(fetchServerCart.fulfilled, (s, { payload }) => {
+        if (s.syncing > 0) s.latestServerCart = payload;
+        else applyServerCart(s, payload);
+      })
       .addCase(fetchServerCart.rejected, (s) => {
         s.loading = false;
       })
@@ -512,21 +504,29 @@ const slice = createSlice({
         if (changes.length) s.priceNotices = changes;
         s.items = payload.items;
         s.summary = payload.summary;
+      });
+
+    // Optimistic signed-in changes: the screen already shows them. Apply the server cart only once the
+    // last pending change has answered, so earlier replies cannot make the quantity jump back.
+    const syncThunks = [syncAddItem, syncSetLooseQty, syncIncrementItem, syncDecrementItem, syncRemoveItem];
+    const settle = (s, serverCart) => {
+      s.syncing = Math.max(0, s.syncing - 1);
+      if (serverCart) s.latestServerCart = serverCart;
+      if (s.syncing === 0 && s.latestServerCart && s.mode === 'server') {
+        applyServerCart(s, s.latestServerCart, { invalidateUndo: true });
+        s.latestServerCart = null;
+      }
+    };
+    for (const thunk of syncThunks) {
+      b.addCase(thunk.pending, (s) => {
+        s.syncing += 1;
       })
-      .addCase(syncAddItem.fulfilled, (s, { payload }) => {
-        if (!payload) return;
-        applyServerCart(s, payload.cart, { invalidateUndo: true });
-        s.notice = payload.notice;
-      })
-      .addCase(syncAddItem.rejected, (s, { payload }) => setErrorNotice(s, payload))
-      .addCase(syncSetLooseQty.fulfilled, (s, { payload }) => applyServerCart(s, payload, { invalidateUndo: true }))
-      .addCase(syncSetLooseQty.rejected, (s, { payload }) => setErrorNotice(s, payload))
-      .addCase(syncIncrementItem.fulfilled, (s, { payload }) => applyServerCart(s, payload, { invalidateUndo: true }))
-      .addCase(syncIncrementItem.rejected, (s, { payload }) => setErrorNotice(s, payload))
-      .addCase(syncDecrementItem.fulfilled, (s, { payload }) => applyServerCart(s, payload, { invalidateUndo: true }))
-      .addCase(syncDecrementItem.rejected, (s, { payload }) => setErrorNotice(s, payload))
-      .addCase(syncRemoveItem.fulfilled, (s, { payload }) => applyServerCart(s, payload, { invalidateUndo: true }))
-      .addCase(syncRemoveItem.rejected, (s, { payload }) => setErrorNotice(s, payload));
+        .addCase(thunk.fulfilled, (s, { payload }) => settle(s, payload))
+        .addCase(thunk.rejected, (s, { payload }) => {
+          settle(s, null);
+          setErrorNotice(s, payload);
+        });
+    }
   },
 });
 

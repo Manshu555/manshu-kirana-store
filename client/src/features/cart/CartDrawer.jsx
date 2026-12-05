@@ -47,6 +47,7 @@ export function CartDrawer() {
   const priceNotices = useSelector((s) => s.cart.priceNotices);
   const mergeInfo = useSelector((s) => s.cart.mergeInfo);
   const mergeLoading = useSelector((s) => s.cart.mergeLoading);
+  const syncing = useSelector((s) => s.cart.syncing > 0);
   const count = useSelector(selectCartCount);
   const { subtotal, savings } = useSelector(selectCartTotals);
   const settings = useSelector((s) => s.store.settings);
@@ -67,7 +68,8 @@ export function CartDrawer() {
   const belowMin = summary ? summary.belowMinOrder : subtotal > 0 && subtotal < minOrder;
   const hasIssues = summary ? summary.hasIssues : items.some((i) => !i.available && i.available !== undefined);
   const grandTotal = summary ? summary.grandTotal : subtotal + deliveryFee;
-  const blocked = belowMin || hasIssues;
+  // Wait for pending signed-in cart changes to be saved, so checkout never loads an older cart.
+  const blocked = belowMin || hasIssues || syncing;
 
   return (
     <Drawer

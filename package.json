@@ -1,0 +1,23 @@
+{
+  "name": "manshu-kirana-store",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Manshu Kirana Store - online grocery shop",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "seed": "npm run seed -w server",
+    "test": "npm test -w server",
+    "start": "npm start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

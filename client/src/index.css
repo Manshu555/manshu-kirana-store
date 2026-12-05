@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand — fresh grocery green */
+  --color-brand-50: #eef8f0;
+  --color-brand-100: #d6f0dc;
+  --color-brand-200: #b0e2bc;
+  --color-brand-300: #7fcd93;
+  --color-brand-400: #4cb26a;
+  --color-brand-500: #2a9a4b;
+  --color-brand-600: #1f8a3b;
+  --color-brand-700: #176b2e;
+  --color-brand-800: #145526;
+  --color-brand-900: #0f3f1d;
+
+  /* Leaf accent used in the logo */
+  --color-leaf: #a6e38a;
+
+  /* Offer accent — used sparingly */
+  --color-saffron-50: #fff7e6;
+  --color-saffron-100: #ffeac2;
+  --color-saffron-500: #f2a51a;
+  --color-saffron-600: #d98a07;
+  --color-saffron-700: #a86704;
+
+  /* Charcoal text scale */
+  --color-ink-900: #1f2328;
+  --color-ink-700: #3b4149;
+  --color-ink-500: #5f6670;
+  --color-ink-400: #8a9099;
+  --color-ink-300: #b9bec5;
+  --color-ink-200: #dde1e5;
+  --color-ink-100: #eceef0;
+
+  --color-surface: #f6f7f5;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(16 24 16 / 0.04), 0 1px 1px rgb(16 24 16 / 0.03);
+  --shadow-lift: 0 10px 24px -12px rgb(16 40 20 / 0.22), 0 2px 6px rgb(16 40 20 / 0.06);
+  --shadow-pop: 0 18px 50px -12px rgb(15 30 20 / 0.28);
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-slide-in-right: slide-in-right 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-pop: pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-surface font-sans text-ink-900 antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

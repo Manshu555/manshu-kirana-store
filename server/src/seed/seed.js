@@ -1,0 +1,183 @@
+import { pathToFileURL } from 'node:url';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import mongoose from 'mongoose';
+import { Category } from '../models/Category.js';
+import { Product } from '../models/Product.js';
+import { StoreSettings } from '../models/StoreSettings.js';
+import { slugify } from '../utils/slugify.js';
+import { categories } from './data/categories.js';
+import { products } from './data/products.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const imagesFile = path.join(here, 'data', 'images.json');
+
+const rupees = (r) => Math.round(r * 100);
+
+function makeSku(brand, name, label, used) {
+  const initials = (s) =>
+    slugify(s)
+      .split('-')
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase();
+  const size = label.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8);
+  let base = `${initials(brand).slice(0, 3) || 'MKS'}-${initials(name).slice(0, 5)}-${size}`;
+  let sku = base;
+  let n = 2;
+  while (used.has(sku)) sku = `${base}-${n++}`;
+  used.add(sku);
+  return sku;
+}
+
+/** Deterministic pseudo-random so seeds are reproducible. */
+function seeded(i) {
+  const x = Math.sin(i * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+export const defaultSettings = {
+  _id: 'store',
+  storeName: 'Manshu Kirana Store',
+  tagline: 'Fresh groceries from your neighbourhood store',
+  contactPhone: '+91 90000 00000',
+  whatsappNumber: '919000000000',
+  email: 'hello@manshukirana.example',
+  address: 'Shop No. 1, Main Market Road (update in Admin → Settings)',
+  city: 'Your City',
+  mode: 'auto',
+  businessHours: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((day) => ({
+    day,
+    open: '07:00',
+    close: day === 'sun' ? '14:00' : '22:00',
+    closed: false,
+  })),
+  deliveryWindows: [
+    { id: 'morning', label: '7:00 AM – 10:00 AM', start: '07:00', end: '10:00', days: [], cutoffMinutes: 60, capacity: 25 },
+    { id: 'midday', label: '11:00 AM – 2:00 PM', start: '11:00', end: '14:00', days: [], cutoffMinutes: 60, capacity: 25 },
+    { id: 'evening', label: '5:00 PM – 8:30 PM', start: '17:00', end: '20:30', days: [], cutoffMinutes: 60, capacity: 30 },
+  ],
+  pickupWindows: [
+    { id: 'pickup-day', label: '8:00 AM – 9:00 PM', start: '08:00', end: '21:00', days: [], cutoffMinutes: 30, capacity: 0 },
+  ],
+  deliveryFee: rupees(30),
+  freeDeliveryAbove: rupees(499),
+  minOrderAmount: rupees(199),
+  deliveryPincodes: [
+    { pincode: '110001', area: 'Sample Area 1 (replace with your pincodes)' },
+    { pincode: '110002', area: 'Sample Area 2' },
+    { pincode: '110003', area: 'Sample Area 3' },
+  ],
+  pickupEnabled: true,
+  pickupAddress: 'Manshu Kirana Store counter, Main Market Road',
+  pickupInstructions: 'Show your order ID at the counter. Orders are held until closing time on the pickup day.',
+  banners: [
+    {
+      id: 'fresh-daily',
+      eyebrow: 'Picked this morning',
+      title: 'Fresh vegetables & fruits, straight to your door',
+      subtitle: 'Hand-sorted by us every day, with daily deals on seasonal produce.',
+      ctaLabel: 'Shop fresh',
+      ctaLink: '/category/fruits-vegetables',
+      theme: 'green',
+    },
+    {
+      id: 'free-delivery',
+      eyebrow: 'Free delivery',
+      title: 'Free home delivery on orders above ₹499',
+      subtitle: 'Choose a delivery slot that suits you — morning, afternoon or evening.',
+      ctaLabel: 'Start shopping',
+      ctaLink: '/products',
+      theme: 'saffron',
+    },
+    {
+      id: 'monthly-ration',
+      eyebrow: 'Monthly ration',
+      title: 'Stock up on atta, rice, dal & oil',
+      subtitle: 'Bigger packs, better prices on kitchen staples.',
+      ctaLabel: 'Shop staples',
+      ctaLink: '/category/atta-rice-dal',
+      theme: 'leaf',
+    },
+  ],
+};
+
+export async function runSeed({ quiet = false, reset = true } = {}) {
+  const log = (...a) => !quiet && console.log(...a);
+  const images = existsSync(imagesFile) ? JSON.parse(readFileSync(imagesFile, 'utf8')) : {};
+
+  if (reset) {
+    await Promise.all([Category.deleteMany({}), Product.deleteMany({}), StoreSettings.deleteMany({})]);
+  }
+  await Promise.all([Category.syncIndexes(), Product.syncIndexes()]);
+
+  await StoreSettings.create(defaultSettings);
+
+  const catDocs = await Category.insertMany(
+    categories.map((c, i) => ({ ...c, sortOrder: i + 1, image: images[`category:${c.slug}`] || '' })),
+  );
+  const catBySlug = new Map(catDocs.map((c) => [c.slug, c._id]));
+  log(`Inserted ${catDocs.length} categories`);
+
+  const usedSkus = new Set();
+  const now = Date.now();
+  const docs = products.map((p, i) => {
+    const slug = slugify(p.name);
+    const category = catBySlug.get(p.category);
+    if (!category) throw new Error(`Unknown category ${p.category} for ${p.name}`);
+    const best = p.flags.includes('b');
+    return {
+      name: p.name,
+      slug,
+      brand: p.brand,
+      category,
+      description:
+        p.description ||
+        `${p.name} from ${p.brand}. Sourced fresh and stored carefully at Manshu Kirana Store, packed on the day of delivery.`,
+      images: images[slug] ? [{ url: images[slug] }] : [],
+      tags: p.tags,
+      searchKeywords: [...new Set([...p.tags, slugify(p.brand).replace(/-/g, ' ')])],
+      variants: p.variants.map(([label, unitValue, unit, mrp, price, stock]) => ({
+        label,
+        unitValue,
+        unit,
+        sku: makeSku(p.brand, p.name, label, usedSkus),
+        mrp: rupees(mrp),
+        price: rupees(price),
+        stock,
+      })),
+      isBestSeller: best,
+      isDailyEssential: p.flags.includes('d'),
+      isFeatured: p.flags.includes('f'),
+      soldCount: Math.round((best ? 300 : 40) + seeded(i) * (best ? 500 : 200)),
+      createdAt: new Date(now - (products.length - i) * 3600 * 1000 * 6),
+    };
+  });
+  const inserted = await Product.insertMany(docs);
+  log(`Inserted ${inserted.length} products (${docs.reduce((n, d) => n + d.variants.length, 0)} variants)`);
+
+  return { categories: catDocs.length, products: inserted.length };
+}
+
+// CLI: `npm run seed` (requires MONGODB_URI; wipes catalogue + settings)
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { env } = await import('../config/env.js');
+  const { connectDB, disconnectDB } = await import('../config/db.js');
+  if (!env.MONGODB_URI) {
+    console.error('MONGODB_URI is empty. In development the server seeds its in-memory database automatically on start.');
+    process.exit(1);
+  }
+  if (env.isProd && !process.argv.includes('--yes')) {
+    console.error('Refusing to wipe a production database without --yes');
+    process.exit(1);
+  }
+  await connectDB();
+  try {
+    await runSeed();
+  } finally {
+    await disconnectDB();
+    await mongoose.disconnect().catch(() => {});
+  }
+}

@@ -51,7 +51,39 @@
     "logout": "Log out",
     "logoutAll": "Log out of all devices",
     "browseStore": "Continue shopping",
-    "viewWishlist": "My wishlist"
+    "viewWishlist": "My wishlist",
+    "viewAddresses": "Saved addresses"
+  },
+  "addresses": {
+    "title": "Saved addresses",
+    "backToAccount": "Back to account",
+    "addNew": "Add new address",
+    "editTitle": "Edit address",
+    "emptyTitle": "No saved addresses yet",
+    "emptyText": "Add your home or shop address for faster home delivery.",
+    "labelHeading": "Address type",
+    "labels": {
+      "Home": "Home",
+      "Work": "Work",
+      "Other": "Other"
+    },
+    "name": "Receiver's name",
+    "phone": "Mobile number",
+    "line1": "House / Shop no., street, building",
+    "line2": "Colony / area (optional)",
+    "landmark": "Nearby landmark (optional)",
+    "city": "City / town",
+    "pincode": "Pincode (6 digits)",
+    "pinDeliverable": "Delivery available to {{area}} (fee {{fee}})",
+    "pinPickupOnly": "Home delivery is not available at {{pincode}}. Store pickup is available.",
+    "instructions": "Delivery instructions (optional)",
+    "instructionsPlaceholder": "e.g., Call on arrival, near main gate",
+    "makeDefault": "Use as default address",
+    "save": "Save address",
+    "defaultBadge": "Default",
+    "setDefault": "Make default",
+    "edit": "Edit",
+    "delete": "Remove"
   },
   "showPassword": "Show password",
   "hidePassword": "Hide password"

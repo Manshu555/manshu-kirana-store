@@ -22,6 +22,9 @@ const schema = z
     DEV_LOG_RESET_LINKS: bool,
     JWT_ACCESS_SECRET: z.string().trim().optional().default(''),
     JWT_REFRESH_SECRET: z.string().trim().optional().default(''),
+    RAZORPAY_KEY_ID: z.string().trim().optional().default(''),
+    RAZORPAY_KEY_SECRET: z.string().trim().optional().default(''),
+    RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -62,6 +65,9 @@ export const env = Object.freeze({
   ...data,
   JWT_ACCESS_SECRET: data.JWT_ACCESS_SECRET || DEV_ACCESS_SECRET,
   JWT_REFRESH_SECRET: data.JWT_REFRESH_SECRET || DEV_REFRESH_SECRET,
+  RAZORPAY_KEY_ID: data.RAZORPAY_KEY_ID || '',
+  RAZORPAY_KEY_SECRET: data.RAZORPAY_KEY_SECRET || '',
+  RAZORPAY_WEBHOOK_SECRET: data.RAZORPAY_WEBHOOK_SECRET || '',
   isProd: data.NODE_ENV === 'production',
   isDev: data.NODE_ENV === 'development',
   isTest: data.NODE_ENV === 'test',

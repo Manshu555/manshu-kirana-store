@@ -7,6 +7,7 @@ import morgan from 'morgan';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
 import apiRoutes from './routes/index.js';
+import { razorpayWebhook } from './controllers/payment.controller.js';
 import { errorHandler, notFound } from './middleware/error.js';
 
 export function createApp() {
@@ -26,7 +27,12 @@ export function createApp() {
   );
   app.use(compression());
 
-  // NOTE: the Razorpay webhook (raw body) will be mounted here, before express.json (Phase 7).
+  // Razorpay webhook requires untouched raw request bytes before express.json() parses JSON (§15.4).
+  app.post(
+    '/api/v1/payments/webhook',
+    express.raw({ type: 'application/json', limit: '1mb' }),
+    razorpayWebhook,
+  );
 
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));

@@ -1,8 +1,30 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { cleanText } from '../utils/textSanitize.js';
+import { cleanMultiline, cleanText } from '../utils/textSanitize.js';
 
 const BCRYPT_ROUNDS = 12;
+export const ADDRESS_MAX = 10;
+
+const addressSchema = new mongoose.Schema(
+  {
+    label: { type: String, trim: true, maxlength: 30, default: 'Home', set: cleanText },
+    name: { type: String, required: true, minlength: 2, maxlength: 60, set: cleanText },
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
+      match: [/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'],
+    },
+    line1: { type: String, required: true, minlength: 3, maxlength: 160, set: cleanText },
+    line2: { type: String, maxlength: 160, default: '', set: cleanText },
+    landmark: { type: String, maxlength: 120, default: '', set: cleanText },
+    city: { type: String, required: true, minlength: 2, maxlength: 60, set: cleanText },
+    pincode: { type: String, required: true, trim: true, match: [/^\d{6}$/, 'Enter a valid 6-digit pincode'] },
+    deliveryInstructions: { type: String, maxlength: 200, default: '', set: cleanMultiline },
+    isDefault: { type: Boolean, default: false },
+  },
+  { _id: true, timestamps: false },
+);
 
 const preferencesSchema = new mongoose.Schema(
   {
@@ -39,6 +61,14 @@ const userSchema = new mongoose.Schema(
     resetPasswordExpires: { type: Date, default: null, select: false },
     refreshTokenVersion: { type: Number, default: 0, min: 0 },
     preferences: { type: preferencesSchema, default: () => ({}) },
+    addresses: {
+      type: [addressSchema],
+      default: [],
+      validate: [
+        (list) => Array.isArray(list) && list.length <= ADDRESS_MAX,
+        `You can save up to ${ADDRESS_MAX} addresses`,
+      ],
+    },
   },
   { timestamps: true },
 );

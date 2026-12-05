@@ -5,6 +5,7 @@ import { connectDB, disconnectDB, verifyTransactions } from './config/db.js';
 import { createApp } from './app.js';
 import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
+import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
 
 async function main() {
   const { inMemory } = await connectDB();
@@ -28,8 +29,15 @@ async function main() {
     console.log(`[api] Manshu Kirana Store API on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
   });
 
+  sweepExpiredPendingOrders().catch((err) => console.error('[sweep] boot error:', err.message));
+  const sweepTimer = setInterval(() => {
+    sweepExpiredPendingOrders().catch((err) => console.error('[sweep] interval error:', err.message));
+  }, 5 * 60 * 1000);
+  sweepTimer.unref();
+
   const shutdown = async (signal) => {
     console.log(`[api] ${signal} received, shutting down`);
+    clearInterval(sweepTimer);
     server.close();
     await disconnectDB().catch(() => {});
     process.exit(0);

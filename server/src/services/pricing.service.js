@@ -158,6 +158,7 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
   const savings = Math.max(0, mrpTotal - itemsTotal);
   const freeDeliveryAbove = settings.freeDeliveryAbove ?? 0;
   const area = pincode ? settings.deliveryPincodes.find((p) => p.pincode === pincode && p.isActive) : null;
+  const pincodeServed = deliveryMethod !== 'home_delivery' || !pincode ? true : Boolean(area) && settings.deliveryEnabled;
   const baseDeliveryFee = area?.fee ?? settings.deliveryFee ?? 0;
   const deliveryFee =
     itemsTotal === 0 || deliveryMethod === 'store_pickup' || (freeDeliveryAbove > 0 && itemsTotal >= freeDeliveryAbove)
@@ -199,9 +200,11 @@ export async function computeCart(rawItems = [], { deliveryMethod = 'home_delive
       toFreeDelivery: Math.max(0, freeDeliveryAbove - itemsTotal),
       minOrderAmount,
       belowMinOrder,
+      pincodeServed,
+      deliveryArea: area?.area || null,
       grandTotal,
       hasIssues,
-      canCheckout: items.length > 0 && !hasIssues && !belowMinOrder,
+      canCheckout: items.length > 0 && !hasIssues && !belowMinOrder && pincodeServed,
     },
     validation: {
       valid: items.length > 0 && !hasIssues,

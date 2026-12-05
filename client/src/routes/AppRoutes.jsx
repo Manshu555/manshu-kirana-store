@@ -16,6 +16,7 @@ const RegisterPage = lazy(() => import('../features/auth/RegisterPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('../features/auth/ForgotPasswordPage.jsx'));
 const ResetPasswordPage = lazy(() => import('../features/auth/ResetPasswordPage.jsx'));
 const AccountPage = lazy(() => import('../features/auth/AccountPage.jsx'));
+const AddressesPage = lazy(() => import('../features/account/AddressesPage.jsx'));
 const ComingSoon = lazy(() => import('../features/misc/ComingSoon.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
 
@@ -46,6 +47,7 @@ export default function AppRoutes() {
           <Route path="reset-password/:token" element={<ResetPasswordPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="account" element={<AccountPage />} />
+            <Route path="account/addresses" element={<AddressesPage />} />
             <Route path="account/wishlist" element={<WishlistPage />} />
           </Route>
           <Route element={<AdminRoute />}>

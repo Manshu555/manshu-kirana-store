@@ -6,11 +6,13 @@ import { env } from '../config/env.js';
 import { validate } from '../middleware/validate.js';
 import { homeSections, listCategories } from '../controllers/catalog.controller.js';
 import { getProduct, lineQuote, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
-import { checkDelivery, publicSettings, storeStatus } from '../controllers/store.controller.js';
+import { checkDelivery, publicSettings, storeSlots, storeStatus } from '../controllers/store.controller.js';
 import authRoutes from './auth.routes.js';
 import usersRoutes from './users.routes.js';
 import cartRoutes from './cart.routes.js';
 import wishlistRoutes from './wishlist.routes.js';
+import ordersRoutes from './orders.routes.js';
+import paymentRoutes from './payment.routes.js';
 
 const router = Router();
 
@@ -68,6 +70,16 @@ router.get('/search/suggest', validate({ query: z.object({ q: z.string().max(60)
 router.get('/settings/public', publicSettings);
 router.get('/store/status', storeStatus);
 router.get(
+  '/store/slots',
+  validate({
+    query: z.object({
+      method: z.enum(['home_delivery', 'store_pickup']).optional().default('home_delivery'),
+      pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode').optional(),
+    }),
+  }),
+  storeSlots,
+);
+router.get(
   '/delivery/check',
   validate({ query: z.object({ pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit pincode') }) }),
   checkDelivery,
@@ -97,5 +109,7 @@ router.use('/auth', authRoutes);
 router.use('/users', usersRoutes);
 router.use('/cart', cartRoutes);
 router.use('/wishlist', wishlistRoutes);
+router.use('/orders', ordersRoutes);
+router.use('/payments', paymentRoutes);
 
 export default router;

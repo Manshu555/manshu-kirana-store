@@ -1,5 +1,6 @@
 import { StoreSettings } from '../models/StoreSettings.js';
 import { computeStoreStatus } from '../services/storeStatus.service.js';
+import { listAvailableSlots } from '../services/slot.service.js';
 
 export async function publicSettings(_req, res) {
   const s = await StoreSettings.get();
@@ -67,4 +68,10 @@ export async function checkDelivery(req, res) {
           : `Sorry, we don't deliver to ${pincode} yet.`,
     },
   });
+}
+
+export async function storeSlots(req, res) {
+  const { method, pincode } = req.valid.query;
+  const data = await listAvailableSlots({ method, pincode: pincode || null });
+  res.json({ success: true, data });
 }

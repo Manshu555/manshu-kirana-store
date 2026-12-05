@@ -1,7 +1,34 @@
 import mongoose from 'mongoose';
+import {
+  DEFAULT_DAILY_CUTOFF_TIME,
+  DEFAULT_DAILY_DELIVERY_WINDOW,
+  DEFAULT_DELIVERY_RADIUS_KM,
+  MAX_DELIVERY_RADIUS_KM,
+  MIN_DELIVERY_RADIUS_KM,
+  coordinatesSchema,
+} from './geoSchema.js';
 
 const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+const dailyDeliveryWindowSchema = new mongoose.Schema(
+  {
+    label: { type: String, trim: true, maxlength: 80, default: DEFAULT_DAILY_DELIVERY_WINDOW.label },
+    start: { type: String, match: [timeRe, 'Start time must be in HH:MM 24-hour format'], default: DEFAULT_DAILY_DELIVERY_WINDOW.start },
+    end: {
+      type: String,
+      match: [timeRe, 'End time must be in HH:MM 24-hour format'],
+      default: DEFAULT_DAILY_DELIVERY_WINDOW.end,
+      validate: {
+        validator(v) {
+          return !this.start || !v || v > this.start;
+        },
+        message: 'Daily delivery window end time must be after start time',
+      },
+    },
+  },
+  { _id: false },
+);
 
 const hoursSchema = new mongoose.Schema(
   {
@@ -79,6 +106,26 @@ const storeSettingsSchema = new mongoose.Schema(
 
     // Delivery
     deliveryEnabled: { type: Boolean, default: true },
+    storeCoordinates: { type: coordinatesSchema, default: null },
+    deliveryRadiusKm: {
+      type: Number,
+      default: DEFAULT_DELIVERY_RADIUS_KM,
+      min: [MIN_DELIVERY_RADIUS_KM, `Delivery radius must be at least ${MIN_DELIVERY_RADIUS_KM} km`],
+      max: [MAX_DELIVERY_RADIUS_KM, `Delivery radius cannot exceed ${MAX_DELIVERY_RADIUS_KM} km`],
+      validate: {
+        validator: (v) => typeof v === 'number' && Number.isFinite(v),
+        message: 'Delivery radius must be a valid finite number',
+      },
+    },
+    dailyCutoffTime: {
+      type: String,
+      match: [timeRe, 'Daily cutoff time must be in HH:MM 24-hour format'],
+      default: DEFAULT_DAILY_CUTOFF_TIME,
+    },
+    dailyDeliveryWindow: {
+      type: dailyDeliveryWindowSchema,
+      default: () => ({}),
+    },
     deliveryDays: { type: [{ type: String, enum: DAYS }], default: () => [...DAYS] },
     deliveryBlackoutDates: [String],
     acceptOrdersWhenClosed: { type: Boolean, default: true },

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { cleanMultiline, cleanText } from '../utils/textSanitize.js';
+import { coordinatesSchema } from './geoSchema.js';
 
 const BCRYPT_ROUNDS = 12;
 export const ADDRESS_MAX = 10;
@@ -20,6 +21,7 @@ const addressSchema = new mongoose.Schema(
     landmark: { type: String, maxlength: 120, default: '', set: cleanText },
     city: { type: String, required: true, minlength: 2, maxlength: 60, set: cleanText },
     pincode: { type: String, required: true, trim: true, match: [/^\d{6}$/, 'Enter a valid 6-digit pincode'] },
+    coordinates: { type: coordinatesSchema, default: null },
     deliveryInstructions: { type: String, maxlength: 200, default: '', set: cleanMultiline },
     isDefault: { type: Boolean, default: false },
   },

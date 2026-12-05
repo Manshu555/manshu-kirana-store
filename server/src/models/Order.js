@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { LIMITS, isSafeInt } from '@mks/shared/limits';
+import { coordinatesSchema } from './geoSchema.js';
 
 export const ORDER_STATUSES = [
   'pending_payment',
@@ -90,6 +91,16 @@ const addressSnapshotSchema = new mongoose.Schema(
     landmark: { type: String, default: '' },
     city: { type: String, required: true },
     pincode: { type: String, required: true },
+    coordinates: { type: coordinatesSchema, default: null },
+    distanceKm: {
+      type: Number,
+      default: null,
+      min: [0, 'Distance cannot be negative'],
+      validate: {
+        validator: (v) => v == null || (typeof v === 'number' && Number.isFinite(v)),
+        message: 'Distance must be a finite non-negative number',
+      },
+    },
     deliveryInstructions: { type: String, default: '' },
   },
   { _id: false },
@@ -117,6 +128,20 @@ const orderSchema = new mongoose.Schema(
       label: { type: String, required: true },
       start: { type: String, default: '' },
       end: { type: String, default: '' },
+    },
+    deliveryBatch: {
+      type: new mongoose.Schema(
+        {
+          date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+          cutoffTime: { type: String, default: '' },
+          label: { type: String, required: true },
+          start: { type: String, default: '' },
+          end: { type: String, default: '' },
+          placedAfterCutoff: { type: Boolean, default: false },
+        },
+        { _id: false },
+      ),
+      default: null,
     },
     pricing: {
       itemsTotal: paiseField(),
@@ -233,6 +258,7 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ 'payment.razorpayOrderId': 1 });
 orderSchema.index({ 'deliverySlot.date': 1, status: 1 });
+orderSchema.index({ 'deliveryBatch.date': 1, status: 1 });
 orderSchema.index({ 'refund.status': 1 });
 
 export const Order = mongoose.model('Order', orderSchema);

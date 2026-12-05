@@ -8,6 +8,7 @@ import { EmptyState, ErrorState } from '../../components/ui/States.jsx';
 import { useErrorText } from '../../hooks/useErrorText.js';
 import { formatPrice } from '../../utils/format.js';
 import { useAdminToast } from './AdminToast.jsx';
+import { renderPackingSlip } from './packingSlip.js';
 
 export default function PackingPage() {
   const { t, i18n } = useTranslation('admin');
@@ -78,29 +79,8 @@ export default function PackingPage() {
   const printSlip = (order) => {
     const win = window.open('', '_blank', 'width=760,height=900');
     if (!win) return;
-    const isHiCust = order.customerLanguage === 'hi';
-    const doc = win.document;
-    doc.title = t('packing.slipTitle', { orderId: order.orderId });
-    const rows = order.items
-      .map(
-        (it) =>
-          `<tr><td style="padding:8px;border-bottom:1px solid #ddd">${it.name}${it.nameHi ? `<br/><small>${it.nameHi}</small>` : ''}</td><td style="padding:8px;border-bottom:1px solid #ddd;font-size:18px;font-weight:700">${isHiCust ? it.qtyLabelHi : it.qtyLabel}</td></tr>`,
-      )
-      .join('');
-    doc.body.innerHTML = `
-      <div style="font-family:sans-serif;padding:24px;max-width:700px;margin:auto">
-        <h1 style="margin:0 0 8px">${t('packing.slipTitle', { orderId: order.orderId })}</h1>
-        <p><strong>${order.customer.name}</strong> · ${order.customer.phone}</p>
-        ${order.shippingAddress ? `<p>${order.shippingAddress.line1}, ${order.shippingAddress.city} - ${order.shippingAddress.pincode}</p>` : ''}
-        <p>${order.deliverySlot?.date} · ${order.deliverySlot?.label}</p>
-        <p style="font-size:16px;font-weight:700">${
-          order.payment.codAmount > 0
-            ? t('packing.codCollect', { amount: formatPrice(order.payment.codAmount) })
-            : t('packing.paidOnline')
-        }</p>
-        <table style="width:100%;border-collapse:collapse;margin-top:16px">${rows}</table>
-      </div>
-    `;
+    // Customer text is inserted as text, never as HTML (audit H-1).
+    renderPackingSlip(win.document, order, { t, formatPrice });
     win.focus();
     win.print();
   };

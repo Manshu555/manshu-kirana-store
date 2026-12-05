@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Info, ShoppingBasket, Trash2, Truck, X } from 'lucide-react';
+import { AlertCircle, Info, MessageCircle, ShoppingBasket, Trash2, Truck, X } from 'lucide-react';
+import { buildCartWhatsappUrl } from '../../utils/whatsappLinks.js';
+import { SpeakButton } from '../../accessibility/SpeakButton.jsx';
 import { Drawer } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { QuantityStepper } from '../../components/ui/QuantityStepper.jsx';
@@ -33,7 +35,7 @@ import { formatPrice } from '../../utils/format.js';
 
 export function CartDrawer() {
   const dispatch = useDispatch();
-  const { t } = useTranslation('cart');
+  const { t, i18n } = useTranslation('cart');
   const l = useLocalized();
   const vl = useVariantLabel();
   const ql = useQuantityLabel();
@@ -86,9 +88,12 @@ export function CartDrawer() {
                   <dd className="font-semibold tabular">−{formatPrice(savings)}</dd>
                 </div>
               )}
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <dt className="text-ink-500">{t('deliveryEstimate')}</dt>
-                <dd className="font-semibold tabular">{deliveryFee ? formatPrice(deliveryFee) : t('common:free')}</dd>
+                <dd className="flex items-center gap-2 font-semibold tabular">
+                  <span>{deliveryFee ? formatPrice(deliveryFee) : t('common:free')}</span>
+                  <SpeakButton text={`${t('proceed', { total: formatPrice(grandTotal) })}`} />
+                </dd>
               </div>
             </dl>
             <p className="mt-2 text-xs leading-5 text-ink-500">{t('recheck')}</p>
@@ -115,6 +120,21 @@ export function CartDrawer() {
             >
               {t('proceed', { total: formatPrice(grandTotal) })}
             </Button>
+            {(() => {
+              const waUrl = buildCartWhatsappUrl({
+                storeWhatsapp: settings?.whatsappNumber,
+                items,
+                grandTotal,
+                language: i18n.language,
+              });
+              if (!waUrl) return null;
+              return (
+                <Button as="a" href={waUrl} target="_blank" rel="noopener noreferrer" variant="secondary" size="md" className="mt-2 w-full">
+                  <MessageCircle className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                  {t('shareWhatsapp')}
+                </Button>
+              );
+            })()}
           </div>
         )
       }

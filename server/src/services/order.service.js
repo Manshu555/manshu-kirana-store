@@ -12,6 +12,7 @@ import { computeCart } from './pricing.service.js';
 import { bookSlotInTxn, ensureSlotDoc, releaseSlotInTxn, validateSlotSelection } from './slot.service.js';
 import { zonedNow } from './storeStatus.service.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
+import { emitToAdmins } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export const CUSTOMER_CANCELLABLE_STATUSES = new Set(['pending_payment', 'Pending', 'Confirmed']);
@@ -376,7 +377,22 @@ export async function createOrder(
       return order.toObject();
     });
 
-    return { order: toOrderDTO(createdDoc), idempotentReplay: false };
+    const dto = toOrderDTO(createdDoc);
+    if (dto.status === 'Pending') {
+      try {
+        emitToAdmins('order:new', {
+          id: dto.id,
+          orderId: dto.orderId,
+          status: dto.status,
+          grandTotal: dto.pricing?.grandTotal || 0,
+          deliveryMethod: dto.deliveryMethod,
+          createdAt: dto.createdAt,
+        });
+      } catch {
+        // Realtime emission is best-effort
+      }
+    }
+    return { order: dto, idempotentReplay: false };
   } catch (err) {
     // Handle concurrent duplicate-idempotency-key race cleanly: txn rolled back cleanly
     if (err?.code === 11000 && err?.keyPattern?.idempotencyKey) {

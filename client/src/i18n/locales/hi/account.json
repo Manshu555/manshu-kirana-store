@@ -52,7 +52,8 @@
     "logoutAll": "सभी फ़ोन/डिवाइस से लॉग आउट करें",
     "browseStore": "खरीदारी जारी रखें",
     "viewWishlist": "मेरी पसंद",
-    "viewAddresses": "सहेजे गए पते"
+    "viewAddresses": "सहेजे गए पते",
+    "viewOrders": "मेरे ऑर्डर"
   },
   "addresses": {
     "title": "सहेजे गए पते",

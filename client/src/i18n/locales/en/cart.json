@@ -41,5 +41,6 @@
     "keepSaved": "Use only saved cart",
     "keepDevice": "Use only this phone's cart",
     "ok": "OK"
-  }
+  },
+  "shareWhatsapp": "Order / Share cart on WhatsApp"
 }

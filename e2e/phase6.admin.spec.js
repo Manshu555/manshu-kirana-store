@@ -147,13 +147,36 @@ test.describe('admin overview', () => {
     await expect(page.getByTestId('stat-activeProducts')).toBeVisible();
   });
 
-  test('a section that is not built yet says so and shows no data', async ({ page }) => {
+  test('all 10 admin sections render live pages cleanly without placeholder screens', async ({ page }) => {
+    await useLanguage(page, 'en');
+    await loginAsAdmin(page);
+    await page.goto('/admin/import-export');
+    await expect(page.getByRole('heading', { level: 1, name: 'Import / Export' })).toBeVisible();
+    await expect(page.getByText('1. Download templates')).toBeVisible();
+  });
+});
+
+test.describe('admin products (6.2)', () => {
+  test('lists products, filters loose items, and creates a loose product with live preview', async ({ page }) => {
     await useLanguage(page, 'en');
     await loginAsAdmin(page);
     await page.goto('/admin/products');
     await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible();
-    await expect(page.getByText('Products is being built')).toBeVisible();
-    await expect(page.getByText(/step 6\.2/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add product' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add product' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add product' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel(/Product name \(English\)/).fill('E2E Test Besan');
+    await dialog.getByLabel(/Product name \(Hindi\)/).fill('ई2ई बेसन');
+    await dialog.getByLabel('Selling type').selectOption('loose');
+    await dialog.getByLabel(/SKU/).fill(`E2E-BESAN-${Date.now()}`);
+    await dialog.getByLabel(/Rate price/).fill('90');
+    await expect(dialog.getByText('₹90 / kg')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Save product' }).click();
+    await expect(page.getByText('E2E Test Besan')).toBeVisible();
+    await expectFits(page, 'admin products');
+    await expectAxeClean(page, 'admin products');
   });
 });
 

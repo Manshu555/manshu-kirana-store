@@ -8,6 +8,7 @@ import { CategoryIcon } from '../ui/CategoryIcon.jsx';
 import { ProductImage } from '../product/ProductImage.jsx';
 import { cn, formatPrice } from '../../utils/format.js';
 import { useLocalized } from '../../i18n/localized.js';
+import { VoiceSearchButton } from '../../accessibility/VoiceSearchButton.jsx';
 
 
 export function SearchBar({ className, autoFocus = false }) {
@@ -109,17 +110,27 @@ export function SearchBar({ className, autoFocus = false }) {
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          className="h-12 w-full rounded-xl border border-ink-300 bg-ink-100/50 pl-10 pr-11 text-base text-ink-900 placeholder:text-ink-500 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 w-full rounded-xl border border-ink-300 bg-ink-100/50 pl-10 pr-24 text-base text-ink-900 placeholder:text-ink-500 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100 [&::-webkit-search-cancel-button]:hidden"
         />
-        {state.status === 'loading' ? (
-          <LoaderCircle className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-400" aria-hidden="true" />
-        ) : (
-          query && (
-            <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label={t('searchBox.clear')}>
-              <X className="h-4 w-4" />
-            </button>
-          )
-        )}
+        <div className="absolute right-0.5 top-1/2 flex -translate-y-1/2 items-center">
+          {state.status === 'loading' ? (
+            <LoaderCircle className="mr-2 h-4 w-4 animate-spin text-ink-400" aria-hidden="true" />
+          ) : (
+            query && (
+              <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="grid h-11 w-11 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label={t('searchBox.clear')}>
+                <X className="h-4 w-4" />
+              </button>
+            )
+          )}
+          <VoiceSearchButton
+            onFocusInput={() => inputRef.current?.focus()}
+            onTranscript={(txt, { final }) => {
+              setQuery(txt);
+              setOpen(true);
+              if (final && txt) go(`/search?q=${encodeURIComponent(txt)}`);
+            }}
+          />
+        </div>
       </form>
 
       {showPanel && (

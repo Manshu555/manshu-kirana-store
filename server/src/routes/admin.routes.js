@@ -2,9 +2,93 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { adminOnly, protect } from '../middleware/auth.js';
+import { adminOnly, checkOrigin, protect } from '../middleware/auth.js';
+import { singleImageUpload } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { getAdminStats, STATS_RANGES } from '../services/adminStats.service.js';
+import {
+  createCategoryAdmin,
+  deleteCategoryAdmin,
+  listCategoriesAdmin,
+  updateCategoryAdmin,
+  upsertCategoryBodySchema,
+} from '../controllers/adminCategories.controller.js';
+import {
+  cancelAdminOrderBodySchema,
+  cancelOrderAdmin,
+  getOrderAdmin,
+  initiateRefundAdmin,
+  listAdminOrdersQuerySchema,
+  listOrdersAdmin,
+  logOrderWhatsappAdmin,
+  manualRefundAdmin,
+  manualRefundBodySchema,
+  orderRefParam,
+  orderWhatsappLinkAdmin,
+  packingQueueAdmin,
+  packingQueueQuerySchema,
+  patchAdminOrderStatusBodySchema,
+  patchOrderPackingBodySchema,
+  patchOrderStatusAdmin,
+  patchPackingAdmin,
+  whatsappLinkQuerySchema,
+  whatsappLogBodySchema,
+} from '../controllers/adminOrders.controller.js';
+import {
+  acceptLaunchAdmin,
+  acceptLaunchBodySchema,
+  createCouponAdmin,
+  createCustomerResetLinkAdmin,
+  deleteCouponAdmin,
+  getCustomerAdmin,
+  getSettingsAdmin,
+  listCouponsAdmin,
+  listCustomersAdmin,
+  listCustomersQuerySchema,
+  modeStoreAdmin,
+  modeStoreBodySchema,
+  pauseStoreAdmin,
+  pauseStoreBodySchema,
+  resumeStoreAdmin,
+  updateCouponAdmin,
+  updateSettingsAdmin,
+  updateSettingsBodySchema,
+  upsertCouponBodySchema,
+  validateCouponAdmin,
+  validateCouponBodySchema,
+} from '../controllers/adminMore.controller.js';
+import {
+  applyImportAdmin,
+  applyImportBodySchema,
+  downloadImportErrorsAdmin,
+  downloadTemplateAdmin,
+  exportMovementsAdmin,
+  exportOrdersAdmin,
+  exportProductsAdmin,
+  getImportJobAdmin,
+  previewImportAdmin,
+  singleSheetUpload,
+} from '../controllers/adminImportExport.controller.js';
+import {
+  createProductAdmin,
+  getProductAdmin,
+  listProductsAdmin,
+  patchProductStatusAdmin,
+  patchVariantPriceAdmin,
+  patchVariantStockAdmin,
+  previewLoosePriceAdmin,
+  updateProductAdmin,
+  uploadImageAdmin,
+} from '../controllers/adminProducts.controller.js';
+import {
+  listAdminProductsQuerySchema,
+  objectId,
+  patchProductStatusBodySchema,
+  patchVariantPriceBodySchema,
+  patchVariantStockBodySchema,
+  previewLoosePriceBodySchema,
+  upsertAdminProductBodySchema,
+} from '../validators/adminProducts.validators.js';
 
 /**
  * Phase 6 admin API, mounted at /api/v1/admin (routes/index.js).
@@ -56,5 +140,160 @@ router.get(
     res.json({ success: true, data });
   },
 );
+
+// ---- 6.2 products & image uploads ----
+router.get('/products', validate({ query: listAdminProductsQuerySchema }), listProductsAdmin);
+router.post('/products/preview-price', checkOrigin, validate({ body: previewLoosePriceBodySchema }), previewLoosePriceAdmin);
+router.get('/products/:id', validate({ params: z.object({ id: objectId }) }), getProductAdmin);
+router.post('/products', checkOrigin, adminWriteLimiter, validate({ body: upsertAdminProductBodySchema }), createProductAdmin);
+router.put(
+  '/products/:id',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: upsertAdminProductBodySchema }),
+  updateProductAdmin,
+);
+router.patch(
+  '/products/:id/status',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: patchProductStatusBodySchema }),
+  patchProductStatusAdmin,
+);
+router.patch(
+  '/products/:id/variants/:variantId/price',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId, variantId: objectId }), body: patchVariantPriceBodySchema }),
+  patchVariantPriceAdmin,
+);
+router.patch(
+  '/products/:id/variants/:variantId/stock',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId, variantId: objectId }), body: patchVariantStockBodySchema }),
+  patchVariantStockAdmin,
+);
+router.post('/uploads/image', checkOrigin, adminWriteLimiter, singleImageUpload('image'), uploadImageAdmin);
+
+// ---- 6.3 categories ----
+router.get('/categories', listCategoriesAdmin);
+router.post('/categories', checkOrigin, adminWriteLimiter, validate({ body: upsertCategoryBodySchema }), createCategoryAdmin);
+router.put(
+  '/categories/:id',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: upsertCategoryBodySchema }),
+  updateCategoryAdmin,
+);
+router.delete('/categories/:id', checkOrigin, adminWriteLimiter, validate({ params: z.object({ id: objectId }) }), deleteCategoryAdmin);
+
+// ---- 6.5 orders & 6.11 WhatsApp links ----
+router.get('/orders', validate({ query: listAdminOrdersQuerySchema }), listOrdersAdmin);
+router.get('/orders/:id', validate({ params: orderRefParam }), getOrderAdmin);
+router.patch(
+  '/orders/:id/status',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: patchAdminOrderStatusBodySchema }),
+  patchOrderStatusAdmin,
+);
+router.post(
+  '/orders/:id/cancel',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: cancelAdminOrderBodySchema }),
+  cancelOrderAdmin,
+);
+router.post('/orders/:id/refund', checkOrigin, adminWriteLimiter, validate({ params: orderRefParam }), initiateRefundAdmin);
+router.post(
+  '/orders/:id/refund/manual',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: manualRefundBodySchema }),
+  manualRefundAdmin,
+);
+router.get(
+  '/orders/:id/whatsapp-link',
+  validate({ params: orderRefParam, query: whatsappLinkQuerySchema }),
+  orderWhatsappLinkAdmin,
+);
+router.post(
+  '/orders/:id/whatsapp-log',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: whatsappLogBodySchema }),
+  logOrderWhatsappAdmin,
+);
+
+// ---- 6.6 packing queue ----
+router.get('/packing-queue', validate({ query: packingQueueQuerySchema }), packingQueueAdmin);
+router.patch(
+  '/orders/:id/packing',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: patchOrderPackingBodySchema }),
+  patchPackingAdmin,
+);
+
+// ---- 6.7 customers ----
+router.get('/customers', validate({ query: listCustomersQuerySchema }), listCustomersAdmin);
+router.get('/customers/:id', validate({ params: z.object({ id: objectId }) }), getCustomerAdmin);
+router.post(
+  '/customers/:id/reset-link',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }) }),
+  createCustomerResetLinkAdmin,
+);
+
+// ---- 6.8 coupons ----
+router.get('/coupons', listCouponsAdmin);
+router.post('/coupons', checkOrigin, adminWriteLimiter, validate({ body: upsertCouponBodySchema }), createCouponAdmin);
+router.post('/coupons/validate', checkOrigin, validate({ body: validateCouponBodySchema }), validateCouponAdmin);
+router.put(
+  '/coupons/:id',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: upsertCouponBodySchema }),
+  updateCouponAdmin,
+);
+router.delete('/coupons/:id', checkOrigin, adminWriteLimiter, validate({ params: z.object({ id: objectId }) }), deleteCouponAdmin);
+
+// ---- 6.9 settings & store ops ----
+router.get('/settings', getSettingsAdmin);
+router.put('/settings', checkOrigin, adminWriteLimiter, validate({ body: updateSettingsBodySchema }), updateSettingsAdmin);
+router.post('/store/pause', checkOrigin, adminWriteLimiter, validate({ body: pauseStoreBodySchema }), pauseStoreAdmin);
+router.post('/store/resume', checkOrigin, adminWriteLimiter, resumeStoreAdmin);
+router.put('/store/mode', checkOrigin, adminWriteLimiter, validate({ body: modeStoreBodySchema }), modeStoreAdmin);
+router.post('/store/accept-launch', checkOrigin, adminWriteLimiter, validate({ body: acceptLaunchBodySchema }), acceptLaunchAdmin);
+
+// ---- 6.10 Excel/CSV import & export ----
+const extParam = z.object({ ext: z.enum(['xlsx', 'csv']) });
+router.get(
+  '/import/templates/:type/:ext',
+  validate({ params: z.object({ type: z.enum(['products', 'stock_price']), ext: z.enum(['xlsx', 'csv']) }) }),
+  downloadTemplateAdmin,
+);
+router.post('/import/preview', checkOrigin, adminWriteLimiter, singleSheetUpload('file'), previewImportAdmin);
+router.get('/import/:jobId', validate({ params: z.object({ jobId: objectId }) }), getImportJobAdmin);
+router.post(
+  '/import/:jobId/apply',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ jobId: objectId }), body: applyImportBodySchema }),
+  applyImportAdmin,
+);
+router.get('/import/:jobId/errors.csv', validate({ params: z.object({ jobId: objectId }) }), downloadImportErrorsAdmin);
+router.get('/export/products/:ext', validate({ params: extParam }), exportProductsAdmin);
+router.get(
+  '/export/orders/:ext',
+  validate({
+    params: extParam,
+    query: z.object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() }),
+  }),
+  exportOrdersAdmin,
+);
+router.get('/export/inventory-movements.csv', exportMovementsAdmin);
 
 export default router;

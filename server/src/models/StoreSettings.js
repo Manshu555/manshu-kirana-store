@@ -131,6 +131,14 @@ const storeSettingsSchema = new mongoose.Schema(
     // Search (Rev 3.1)
     hindiFuzzySearchEnabled: { type: Boolean, default: true },
 
+    // Launch stage & owner acceptance (§17.8)
+    deploymentStage: { type: String, enum: ['development', 'pilot', 'production'], default: 'development' },
+    launchAcceptance: {
+      acceptedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      acceptedAt: { type: Date, default: null },
+      docVersion: { type: String, default: '' },
+    },
+
     // Content
     banners: [bannerSchema],
     social: {

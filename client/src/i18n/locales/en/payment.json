@@ -1,0 +1,5 @@
+{
+  "dismissed": "Payment window closed. You can retry payment from your order page.",
+  "loadFailed": "Could not load the payment window. Please try again or pay on delivery.",
+  "lateCaptureRefunded": "The payment window expired while paying, so an automatic refund has been started."
+}

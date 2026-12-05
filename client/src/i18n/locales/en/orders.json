@@ -1,0 +1,68 @@
+{
+  "title": "My orders",
+  "emptyTitle": "No orders yet",
+  "emptyMessage": "When you place an order, it will appear here.",
+  "browseStore": "Start shopping",
+  "loading": "Loading your orders",
+  "loadFailed": "Couldn't load your orders.",
+  "viewOrder": "View order",
+  "buyAgain": "Buy again",
+  "buyingAgain": "Adding to cart…",
+  "boughtAgain": "Items added to cart",
+  "statuses": {
+    "pending_payment": "Awaiting payment",
+    "Pending": "Order placed",
+    "Confirmed": "Confirmed",
+    "Packed": "Packed",
+    "Out for Delivery": "Out for delivery",
+    "Delivered": "Delivered",
+    "Cancelled": "Cancelled"
+  },
+  "success": {
+    "title": "Order placed!",
+    "subtitle": "Thank you for ordering from Manshu Kirana Store.",
+    "orderNumber": "Order number",
+    "slot": "Scheduled time",
+    "pickupTitle": "Store pickup details",
+    "sendWhatsapp": "Send order details to store on WhatsApp",
+    "trackOrder": "Track this order",
+    "continueShopping": "Continue shopping"
+  },
+  "detail": {
+    "backToOrders": "Back to my orders",
+    "title": "Order {{orderId}}",
+    "placedAt": "Placed on {{date}}",
+    "deliveryAddress": "Delivery address",
+    "pickupLocation": "Store pickup",
+    "slot": "Time slot",
+    "itemsTitle": "Items",
+    "totalsTitle": "Bill summary",
+    "itemsTotal": "Items total",
+    "deliveryFee": "Delivery fee",
+    "grandTotal": "Total",
+    "timelineTitle": "Order updates",
+    "cancelBtn": "Cancel order",
+    "cancelTitle": "Cancel order",
+    "cancelReason": "Why are you cancelling?",
+    "cancelNote": "Additional note",
+    "cancelConfirm": "Confirm cancellation",
+    "cancelledBanner": "This order was cancelled.",
+    "cancelReasons": {
+      "changed_mind": "Changed my mind",
+      "ordered_by_mistake": "Ordered by mistake",
+      "delivery_slot_unsuitable": "Delivery time does not suit me",
+      "want_to_change_items": "Want to change items",
+      "other": "Other (please explain)"
+    },
+    "refundTitle": "Refund status",
+    "refundStatuses": {
+      "pending": "Refund pending",
+      "initiated": "Refund initiated (reference: {{ref}})",
+      "processed": "Refund completed",
+      "failed": "Refund failed — please contact the shop"
+    },
+    "refundManualNote": "Refunded manually (confirmed by admin)",
+    "retryPayment": "Complete online payment",
+    "sendWhatsapp": "Send order on WhatsApp"
+  }
+}

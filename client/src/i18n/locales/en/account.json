@@ -52,7 +52,8 @@
     "logoutAll": "Log out of all devices",
     "browseStore": "Continue shopping",
     "viewWishlist": "My wishlist",
-    "viewAddresses": "Saved addresses"
+    "viewAddresses": "Saved addresses",
+    "viewOrders": "My orders"
   },
   "addresses": {
     "title": "Saved addresses",

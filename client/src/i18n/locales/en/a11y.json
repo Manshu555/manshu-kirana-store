@@ -1,0 +1,15 @@
+{
+  "speakLabel": "Listen",
+  "stopSpeaking": "Stop listening",
+  "voiceSearch": "Search by voice",
+  "stopVoiceSearch": "Listening… tap to stop",
+  "voiceInfo": "About voice search",
+  "privacyTitle": "Before using voice search",
+  "privacyBody": "Voice search is completely optional. Manshu Kirana Store does not record, upload, or save your voice. To convert speech into search text, your browser may send the audio to its own speech service (such as Google, Microsoft, or Apple) under that company’s terms.",
+  "privacyContinue": "Continue with voice",
+  "privacyTypeInstead": "Type instead",
+  "micDeniedTitle": "Microphone permission is off",
+  "micDeniedBody": "Your browser blocked microphone access. Allow microphone permission in your browser settings and try again, or type your search.",
+  "micNoSpeech": "Did not hear anything. Tap the mic and speak clearly, or type instead.",
+  "micNetwork": "Voice service could not connect. Please type your search instead."
+}

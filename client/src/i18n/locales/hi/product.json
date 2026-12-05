@@ -66,5 +66,11 @@
     "free": "{{amount}} से ऊपर मुफ़्त डिलीवरी · नहीं तो {{fee}}",
     "pickup": "या दुकान के काउंटर से ले जाएँ"
   },
-  "buyBar": "{{name}} खरीदें"
+  "buyBar": "{{name}} खरीदें",
+  "writeReview": "अपनी राय लिखें",
+  "reviewRating": "आपकी रेटिंग",
+  "reviewTitle": "शीर्षक (वैकल्पिक)",
+  "reviewComment": "आपका अनुभव (वैकल्पिक)",
+  "reviewSubmit": "राय भेजें",
+  "reviewSubmitted": "धन्यवाद! आपकी राय जोड़ दी गई है।"
 }

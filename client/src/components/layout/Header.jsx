@@ -63,7 +63,7 @@ export function Header() {
             <LanguageSwitcher />
             <TextSizeToggle className="hidden lg:block" />
             <div className="hidden lg:block">
-              <HeaderAction to={user ? '/account' : '/login'} Icon={User} label={accountLabel} ariaLabel={user ? t('account') : t('login')} />
+              <HeaderAction to={user ? '/account' : '/login'} Icon={User} label={accountLabel} ariaLabel={user ? `${accountLabel} — ${t('account')}` : t('login')} />
             </div>
             <div className="hidden md:block">
               <HeaderAction to="/wishlist" Icon={Heart} label={t('wishlist')} badge={wishCount} ariaLabel={t('wishlistAria', { count: wishCount })} />

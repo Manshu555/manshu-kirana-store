@@ -10,12 +10,28 @@ import apiRoutes from './routes/index.js';
 import phase5Routes from './routes/phase5.routes.js';
 import { razorpayWebhook } from './controllers/payment.controller.js';
 import { errorHandler, notFound } from './middleware/error.js';
+import { proxyTrust, sanitizeMongoKeys } from './middleware/proxyTrust.js';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  app.use(proxyTrust);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'https://res.cloudinary.com', 'https://images.unsplash.com', 'https:'],
+          connectSrc: ["'self'", 'https://api.razorpay.com', 'https://lumberjack.razorpay.com', 'ws:', 'wss:'],
+          frameSrc: ['https://api.razorpay.com', 'https://checkout.razorpay.com'],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin(origin, cb) {
@@ -37,6 +53,7 @@ export function createApp() {
 
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+  app.use(sanitizeMongoKeys);
   app.use(cookieParser());
   if (!env.isTest) app.use(morgan(env.isProd ? 'combined' : 'dev'));
 

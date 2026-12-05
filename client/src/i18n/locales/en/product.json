@@ -66,5 +66,11 @@
     "free": "Free delivery above {{amount}} · otherwise {{fee}}",
     "pickup": "Or pick up from the store counter"
   },
-  "buyBar": "Buy {{name}}"
+  "buyBar": "Buy {{name}}",
+  "writeReview": "Write a review",
+  "reviewRating": "Your rating",
+  "reviewTitle": "Headline (optional)",
+  "reviewComment": "Your feedback (optional)",
+  "reviewSubmit": "Submit review",
+  "reviewSubmitted": "Thank you! Your review has been posted."
 }

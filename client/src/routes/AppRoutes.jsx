@@ -3,7 +3,6 @@ import { Route, Routes } from 'react-router';
 import { StoreLayout } from '../layouts/StoreLayout.jsx';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
 import { AdminRoute } from './AdminRoute.jsx';
-import { ADMIN_SECTIONS } from '../features/admin/adminNav.js';
 import HomePage from '../features/catalog/HomePage.jsx';
 import { LoaderCircle } from 'lucide-react';
 
@@ -18,11 +17,22 @@ const ForgotPasswordPage = lazy(() => import('../features/auth/ForgotPasswordPag
 const ResetPasswordPage = lazy(() => import('../features/auth/ResetPasswordPage.jsx'));
 const AccountPage = lazy(() => import('../features/auth/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('../features/account/AddressesPage.jsx'));
-const ComingSoon = lazy(() => import('../features/misc/ComingSoon.jsx'));
+const CheckoutPage = lazy(() => import('../features/checkout/CheckoutPage.jsx'));
+const OrdersPage = lazy(() => import('../features/orders/OrdersPage.jsx'));
+const OrderDetailPage = lazy(() => import('../features/orders/OrderDetailPage.jsx'));
+const OrderSuccessPage = lazy(() => import('../features/orders/OrderSuccessPage.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout.jsx').then((m) => ({ default: m.AdminLayout })));
 const AdminOverviewPage = lazy(() => import('../features/admin/OverviewPage.jsx'));
-const AdminPendingPage = lazy(() => import('../features/admin/AdminPendingPage.jsx'));
+const AdminProductsPage = lazy(() => import('../features/admin/ProductsPage.jsx'));
+const AdminCategoriesPage = lazy(() => import('../features/admin/CategoriesPage.jsx'));
+const AdminInventoryPage = lazy(() => import('../features/admin/InventoryPage.jsx'));
+const AdminOrdersPage = lazy(() => import('../features/admin/OrdersPage.jsx'));
+const AdminPackingPage = lazy(() => import('../features/admin/PackingPage.jsx'));
+const AdminCustomersPage = lazy(() => import('../features/admin/CustomersPage.jsx'));
+const AdminCouponsPage = lazy(() => import('../features/admin/CouponsPage.jsx'));
+const AdminSettingsPage = lazy(() => import('../features/admin/SettingsPage.jsx'));
+const AdminImportExportPage = lazy(() => import('../features/admin/ImportExportPage.jsx'));
 
 const Fallback = () => (
   <div className="grid min-h-[50vh] place-items-center">
@@ -53,17 +63,27 @@ export default function AppRoutes() {
             <Route path="account" element={<AccountPage />} />
             <Route path="account/addresses" element={<AddressesPage />} />
             <Route path="account/wishlist" element={<WishlistPage />} />
+            <Route path="account/orders" element={<OrdersPage />} />
+            <Route path="checkout" element={<CheckoutPage />} />
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="orders/:orderId" element={<OrderDetailPage />} />
+            <Route path="orders/:orderId/success" element={<OrderSuccessPage />} />
           </Route>
-          <Route path="checkout" element={<ComingSoon titleKey="checkout" phase={4} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         {/* Admin (Phase 6): own layout, outside the storefront chrome. The API enforces admin access. */}
         <Route path="admin" element={<AdminRoute />}>
           <Route element={<AdminLayout />}>
             <Route index element={<AdminOverviewPage />} />
-            {ADMIN_SECTIONS.filter((s) => s.key !== 'overview').map((s) => (
-              <Route key={s.key} path={s.path.replace('/admin/', '')} element={<AdminPendingPage section={s.key} />} />
-            ))}
+            <Route path="products" element={<AdminProductsPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
+            <Route path="inventory" element={<AdminInventoryPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="packing" element={<AdminPackingPage />} />
+            <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="coupons" element={<AdminCouponsPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="import-export" element={<AdminImportExportPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

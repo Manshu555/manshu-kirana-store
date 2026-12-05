@@ -1,0 +1,50 @@
+# Manshu Kirana Store — Deployment Guide
+
+This guide deploys the storefront on **Cloudflare Pages (free)**, the API on **Render Free Web Service** (pilot stage), and the database on **MongoDB Atlas M0 (free)**.
+
+## 1. Deployment stages
+1. **Development**: local Vite (`:5173`) + Express (`:5000`) + in-memory `MongoMemoryReplSet` (resets on restart).
+2. **Pilot launch (free tier)**: Cloudflare Pages + Pages Function proxy + Render Free + MongoDB Atlas M0 + Cloudinary Free. Render Free sleeps after 15 minutes of inactivity (~30–60 s cold start). Only switch to `pilot` after signing the owner checklist in `docs/OPERATIONS.md` and recording acceptance via `POST /api/v1/admin/store/accept-launch`.
+3. **Reliable production**: upgrade the API hosting (and optionally Atlas) to an always-on tier when approved.
+
+## 2. Database (MongoDB Atlas M0)
+1. Create an Atlas M0 cluster in Mumbai (`ap-south-1`).
+2. Create a DB user with readWrite access to `manshu_kirana`.
+3. Verify ACID transactions before going live:
+   ```bash
+   MONGODB_URI="mongodb+srv://..." npm run verify:atlas
+   ```
+4. Bootstrap the first admin account (remove `ADMIN_PASSWORD` afterwards):
+   ```bash
+   MONGODB_URI="mongodb+srv://..." ADMIN_EMAIL="owner@example.com" ADMIN_PASSWORD="..." npm run create-admin
+   ```
+
+## 3. API (Render Free Web Service)
+Use `render.yaml` at the repo root (`npm ci`, start `npm start -w server`, health check `/api/v1/health`).
+Set required environment variables:
+- `NODE_ENV=production`
+- `MONGODB_URI`, `MONGODB_DB_NAME=manshu_kirana`
+- `CLIENT_ORIGIN=https://<your-site>.pages.dev`
+- `JWT_ACCESS_SECRET` (32+ chars), `JWT_REFRESH_SECRET` (different 32+ chars)
+- `REALTIME_TICKET_SECRET` (32+ chars)
+- `PROXY_SHARED_SECRET` (shared with Cloudflare Pages Function)
+- Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- Optional: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (point Razorpay webhook directly to `https://<render-app>.onrender.com/api/v1/payments/webhook`, NOT via Cloudflare proxy, so raw body bytes stay untouched)
+- Keep `WHATSAPP_ENABLED=false` unless paid WhatsApp Cloud API templates are approved.
+
+## 4. Storefront (Cloudflare Pages)
+- Build command: `npm ci && npm run build`
+- Build output directory: `client/dist`
+- Functions directory: `client/functions` (`functions/api/[[path]].js` proxies `/api/*` same-origin so auth cookies stay first-party)
+- Pages environment variables (Secrets):
+  - `API_ORIGIN=https://<render-app>.onrender.com`
+  - `PROXY_SHARED_SECRET=<same secret as Render>`
+- Pages build-time public variables:
+  - `VITE_SOCKET_URL=https://<render-app>.onrender.com`
+
+## 5. Backups
+Run regularly from a trusted machine:
+```bash
+MONGODB_URI="mongodb+srv://..." npm run backup
+```
+Restore instructions are printed by the backup script. Never commit backup archives to Git.

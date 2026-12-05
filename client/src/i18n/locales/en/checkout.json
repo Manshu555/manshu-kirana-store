@@ -1,0 +1,56 @@
+{
+  "title": "Checkout",
+  "emptyTitle": "Your cart is empty",
+  "emptyMessage": "Add items to your cart before checking out.",
+  "browseStore": "Browse products",
+  "steps": {
+    "delivery": "1. Delivery or Store Pickup",
+    "slot": "2. Choose Time",
+    "payment": "3. Payment"
+  },
+  "method": {
+    "home_delivery": "Home delivery",
+    "home_deliveryHint": "Delivered to your doorstep",
+    "store_pickup": "Store pickup",
+    "store_pickupHint": "Collect from the shop counter"
+  },
+  "address": {
+    "choose": "Choose delivery address",
+    "addNew": "Add new address",
+    "none": "No saved addresses yet. Add one below.",
+    "notServed": "We don’t deliver to pincode {{pincode}} yet. Choose another address or switch to Store Pickup.",
+    "change": "Change"
+  },
+  "pickup": {
+    "addressTitle": "Pickup location",
+    "instructionsTitle": "Pickup instructions"
+  },
+  "slot": {
+    "loading": "Checking available slots…",
+    "none": "No open delivery or pickup slots available right now.",
+    "full": "Full",
+    "closedNotice": "Store is closed right now; you can schedule for the next available slot.",
+    "change": "Change"
+  },
+  "payment": {
+    "cod": "Cash on Delivery (COD)",
+    "codHint": "Pay in cash when your order arrives or at pickup",
+    "codLimitExceeded": "COD is available only up to {{max}}.",
+    "razorpay": "Pay Online (UPI, Cards, Netbanking)",
+    "razorpayHint": "Instant confirmation via Razorpay",
+    "unavailable": "No payment method is available right now."
+  },
+  "summary": {
+    "title": "Order summary",
+    "items": "Items ({{count}})",
+    "deliveryFee": "Delivery fee",
+    "free": "FREE",
+    "savings": "You save",
+    "grandTotal": "Total to pay",
+    "placeOrder": "Place order — {{total}}",
+    "placing": "Placing order…",
+    "verifyingPayment": "Confirming payment…"
+  },
+  "storePaused": "The store is currently paused and not accepting new orders.",
+  "belowMin": "Minimum order amount is {{min}}."
+}

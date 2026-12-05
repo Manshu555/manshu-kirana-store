@@ -32,6 +32,16 @@ const schema = z
       .optional()
       .transform((v) => (v === undefined ? true : v === 'true' || v === '1')),
     EXPIRY_SWEEP_INTERVAL_MS: z.coerce.number().int().min(10_000).max(3_600_000).default(300_000),
+    // Phase 6 — Cloudinary signed uploads (optional; free tier 25 credits/month)
+    CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(''),
+    CLOUDINARY_API_KEY: z.string().trim().optional().default(''),
+    CLOUDINARY_API_SECRET: z.string().trim().optional().default(''),
+    // Phase 7 — optional WhatsApp Cloud API (off by default; paid per message)
+    WHATSAPP_ENABLED: bool,
+    WHATSAPP_TOKEN: z.string().trim().optional().default(''),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().trim().optional().default(''),
+    // Phase 8 — Cloudflare Pages proxy shared secret
+    PROXY_SHARED_SECRET: z.string().trim().optional().default(''),
     // Phase 6 — admin account for the in-memory development database only (ignored with MONGODB_URI set).
     // Real databases use `npm run create-admin -w server`.
     DEV_ADMIN_EMAIL: z.string().trim().optional().default(''),

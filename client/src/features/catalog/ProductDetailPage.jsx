@@ -5,7 +5,7 @@ import { BadgeCheck, CircleCheck, Clock, Heart, MapPin, PackageX, Plus, ShieldCh
 import { isSafeInt } from '@mks/shared/limits';
 import { lineMrp, linePrice } from '@mks/shared/pricing';
 import { validateLooseQty } from '@mks/shared/looseRules';
-import { get } from '../../api/client.js';
+import { get, post } from '../../api/client.js';
 import { ProductImage } from '../../components/product/ProductImage.jsx';
 import { ProductRail } from '../../components/product/ProductRail.jsx';
 import { LooseQuantityPicker } from '../../components/product/LooseQuantityPicker.jsx';
@@ -23,6 +23,7 @@ import { useQuantityLabel, formatWindow } from '../../i18n/formatters.js';
 import { useErrorText } from '../../hooks/useErrorText.js';
 import { useLiveStock } from '../../realtime/useLiveStock.js';
 import { withLiveStock } from '../../realtime/stockFeed.js';
+import { SpeakButton } from '../../accessibility/SpeakButton.jsx';
 
 function Gallery({ images, alts, name, tint, icon }) {
   const { t, i18n } = useTranslation('product');
@@ -119,50 +120,140 @@ function DeliveryBox() {
   );
 }
 
-function Reviews({ slug }) {
+function Reviews({ slug, productId }) {
   const { t, i18n } = useTranslation('product');
+  const errorText = useErrorText();
+  const user = useSelector((s) => s.auth.user);
   const [state, setState] = useState({ status: 'loading', data: null });
-  useEffect(() => {
+  const [formOpen, setFormOpen] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [title, setTitle] = useState('');
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formErr, setFormErr] = useState('');
+  const [formSuccess, setFormSuccess] = useState(false);
+
+  const loadReviews = () => {
     get(`/products/${slug}/reviews`)
       .then((data) => setState({ status: 'succeeded', data }))
       .catch(() => setState({ status: 'failed', data: null }));
+  };
+
+  useEffect(() => {
+    loadReviews();
   }, [slug]);
+
+  const submitReview = async (e) => {
+    e.preventDefault();
+    setFormErr('');
+    setFormSuccess(false);
+    setSubmitting(true);
+    try {
+      await post(`/products/${productId}/reviews`, {
+        rating: Number(rating),
+        title: title.trim(),
+        comment: comment.trim(),
+      });
+      setFormSuccess(true);
+      setFormOpen(false);
+      setTitle('');
+      setComment('');
+      loadReviews();
+    } catch (err) {
+      setFormErr(errorText(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (state.status === 'loading') return <Skeleton className="h-24 w-full" />;
   if (state.status === 'failed') return <p className="text-base text-ink-700">{t('reviewsError')}</p>;
   const { items, summary } = state.data;
-  if (!summary.count)
-    return (
-      <p className="rounded-2xl bg-ink-100/60 px-4 py-5 text-base text-ink-700">{t('noReviews')}</p>
-    );
   return (
-    <div>
-      <p className="flex items-center gap-2 text-sm">
-        <span className="inline-flex items-center gap-1 rounded-lg bg-brand-700 px-2 py-0.5 font-bold text-white">
-          {summary.average} <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
-        </span>
-        <span className="text-ink-700">{t('verifiedCount', { count: summary.count })}</span>
-      </p>
-      <ul className="mt-4 space-y-4">
-        {items.map((r) => (
-          <li key={r.id} className="border-t border-ink-100 pt-4">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <span className="inline-flex items-center gap-0.5 rounded bg-brand-50 px-1.5 text-brand-800">
-                {r.rating} <Star className="h-3 w-3" fill="currentColor" aria-hidden="true" />
-              </span>
-              {r.title}
-            </p>
-            {r.comment && <p className="mt-1 text-sm text-ink-700">{r.comment}</p>}
-            <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-ink-500">
-              {r.authorName} · {new Date(r.createdAt).toLocaleDateString(i18n.language === 'hi' ? 'hi-IN-u-nu-latn' : 'en-IN')}
-              {r.verifiedPurchase && (
-                <span className="inline-flex items-center gap-0.5 text-brand-700">
-                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('verifiedPurchase')}
-                </span>
+    <div className="space-y-4">
+      {user && (
+        <div>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setFormOpen((v) => !v)}>
+            {t('writeReview')}
+          </Button>
+          {formSuccess && <p className="mt-2 text-sm font-semibold text-brand-700">{t('reviewSubmitted')}</p>}
+          {formOpen && (
+            <form onSubmit={submitReview} className="mt-3 space-y-3 rounded-2xl border border-ink-200 bg-surface p-4">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-ink-700">{t('reviewRating')}</span>
+                <select
+                  value={rating}
+                  onChange={(e) => setRating(e.target.value)}
+                  className="min-h-11 rounded-xl border border-ink-200 bg-white px-3 text-sm"
+                >
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n} value={n}>
+                      {n} ★
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <input
+                type="text"
+                placeholder={t('reviewTitle')}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={100}
+                className="min-h-11 w-full rounded-xl border border-ink-200 bg-white px-3 text-sm"
+              />
+              <textarea
+                rows={2}
+                placeholder={t('reviewComment')}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                maxLength={1000}
+                className="w-full rounded-xl border border-ink-200 bg-white p-3 text-sm"
+              />
+              {formErr && (
+                <p role="alert" className="text-sm font-semibold text-red-700">
+                  {formErr}
+                </p>
               )}
-            </p>
-          </li>
-        ))}
-      </ul>
+              <Button type="submit" size="sm" loading={submitting}>
+                {t('reviewSubmit')}
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
+      {!summary.count ? (
+        <p className="rounded-2xl bg-ink-100/60 px-4 py-5 text-base text-ink-700">{t('noReviews')}</p>
+      ) : (
+        <div>
+          <p className="flex items-center gap-2 text-sm">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-brand-700 px-2 py-0.5 font-bold text-white">
+              {summary.average} <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+            </span>
+            <span className="text-ink-700">{t('verifiedCount', { count: summary.count })}</span>
+          </p>
+          <ul className="mt-4 space-y-4">
+            {items.map((r) => (
+              <li key={r.id} className="border-t border-ink-100 pt-4">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <span className="inline-flex items-center gap-0.5 rounded bg-brand-50 px-1.5 text-brand-800">
+                    {r.rating} <Star className="h-3 w-3" fill="currentColor" aria-hidden="true" />
+                  </span>
+                  {r.title}
+                </p>
+                {r.comment && <p className="mt-1 text-sm text-ink-700">{r.comment}</p>}
+                <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-ink-500">
+                  {r.authorName} · {new Date(r.createdAt).toLocaleDateString(i18n.language === 'hi' ? 'hi-IN-u-nu-latn' : 'en-IN')}
+                  {r.verifiedPurchase && (
+                    <span className="inline-flex items-center gap-0.5 text-brand-700">
+                      <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('verifiedPurchase')}
+                    </span>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -387,7 +478,10 @@ export default function ProductDetailPage() {
                 {product.brand}
               </Link>
             )}
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">{l(product)}</h1>
+            <div className="mt-1 flex items-start justify-between gap-3">
+              <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{l(product)}</h1>
+              <SpeakButton text={`${l(product)}, ${selectedLabel}, ${formatPrice(displayPrice)}`} />
+            </div>
             {isLoose && (
               <p className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-1 text-base font-bold text-brand-800">
                 <span>{t('looseTag')}</span>
@@ -526,7 +620,7 @@ export default function ProductDetailPage() {
             <section className="mt-8">
               <h2 className="text-lg font-bold">{t('reviews')}</h2>
               <div className="mt-3">
-                <Reviews slug={product.slug} />
+                <Reviews slug={product.slug} productId={product.id} />
               </div>
             </section>
           </div>

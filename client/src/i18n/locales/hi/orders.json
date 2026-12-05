@@ -1,0 +1,68 @@
+{
+  "title": "मेरे ऑर्डर",
+  "emptyTitle": "अभी कोई ऑर्डर नहीं",
+  "emptyMessage": "जब आप ऑर्डर करेंगे, तो वह यहाँ दिखेगा।",
+  "browseStore": "खरीदारी शुरू करें",
+  "loading": "आपके ऑर्डर लोड हो रहे हैं",
+  "loadFailed": "ऑर्डर लोड नहीं हो सके।",
+  "viewOrder": "ऑर्डर देखें",
+  "buyAgain": "फिर से मँगवाएँ",
+  "buyingAgain": "कार्ट में जोड़ रहे हैं…",
+  "boughtAgain": "सामान कार्ट में जुड़ गया",
+  "statuses": {
+    "pending_payment": "भुगतान बाकी",
+    "Pending": "ऑर्डर मिला",
+    "Confirmed": "पक्का हुआ",
+    "Packed": "पैक हो गया",
+    "Out for Delivery": "रास्ते में है",
+    "Delivered": "पहुँच गया",
+    "Cancelled": "रद्द हुआ"
+  },
+  "success": {
+    "title": "ऑर्डर हो गया!",
+    "subtitle": "मनशु किराना स्टोर से खरीदारी के लिए धन्यवाद।",
+    "orderNumber": "ऑर्डर नंबर",
+    "slot": "तय समय",
+    "pickupTitle": "दुकान से लेने का विवरण",
+    "sendWhatsapp": "ऑर्डर विवरण व्हाट्सऐप पर दुकान को भेजें",
+    "trackOrder": "ऑर्डर की स्थिति देखें",
+    "continueShopping": "खरीदारी जारी रखें"
+  },
+  "detail": {
+    "backToOrders": "मेरे ऑर्डर पर वापस",
+    "title": "ऑर्डर {{orderId}}",
+    "placedAt": "{{date}} को ऑर्डर किया गया",
+    "deliveryAddress": "डिलीवरी का पता",
+    "pickupLocation": "दुकान से पिकअप",
+    "slot": "समय स्लॉट",
+    "itemsTitle": "सामान",
+    "totalsTitle": "बिल विवरण",
+    "itemsTotal": "सामान का कुल",
+    "deliveryFee": "डिलीवरी शुल्क",
+    "grandTotal": "कुल राशि",
+    "timelineTitle": "ऑर्डर अपडेट",
+    "cancelBtn": "ऑर्डर रद्द करें",
+    "cancelTitle": "ऑर्डर रद्द करें",
+    "cancelReason": "रद्द करने का कारण",
+    "cancelNote": "अतिरिक्त जानकारी",
+    "cancelConfirm": "रद्द पक्का करें",
+    "cancelledBanner": "यह ऑर्डर रद्द कर दिया गया था।",
+    "cancelReasons": {
+      "changed_mind": "मन बदल गया",
+      "ordered_by_mistake": "गलती से ऑर्डर हो गया",
+      "delivery_slot_unsuitable": "डिलीवरी का समय ठीक नहीं है",
+      "want_to_change_items": "सामान बदलना है",
+      "other": "अन्य (कृपया लिखें)"
+    },
+    "refundTitle": "रिफ़ंड की स्थिति",
+    "refundStatuses": {
+      "pending": "रिफ़ंड प्रक्रिया में",
+      "initiated": "रिफ़ंड शुरू हो गया (रेफ़रेंस: {{ref}})",
+      "processed": "रिफ़ंड पूरा हो गया",
+      "failed": "रिफ़ंड विफल — कृपया दुकान से संपर्क करें"
+    },
+    "refundManualNote": "मैन्युअल रिफ़ंड किया गया (एडमिन द्वारा पुष्ट)",
+    "retryPayment": "ऑनलाइन भुगतान पूरा करें",
+    "sendWhatsapp": "व्हाट्सऐप पर भेजें"
+  }
+}

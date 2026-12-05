@@ -61,7 +61,7 @@ async function customer(email) {
     .post('/api/v1/users/me/addresses')
     .send({ label: 'Home', name: 'Sunita Devi', phone: '9876501234', line1: '12 Gandhi Chowk', city: 'Delhi', pincode: '110001', isDefault: true })
     .expect(201);
-  await agent.post('/api/v1/cart/items').send({ variantId: attaVid, qty: 4 }) // above the minimum order.expect(200);
+  await agent.post('/api/v1/cart/items').send({ variantId: attaVid, qty: 4 }).expect(200); // above the minimum order
   return { agent, addressId: addr.body.data.address.id };
 }
 

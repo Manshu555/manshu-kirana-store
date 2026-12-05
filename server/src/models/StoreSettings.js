@@ -33,8 +33,8 @@ const dailyDeliveryWindowSchema = new mongoose.Schema(
 const hoursSchema = new mongoose.Schema(
   {
     day: { type: String, enum: DAYS, required: true },
-    open: { type: String, match: timeRe, default: '07:00' },
-    close: { type: String, match: timeRe, default: '22:00' },
+    open: { type: String, match: timeRe, default: '06:00' },
+    close: { type: String, match: timeRe, default: '20:00' },
     closed: { type: Boolean, default: false },
   },
   { _id: false },
@@ -201,13 +201,12 @@ const storeSettingsSchema = new mongoose.Schema(
  * Standard time windows, used when the store has not configured its own. A live database is not
  * seeded, so without these its checkout would offer no delivery or pickup times at all.
  */
+// One daily evening delivery run, no capacity limit. Orders until 4:59 PM go out the same evening.
 export const DEFAULT_DELIVERY_WINDOWS = Object.freeze([
-  { id: 'morning', label: '7:00 AM – 10:00 AM', start: '07:00', end: '10:00', days: [], cutoffMinutes: 60, capacity: 25, isActive: true },
-  { id: 'midday', label: '11:00 AM – 2:00 PM', start: '11:00', end: '14:00', days: [], cutoffMinutes: 60, capacity: 25, isActive: true },
-  { id: 'evening', label: '5:00 PM – 8:30 PM', start: '17:00', end: '20:30', days: [], cutoffMinutes: 60, capacity: 30, isActive: true },
+  { id: 'evening', label: '5:00 PM – 8:00 PM', start: '17:00', end: '20:00', days: [], cutoffMinutes: 0, capacity: 0, isActive: true },
 ]);
 export const DEFAULT_PICKUP_WINDOWS = Object.freeze([
-  { id: 'pickup-day', label: '8:00 AM – 9:00 PM', start: '08:00', end: '21:00', days: [], cutoffMinutes: 30, capacity: 0, isActive: true },
+  { id: 'pickup-day', label: '6:00 AM – 8:00 PM', start: '06:00', end: '20:00', days: [], cutoffMinutes: 30, capacity: 0, isActive: true },
 ]);
 
 /** The configured windows for a method, or the standard ones when none are configured. */

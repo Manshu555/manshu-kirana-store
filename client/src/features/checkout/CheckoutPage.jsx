@@ -151,7 +151,8 @@ export default function CheckoutPage() {
     (!paymentConfig.codMaxAmount || grandTotal <= paymentConfig.codMaxAmount);
   const onlineAllowed = Boolean(paymentConfig.enabled && paymentConfig.keyId);
 
-  const pincodeServed = deliveryMethod === 'store_pickup' || slotsData?.serviceable !== false;
+  const notServed = deliveryMethod === 'home_delivery' && slotsData?.delivery?.code === 'PINCODE_NOT_SERVED';
+  const pincodeServed = !notServed;
   const canPlace =
     !placing &&
     !verifying &&
@@ -248,7 +249,10 @@ export default function CheckoutPage() {
     );
   }
 
-  const slots = slotsData?.slots || [];
+  // One option only: the next slot that can take this order (today's run, or the next day's).
+  const nextSlot = (slotsData?.slots || []).find((s) => s.available) || null;
+  const slots = nextSlot ? [nextSlot] : [];
+  const dayWord = (s) => (s.dayOffset === 0 ? t('slot.today') : s.dayOffset === 1 ? t('slot.tomorrow') : s.date);
   const isHi = i18n.language === 'hi';
 
   return (
@@ -362,7 +366,7 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                {selectedAddress && slotsData && slotsData.serviceable === false && (
+                {selectedAddress && notServed && (
                   <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('address.notServed', { pincode: selectedAddress.pincode })}</span>
@@ -388,10 +392,12 @@ export default function CheckoutPage() {
             <h2 className="text-lg font-extrabold text-ink-900">{t('steps.slot')}</h2>
             {slotsLoading && <p className="mt-3 text-sm text-ink-500">{t('slot.loading')}</p>}
             {!slotsLoading && slots.length === 0 && (
-              <p className="mt-3 rounded-xl bg-surface p-3 text-sm text-ink-600">{t('slot.none')}</p>
+              <p className="mt-3 rounded-xl bg-surface p-3 text-sm text-ink-600">
+                {notServed && selectedAddress ? t('address.notServed', { pincode: selectedAddress.pincode }) : t('slot.none')}
+              </p>
             )}
             {slots.length > 0 && (
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <div className="mt-3 grid gap-2.5">
                 {slots.map((s) => {
                   const active = selectedSlot?.date === s.date && selectedSlot?.windowId === s.windowId;
                   return (
@@ -411,9 +417,8 @@ export default function CheckoutPage() {
                       )}
                     >
                       <span>
-                        {s.date} · {s.label}
+                        {dayWord(s)} · {s.label}
                       </span>
-                      {!s.available && <span className="text-xs">{t('slot.full')}</span>}
                     </button>
                   );
                 })}

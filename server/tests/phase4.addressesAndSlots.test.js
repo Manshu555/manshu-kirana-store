@@ -195,19 +195,29 @@ describe('delivery availability, fees, pickup & slot selection', () => {
       const fixedNow = new Date('2026-12-07T01:00:00.000Z'); // 06:30 IST
       const delivery = await listAvailableSlots({ method: 'home_delivery', now: fixedNow });
       const pickup = await listAvailableSlots({ method: 'store_pickup', now: fixedNow });
-      expect(new Set(delivery.slots.map((s) => s.windowId))).toEqual(new Set(['morning', 'midday', 'evening']));
+      // One daily 5–8 PM delivery run with no capacity limit
+      expect(new Set(delivery.slots.map((s) => s.windowId))).toEqual(new Set(['evening']));
+      expect(delivery.slots.every((s) => s.start === '17:00' && s.end === '20:00' && s.remaining === null)).toBe(true);
       expect(pickup.slots.map((s) => s.windowId)).toContain('pickup-day');
       expect(pickup.slots.some((s) => s.available)).toBe(true);
 
-      // An order can be validated against a default window
-      const midday = delivery.slots.find((s) => s.dayOffset === 0 && s.windowId === 'midday');
+      // Morning: today's evening run is open, and an order validates against it
+      const today = delivery.slots.find((s) => s.dayOffset === 0);
+      expect(today.available).toBe(true);
       await expect(
-        validateSlotSelection({ method: 'home_delivery', date: midday.date, windowId: 'midday', now: fixedNow }),
-      ).resolves.toMatchObject({ windowId: 'midday', start: '11:00' });
+        validateSlotSelection({ method: 'home_delivery', date: today.date, windowId: 'evening', now: fixedNow }),
+      ).resolves.toMatchObject({ windowId: 'evening', start: '17:00' });
 
-      // Public settings and admin settings show the same windows customers see
+      // 4:59 PM IST still makes today's run; 5:00 PM moves to tomorrow
+      const at459 = await listAvailableSlots({ method: 'home_delivery', now: new Date('2026-12-07T11:29:00.000Z') });
+      expect(at459.slots.find((s) => s.dayOffset === 0).available).toBe(true);
+      const at500 = await listAvailableSlots({ method: 'home_delivery', now: new Date('2026-12-07T11:30:00.000Z') });
+      expect(at500.slots.find((s) => s.dayOffset === 0).reason).toBe('SLOT_PAST_CUTOFF');
+      expect(at500.slots.find((s) => s.dayOffset === 1).available).toBe(true);
+
+      // Public settings show the same windows customers see
       const pub = await request(app).get('/api/v1/settings/public').expect(200);
-      expect(pub.body.data.deliveryWindows.map((w) => w.id)).toEqual(['morning', 'midday', 'evening']);
+      expect(pub.body.data.deliveryWindows.map((w) => w.id)).toEqual(['evening']);
     } finally {
       await StoreSettings.updateOne(
         { _id: 'store' },

@@ -30,7 +30,9 @@
     "none": "No open delivery or pickup slots available right now.",
     "full": "Full",
     "closedNotice": "Store is closed right now; you can schedule for the next available slot.",
-    "change": "Change"
+    "change": "Change",
+    "today": "Today",
+    "tomorrow": "Tomorrow"
   },
   "payment": {
     "cod": "Cash on Delivery (COD)",

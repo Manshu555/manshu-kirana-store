@@ -6,10 +6,14 @@ import { Header } from '../components/layout/Header.jsx';
 import { Footer } from '../components/layout/Footer.jsx';
 import { MobileBottomNav } from '../components/layout/MobileBottomNav.jsx';
 import { CartDrawer } from '../features/cart/CartDrawer.jsx';
-import { CartToast } from '../components/ui/Toast.jsx';
+import { CartToast, WishlistToast } from '../components/ui/Toast.jsx';
 import { FirstVisitLanguageSheet } from '../components/prefs/FirstVisitLanguageSheet.jsx';
 import { fetchSettings } from '../features/store/storeSlice.js';
 import { fetchCategories } from '../features/catalog/catalogSlice.js';
+import { fetchMe } from '../features/auth/authSlice.js';
+import { fetchServerCart, mergeGuestCart } from '../features/cart/cartSlice.js';
+import { fetchServerWishlist } from '../features/wishlist/wishlistSlice.js';
+import { load } from '../utils/storage.js';
 import { detectLanguage, setLanguage } from '../i18n/index.js';
 
 export function StoreLayout() {
@@ -19,11 +23,26 @@ export function StoreLayout() {
   const settingsStatus = useSelector((s) => s.store.status);
   const defaultLanguage = useSelector((s) => s.store.settings?.defaultLanguage);
   const catStatus = useSelector((s) => s.catalog.categories.status);
+  const authStatus = useSelector((s) => s.auth.status);
+  const authChecked = useSelector((s) => s.auth.checked);
+  const userId = useSelector((s) => s.auth.user?.id);
 
   useEffect(() => {
     if (settingsStatus === 'idle') dispatch(fetchSettings());
     if (catStatus === 'idle') dispatch(fetchCategories());
-  }, [dispatch, settingsStatus, catStatus]);
+    if (authStatus === 'idle' && !authChecked) dispatch(fetchMe());
+  }, [dispatch, settingsStatus, catStatus, authStatus, authChecked]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const guestItems = load('mks.cart', []);
+    if (Array.isArray(guestItems) && guestItems.length > 0) {
+      dispatch(mergeGuestCart());
+    } else {
+      dispatch(fetchServerCart());
+    }
+    dispatch(fetchServerWishlist());
+  }, [dispatch, userId]);
 
   // Store default applies only when neither a saved choice nor the browser says otherwise (§22.1)
   useEffect(() => {
@@ -47,6 +66,7 @@ export function StoreLayout() {
       <MobileBottomNav />
       <CartDrawer />
       <CartToast />
+      <WishlistToast />
       <FirstVisitLanguageSheet />
     </div>
   );

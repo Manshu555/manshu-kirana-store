@@ -13,8 +13,8 @@ import { QuantityStepper } from '../../components/ui/QuantityStepper.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { EmptyState, ErrorState } from '../../components/ui/States.jsx';
-import { addItem, decrementItem, incrementItem, MAX_PER_ITEM, selectQtyByVariant, setLooseQty } from '../cart/cartSlice.js';
-import { toggleWishlist } from '../wishlist/wishlistSlice.js';
+import { MAX_PER_ITEM, selectQtyByVariant, syncAddItem, syncDecrementItem, syncIncrementItem, syncSetLooseQty } from '../cart/cartSlice.js';
+import { syncToggleWishlist } from '../wishlist/wishlistSlice.js';
 import { cn, formatPrice } from '../../utils/format.js';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocalized } from '../../i18n/localized.js';
@@ -295,8 +295,8 @@ export default function ProductDetailPage() {
     next.set('v', id);
     setParams(next, { replace: true });
   };
-  const add = () => dispatch(addItem({ product, variant, qty: isLoose ? looseQty : undefined }));
-  const updateLoose = () => dispatch(setLooseQty({ variantId: variant.id, qty: looseQty }));
+  const add = () => dispatch(syncAddItem({ product, variant, qty: isLoose ? looseQty : undefined }));
+  const updateLoose = () => dispatch(syncSetLooseQty({ variantId: variant.id, qty: looseQty }));
 
   const buyControls = (big) => {
     if (isLoose) {
@@ -308,8 +308,8 @@ export default function ProductDetailPage() {
             max={max}
             label={l(product)}
             className={big ? 'h-12 min-w-44 text-base' : 'min-w-36'}
-            onIncrement={() => dispatch(incrementItem(variant.id))}
-            onDecrement={() => dispatch(decrementItem(variant.id))}
+            onIncrement={() => dispatch(syncIncrementItem(variant.id))}
+            onDecrement={() => dispatch(syncDecrementItem(variant.id))}
           />
         );
       }
@@ -339,8 +339,8 @@ export default function ProductDetailPage() {
         max={max}
         label={l(product)}
         className={big ? 'h-12 w-40 text-base' : 'w-32'}
-        onIncrement={() => dispatch(incrementItem(variant.id))}
-        onDecrement={() => dispatch(decrementItem(variant.id))}
+        onIncrement={() => dispatch(syncIncrementItem(variant.id))}
+        onDecrement={() => dispatch(syncDecrementItem(variant.id))}
       />
     ) : (
       <Button size="lg" onClick={add} disabled={out} className={big ? 'min-w-40' : 'min-w-32'}>
@@ -481,7 +481,7 @@ export default function ProductDetailPage() {
               <Button
                 variant="secondary"
                 size="lg"
-                onClick={() => dispatch(toggleWishlist(product.id))}
+                onClick={() => dispatch(syncToggleWishlist(product))}
                 aria-pressed={wished}
                 className={wished ? 'text-red-700' : undefined}
               >
@@ -550,7 +550,7 @@ export default function ProductDetailPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => dispatch(toggleWishlist(product.id))}
+              onClick={() => dispatch(syncToggleWishlist(product))}
               aria-pressed={wished}
               aria-label={wished ? t('wishRemoveShort') : t('wishAddShort')}
               className={cn('grid h-12 w-12 place-items-center rounded-xl border border-ink-300', wished ? 'text-red-700' : 'text-ink-600')}

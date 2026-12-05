@@ -1,9 +1,17 @@
 import axios from 'axios';
 
 let wakeListener = null;
+let authExpiredListener = null;
+let refreshInFlight = null;
+
 /** Lets the UI show "waking up the server" when the free-tier API is cold-starting. */
 export function onServerWaking(fn) {
   wakeListener = fn;
+}
+
+/** Notifies Redux auth state when a refresh attempt fails so stale user state is cleared. */
+export function onAuthExpired(fn) {
+  authExpiredListener = fn;
 }
 
 export const api = axios.create({
@@ -48,28 +56,51 @@ export class ApiRequestError extends Error {
   }
 }
 
+const SKIP_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password'];
+
+function normalizeError(error) {
+  if (axios.isCancel(error)) return Object.assign(new Error('canceled'), { code: 'CANCELED' });
+  const body = error.response?.data;
+  const code =
+    body?.code ||
+    (error.code === 'ECONNABORTED' ? 'TIMEOUT' : !error.response ? 'NETWORK_ERROR' : error.response.status >= 500 ? 'SERVER_ERROR' : 'BAD_REQUEST');
+  const message =
+    body?.message ||
+    (code === 'TIMEOUT'
+      ? 'The server is taking too long to respond. Please try again.'
+      : code === 'NETWORK_ERROR'
+        ? 'Cannot reach the store server. Check your connection and try again.'
+        : 'Something went wrong. Please try again.');
+  return new ApiRequestError(message, { status: error.response?.status, code, params: body?.params, details: body?.details });
+}
+
 api.interceptors.response.use(
   (res) => {
     settle();
     return res;
   },
-  (error) => {
+  async (error) => {
     settle();
-    if (axios.isCancel(error)) return Promise.reject(Object.assign(new Error('canceled'), { code: 'CANCELED' }));
-    const body = error.response?.data;
-    const code =
-      body?.code ||
-      (error.code === 'ECONNABORTED' ? 'TIMEOUT' : !error.response ? 'NETWORK_ERROR' : error.response.status >= 500 ? 'SERVER_ERROR' : 'BAD_REQUEST');
-    const message =
-      body?.message ||
-      (code === 'TIMEOUT'
-        ? 'The server is taking too long to respond. Please try again.'
-        : code === 'NETWORK_ERROR'
-          ? 'Cannot reach the store server. Check your connection and try again.'
-          : 'Something went wrong. Please try again.');
-    return Promise.reject(
-      new ApiRequestError(message, { status: error.response?.status, code, params: body?.params, details: body?.details }),
-    );
+    const config = error.config;
+    const status = error.response?.status;
+    const url = config?.url || '';
+    const canRefresh = status === 401 && config && !config._retry && !SKIP_REFRESH.some((p) => url.includes(p));
+
+    if (canRefresh) {
+      config._retry = true;
+      try {
+        refreshInFlight ||= api.post('/auth/refresh').finally(() => {
+          refreshInFlight = null;
+        });
+        await refreshInFlight;
+        return api(config);
+      } catch (refreshErr) {
+        authExpiredListener?.();
+        return Promise.reject(normalizeError(refreshErr));
+      }
+    }
+
+    return Promise.reject(normalizeError(error));
   },
 );
 

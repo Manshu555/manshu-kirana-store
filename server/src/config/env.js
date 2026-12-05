@@ -8,6 +8,9 @@ const bool = z
   .optional()
   .transform((v) => v === 'true' || v === '1');
 
+const DEV_ACCESS_SECRET = 'dev-only-access-secret-change-in-production-32chars';
+const DEV_REFRESH_SECRET = 'dev-only-refresh-secret-change-in-production-32chars';
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -17,6 +20,8 @@ const schema = z
     CLIENT_ORIGIN: z.string().trim().default('http://localhost:5173'),
     AUTO_SEED: bool,
     DEV_LOG_RESET_LINKS: bool,
+    JWT_ACCESS_SECRET: z.string().trim().optional().default(''),
+    JWT_REFRESH_SECRET: z.string().trim().optional().default(''),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
@@ -30,6 +35,15 @@ const schema = z
           message: 'must not be enabled in production',
         });
       }
+      if (!env.JWT_ACCESS_SECRET || env.JWT_ACCESS_SECRET.length < 32) {
+        ctx.addIssue({ code: 'custom', path: ['JWT_ACCESS_SECRET'], message: 'must be at least 32 characters in production' });
+      }
+      if (!env.JWT_REFRESH_SECRET || env.JWT_REFRESH_SECRET.length < 32) {
+        ctx.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'must be at least 32 characters in production' });
+      }
+      if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+        ctx.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'must differ from JWT_ACCESS_SECRET' });
+      }
     }
   });
 
@@ -42,10 +56,14 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const data = parsed.data;
+
 export const env = Object.freeze({
-  ...parsed.data,
-  isProd: parsed.data.NODE_ENV === 'production',
-  isDev: parsed.data.NODE_ENV === 'development',
-  isTest: parsed.data.NODE_ENV === 'test',
-  clientOrigins: parsed.data.CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean),
+  ...data,
+  JWT_ACCESS_SECRET: data.JWT_ACCESS_SECRET || DEV_ACCESS_SECRET,
+  JWT_REFRESH_SECRET: data.JWT_REFRESH_SECRET || DEV_REFRESH_SECRET,
+  isProd: data.NODE_ENV === 'production',
+  isDev: data.NODE_ENV === 'development',
+  isTest: data.NODE_ENV === 'test',
+  clientOrigins: data.CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean),
 });

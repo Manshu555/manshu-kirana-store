@@ -26,5 +26,16 @@
   "LINE_TOTAL_TOO_LARGE": "This line is too large for one order.",
   "ORDER_TOTAL_TOO_LARGE": "This order is too large. Please split it.",
   "STORE_PAUSED": "The store is not taking orders right now.",
-  "PINCODE_NOT_SERVED": "We don’t deliver to this pincode yet."
+  "PINCODE_NOT_SERVED": "We don’t deliver to this pincode yet.",
+  "INVALID_CREDENTIALS": "Invalid email or password.",
+  "ACCOUNT_LOCKED": "Too many failed login attempts. Try again in {{minutes}} minute(s).",
+  "EMAIL_TAKEN": "An account with this email already exists.",
+  "PHONE_TAKEN": "An account with this mobile number already exists.",
+  "RESET_TOKEN_INVALID": "This reset link is invalid or has expired.",
+  "WISHLIST_FULL": "Your wishlist can hold up to {{max}} items.",
+  "DUPLICATE_CART_LINE": "Duplicate item in cart request.",
+  "MERGE_NOT_FOUND": "Cart merge record was not found.",
+  "MERGE_ALREADY_REVERTED": "This cart merge has already been undone.",
+  "MERGE_UNDO_EXPIRED": "The 15-minute window to undo this merge has expired.",
+  "MERGE_UNDO_STALE": "Your cart was changed after merging, so undo is no longer available."
 }

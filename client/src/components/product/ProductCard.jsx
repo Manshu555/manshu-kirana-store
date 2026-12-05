@@ -11,14 +11,14 @@ import { LooseQuantityPicker } from './LooseQuantityPicker.jsx';
 import { QuantityStepper } from '../ui/QuantityStepper.jsx';
 import { useVisualMode } from '../../context/VisualModeContext.jsx';
 import {
-  addItem,
-  decrementItem,
-  incrementItem,
   MAX_PER_ITEM,
   selectQtyByVariant,
-  setLooseQty,
+  syncAddItem,
+  syncDecrementItem,
+  syncIncrementItem,
+  syncSetLooseQty,
 } from '../../features/cart/cartSlice.js';
-import { toggleWishlist } from '../../features/wishlist/wishlistSlice.js';
+import { syncToggleWishlist } from '../../features/wishlist/wishlistSlice.js';
 import { useLocalized } from '../../i18n/localized.js';
 import { useVariantLabel } from '../../i18n/variantLabel.js';
 import { useQuantityLabel } from '../../i18n/formatters.js';
@@ -113,7 +113,7 @@ function ProductCardBase({ product, className, allowPictureMode = false }) {
         )}
         <button
           type="button"
-          onClick={() => dispatch(toggleWishlist(product.id))}
+          onClick={() => dispatch(syncToggleWishlist(product))}
           aria-pressed={wished}
           aria-label={wished ? t('wishRemove', { name }) : t('wishAdd', { name })}
           className={cn(
@@ -210,8 +210,8 @@ function ProductCardBase({ product, className, allowPictureMode = false }) {
                 display={ql(cartQty, variant.loose.baseUnit)}
                 max={Math.min(variant.stock, variant.loose.maxQty)}
                 label={name}
-                onIncrement={() => dispatch(incrementItem(variant.id))}
-                onDecrement={() => dispatch(decrementItem(variant.id))}
+                onIncrement={() => dispatch(syncIncrementItem(variant.id))}
+                onDecrement={() => dispatch(syncDecrementItem(variant.id))}
               />
             ) : (
               <button
@@ -219,8 +219,8 @@ function ProductCardBase({ product, className, allowPictureMode = false }) {
                 disabled={out || !looseValid}
                 onClick={() =>
                   cartQty > 0
-                    ? dispatch(setLooseQty({ variantId: variant.id, qty: selectedLooseQty }))
-                    : dispatch(addItem({ product, variant, qty: selectedLooseQty }))
+                    ? dispatch(syncSetLooseQty({ variantId: variant.id, qty: selectedLooseQty }))
+                    : dispatch(syncAddItem({ product, variant, qty: selectedLooseQty }))
                 }
                 className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl border-2 border-brand-700 bg-white px-2 text-[15px] font-bold text-brand-700 transition hover:bg-brand-700 hover:text-white disabled:border-ink-200 disabled:bg-ink-100 disabled:text-ink-500"
                 aria-label={
@@ -245,14 +245,14 @@ function ProductCardBase({ product, className, allowPictureMode = false }) {
               qty={cartQty}
               max={Math.min(variant.stock, MAX_PER_ITEM)}
               label={name}
-              onIncrement={() => dispatch(incrementItem(variant.id))}
-              onDecrement={() => dispatch(decrementItem(variant.id))}
+              onIncrement={() => dispatch(syncIncrementItem(variant.id))}
+              onDecrement={() => dispatch(syncDecrementItem(variant.id))}
             />
           ) : (
             <button
               type="button"
               disabled={out}
-              onClick={() => dispatch(addItem({ product, variant }))}
+              onClick={() => dispatch(syncAddItem({ product, variant }))}
               className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl border-2 border-brand-700 bg-white text-[15px] font-bold text-brand-700 transition hover:bg-brand-700 hover:text-white disabled:border-ink-200 disabled:bg-ink-100 disabled:text-ink-500"
               aria-label={out ? `${t('soldOut')}: ${name}` : t('addAria', { name, label: vl(variant.label) })}
             >

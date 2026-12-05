@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
 import { StoreLayout } from '../layouts/StoreLayout.jsx';
+import { ProtectedRoute } from './ProtectedRoute.jsx';
+import { AdminRoute } from './AdminRoute.jsx';
 import HomePage from '../features/catalog/HomePage.jsx';
 import { LoaderCircle } from 'lucide-react';
 
@@ -9,6 +11,11 @@ const ProductDetailPage = lazy(() => import('../features/catalog/ProductDetailPa
 const CategoriesPage = lazy(() => import('../features/catalog/CategoriesPage.jsx'));
 const WishlistPage = lazy(() => import('../features/wishlist/WishlistPage.jsx'));
 const ContentPage = lazy(() => import('../features/content/ContentPage.jsx'));
+const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('../features/auth/RegisterPage.jsx'));
+const ForgotPasswordPage = lazy(() => import('../features/auth/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('../features/auth/ResetPasswordPage.jsx'));
+const AccountPage = lazy(() => import('../features/auth/AccountPage.jsx'));
 const ComingSoon = lazy(() => import('../features/misc/ComingSoon.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
 
@@ -33,8 +40,17 @@ export default function AppRoutes() {
             <Route key={p} path={p} element={<ContentPage page={p} />} />
           ))}
           <Route path="product/:slug" element={<ProductDetailPage />} />
-          <Route path="login" element={<ComingSoon titleKey="login" phase={3} />} />
-          <Route path="register" element={<ComingSoon titleKey="register" phase={3} />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password/:token" element={<ResetPasswordPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="account" element={<AccountPage />} />
+            <Route path="account/wishlist" element={<WishlistPage />} />
+          </Route>
+          <Route element={<AdminRoute />}>
+            <Route path="admin" element={<ComingSoon titleKey="admin" phase={6} />} />
+          </Route>
           <Route path="checkout" element={<ComingSoon titleKey="checkout" phase={4} />} />
           <Route path="*" element={<NotFound />} />
         </Route>

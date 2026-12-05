@@ -37,6 +37,8 @@ export function Header() {
   const count = useSelector(selectCartCount);
   const { subtotal } = useSelector(selectCartTotals);
   const wishCount = useSelector((s) => s.wishlist.ids.length);
+  const user = useSelector((s) => s.auth.user);
+  const accountLabel = user ? user.name.split(' ')[0].slice(0, 12) : t('login');
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 shadow-[0_1px_0_rgb(0_0_0/0.04)] backdrop-blur supports-[backdrop-filter]:bg-white/85">
@@ -61,7 +63,7 @@ export function Header() {
             <LanguageSwitcher />
             <TextSizeToggle className="hidden lg:block" />
             <div className="hidden lg:block">
-              <HeaderAction to="/login" Icon={User} label={t('login')} />
+              <HeaderAction to={user ? '/account' : '/login'} Icon={User} label={accountLabel} ariaLabel={user ? t('account') : t('login')} />
             </div>
             <div className="hidden md:block">
               <HeaderAction to="/wishlist" Icon={Heart} label={t('wishlist')} badge={wishCount} ariaLabel={t('wishlistAria', { count: wishCount })} />

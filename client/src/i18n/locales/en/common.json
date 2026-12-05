@@ -65,7 +65,8 @@
     "message": "This screen is scheduled for build phase {{phase}}. Your cart is saved on this device in the meantime.",
     "login": "Login & sign up",
     "register": "Sign up",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "admin": "Admin dashboard"
   },
   "notFound": {
     "title": "Page not found",

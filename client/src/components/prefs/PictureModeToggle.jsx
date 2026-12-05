@@ -1,17 +1,27 @@
 import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
 import { Image as ImageIcon } from 'lucide-react';
 import { useVisualMode } from '../../context/VisualModeContext.jsx';
+import { savePreferences } from '../../features/auth/authSlice.js';
 import { cn } from '../../utils/format.js';
 
-/** Toggle for Picture Mode on product listings (§23.4). Remembered in localStorage (`mks_visual_mode`). */
+/** Toggle for Picture Mode on product listings (§23.4). Remembered in localStorage (`mks_visual_mode`) & user profile. */
 export function PictureModeToggle({ className, compact = false }) {
   const { t } = useTranslation('catalog');
+  const dispatch = useDispatch();
+  const user = useSelector((s) => s.auth.user);
   const { visualMode, toggleVisualMode } = useVisualMode();
+
+  const onToggle = () => {
+    const next = !visualMode;
+    toggleVisualMode();
+    if (user) dispatch(savePreferences({ visualMode: next }));
+  };
 
   return (
     <button
       type="button"
-      onClick={toggleVisualMode}
+      onClick={onToggle}
       aria-pressed={visualMode}
       title={t('pictureMode.aria')}
       className={cn(

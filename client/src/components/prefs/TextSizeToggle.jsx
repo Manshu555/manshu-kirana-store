@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
 import { Check, Type } from 'lucide-react';
+import { savePreferences } from '../../features/auth/authSlice.js';
 import { cn } from '../../utils/format.js';
 
 const KEY = 'mks_text_size';
@@ -29,6 +31,8 @@ export function applyTextSize(size) {
 /** "Text size" control: 100% / 115% / 130%, remembered on this device (§7). */
 export function TextSizeToggle({ className }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
+  const user = useSelector((s) => s.auth.user);
   const [size, setSize] = useState(readTextSize);
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
@@ -76,6 +80,7 @@ export function TextSizeToggle({ className }) {
               onClick={() => {
                 setSize(key);
                 setOpen(false);
+                if (user) dispatch(savePreferences({ largeText: key !== 'normal' }));
               }}
               className={cn('flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold hover:bg-ink-100/60', size === key && 'bg-brand-50 text-brand-800')}
             >

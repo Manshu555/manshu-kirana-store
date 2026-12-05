@@ -7,7 +7,7 @@ import { initReactI18next } from 'react-i18next';
  */
 export const SUPPORTED = ['en', 'hi'];
 export const STORAGE_KEY = 'mks_lang';
-export const NAMESPACES = ['common', 'nav', 'location', 'catalog', 'product', 'cart', 'errors', 'units', 'content'];
+export const NAMESPACES = ['common', 'nav', 'location', 'catalog', 'product', 'cart', 'errors', 'units', 'content', 'account'];
 
 const en = import.meta.glob('./locales/en/*.json', { eager: true, import: 'default' });
 const hiLoaders = import.meta.glob('./locales/hi/*.json', { import: 'default' });

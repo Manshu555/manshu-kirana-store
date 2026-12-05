@@ -23,6 +23,12 @@ export function VisualModeProvider({ children }) {
     }
   }, [visualMode]);
 
+  useEffect(() => {
+    const onSync = (e) => setVisualMode(Boolean(e.detail));
+    window.addEventListener('mks:visual-mode', onSync);
+    return () => window.removeEventListener('mks:visual-mode', onSync);
+  }, []);
+
   const toggleVisualMode = () => setVisualMode((v) => !v);
 
   return (

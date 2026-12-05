@@ -16,9 +16,30 @@
   "addOne": "Add one more {{name}}",
   "maxQty": "Maximum available quantity reached",
   "added": "Added to cart",
+  "priceUpdated": "Prices were updated to the latest store rates.",
+  "unavailableLine": "This item is currently unavailable. Please remove it to continue.",
+  "stockChanged": "Only {{available}} available right now.",
+  "updateToAvailable": "Use {{qty}}",
+  "fixIssues": "Please update or remove unavailable items before checkout.",
   "notice": {
     "OUT_OF_STOCK": "{{name}} is out of stock",
     "MAX_QTY": "Only {{max}} of {{name}} ({{label}}) can be added",
-    "ADDED": "{{name}} added to cart"
+    "ADDED": "{{name}} added to cart",
+    "CART_MERGED": "Items from this device were saved to your cart",
+    "MERGE_KEPT_SAVED": "Restored your saved account cart",
+    "MERGE_KEPT_DEVICE": "Using only the items from this phone"
+  },
+  "merge": {
+    "heading": "Cart merge summary",
+    "combinedTitle": "We combined the items from this phone with your saved cart",
+    "adoptedTitle": "Items from this phone were added to your account cart",
+    "lineMerged": "{{name}}: {{saved}} + {{guest}} → {{final}}",
+    "lineAdded": "Added {{name}}: {{qty}}",
+    "lineAdjusted": "{{name}}: {{requested}} requested, limit is {{max}} — set to {{final}}",
+    "lineStock": "{{name}}: only {{available}} available right now",
+    "lineUnavailable": "{{name}}: not available now — please remove",
+    "keepSaved": "Use only saved cart",
+    "keepDevice": "Use only this phone's cart",
+    "ok": "OK"
   }
 }

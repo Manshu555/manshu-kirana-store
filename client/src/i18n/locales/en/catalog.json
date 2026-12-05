@@ -127,7 +127,11 @@
   },
   "wishlist": {
     "title": "My wishlist",
-    "note": "Saved on this device. Log in (coming soon) to keep it across devices.",
+    "note": "Saved on this device. Log in to keep it synced across your devices.",
+    "loggedInNote": "Saved to your account across devices.",
+    "loginToSync": "Log in to sync",
+    "unavailableNote": "{{count}} saved item(s) are no longer available in the store.",
+    "clearUnavailable": "Clear unavailable",
     "emptyTitle": "Your wishlist is empty",
     "emptyText": "Tap the heart on any product to save it here."
   }

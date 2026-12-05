@@ -7,6 +7,10 @@ import { validate } from '../middleware/validate.js';
 import { homeSections, listCategories } from '../controllers/catalog.controller.js';
 import { getProduct, lineQuote, listProducts, listReviews, suggest, SORT_KEYS } from '../controllers/products.controller.js';
 import { checkDelivery, publicSettings, storeStatus } from '../controllers/store.controller.js';
+import authRoutes from './auth.routes.js';
+import usersRoutes from './users.routes.js';
+import cartRoutes from './cart.routes.js';
+import wishlistRoutes from './wishlist.routes.js';
 
 const router = Router();
 
@@ -88,5 +92,10 @@ router.post(
   }),
   lineQuote,
 );
+
+router.use('/auth', authRoutes);
+router.use('/users', usersRoutes);
+router.use('/cart', cartRoutes);
+router.use('/wishlist', wishlistRoutes);
 
 export default router;

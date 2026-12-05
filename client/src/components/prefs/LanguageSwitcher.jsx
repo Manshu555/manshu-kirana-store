@@ -1,17 +1,25 @@
 import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
 import { Languages } from 'lucide-react';
 import { setLanguage } from '../../i18n/index.js';
+import { savePreferences } from '../../features/auth/authSlice.js';
 import { cn } from '../../utils/format.js';
 
 /** Always-visible "EN | हिं" pill (§7). One tap switches, no reload. */
 export function LanguageSwitcher({ className }) {
   const { t, i18n } = useTranslation();
+  const dispatch = useDispatch();
+  const user = useSelector((s) => s.auth.user);
   const current = i18n.language === 'hi' ? 'hi' : 'en';
+  const choose = async (lng) => {
+    await setLanguage(lng);
+    if (user) dispatch(savePreferences({ language: lng }));
+  };
   const option = (lng, label) => (
     <button
       type="button"
       lang={lng}
-      onClick={() => setLanguage(lng)}
+      onClick={() => choose(lng)}
       aria-pressed={current === lng}
       className={cn(
         'min-h-11 min-w-11 rounded-full px-2.5 text-sm font-bold transition',

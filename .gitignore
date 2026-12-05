@@ -8,3 +8,6 @@ coverage/
 .DS_Store
 backups/
 .wrangler/
+e2e/.results/
+e2e/screenshots/
+playwright-report/

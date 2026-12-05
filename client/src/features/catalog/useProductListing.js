@@ -51,7 +51,7 @@ export function useProductListing(params, { enabled = true } = {}) {
       })
       .catch((e) => {
         if (id !== reqId.current || e.message === 'canceled') return;
-        setState((s) => ({ ...s, status: 'failed', error: e.message }));
+        setState((s) => ({ ...s, status: 'failed', error: e }));
       });
     return () => ctrl.abort();
   }, [key, enabled, reload]);
@@ -84,7 +84,7 @@ export function useProductListing(params, { enabled = true } = {}) {
       })
       .catch((e) => {
         if (id !== reqId.current) return;
-        setState((cur) => ({ ...cur, loadingMore: false, loadMoreError: e.message }));
+        setState((cur) => ({ ...cur, loadingMore: false, loadMoreError: e }));
       });
   }, [key]);
 

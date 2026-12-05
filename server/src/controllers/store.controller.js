@@ -7,7 +7,12 @@ export async function publicSettings(_req, res) {
     success: true,
     data: {
       storeName: s.storeName,
+      storeNameHi: s.storeNameHi,
       tagline: s.tagline,
+      taglineHi: s.taglineHi,
+      defaultLanguage: s.defaultLanguage,
+      showFirstVisitLanguagePrompt: s.showFirstVisitLanguagePrompt,
+      showSecondLanguageOnTiles: s.showSecondLanguageOnTiles !== false,
       logoUrl: s.logoUrl,
       contactPhone: s.contactPhone,
       whatsappNumber: s.whatsappNumber,
@@ -21,10 +26,11 @@ export async function publicSettings(_req, res) {
       freeDeliveryAbove: s.freeDeliveryAbove,
       minOrderAmount: s.minOrderAmount,
       deliveryAreas: s.deliveryPincodes.filter((p) => p.isActive).map((p) => ({ pincode: p.pincode, area: p.area })),
-      deliveryWindows: s.deliveryWindows.filter((w) => w.isActive).map((w) => ({ id: w.id, label: w.label })),
+      deliveryWindows: s.deliveryWindows.filter((w) => w.isActive).map((w) => ({ id: w.id, label: w.label, start: w.start, end: w.end })),
       pickupEnabled: s.pickupEnabled,
       pickupAddress: s.pickupAddress,
       pickupInstructions: s.pickupInstructions,
+      pickupInstructionsHi: s.pickupInstructionsHi,
       codEnabled: s.codEnabled,
       banners: s.banners.filter((b) => b.isActive),
       social: s.social,
@@ -52,6 +58,8 @@ export async function checkDelivery(req, res) {
       deliveryFee: area?.fee ?? s.deliveryFee,
       freeDeliveryAbove: s.freeDeliveryAbove,
       pickupEnabled: s.pickupEnabled,
+      // code for the translated client message; message stays as the English fallback
+      code: deliverable ? 'DELIVERABLE' : s.pickupEnabled ? 'PICKUP_ONLY' : 'NOT_SERVED',
       message: deliverable
         ? `We deliver to ${area.area} (${pincode})`
         : s.pickupEnabled

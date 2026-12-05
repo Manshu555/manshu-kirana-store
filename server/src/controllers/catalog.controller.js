@@ -3,7 +3,7 @@ import { Product } from '../models/Product.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { toProductCardDTO } from '../services/catalog.service.js';
 
-const CARD_FIELDS = 'name slug brand category images variants ratingAvg ratingCount soldCount createdAt';
+const CARD_FIELDS = 'name nameHi slug brand category images variants ratingAvg ratingCount soldCount createdAt';
 const SECTION_SIZE = 12;
 
 export async function listCategories(_req, res) {
@@ -17,9 +17,16 @@ export async function listCategories(_req, res) {
     data: categories.map((c) => ({
       id: String(c._id),
       name: c.name,
+      nameHi: c.nameHi || '',
       slug: c.slug,
       description: c.description,
+      descriptionHi: c.descriptionHi || '',
+      shortLabel: c.shortLabel || '',
+      shortLabelHi: c.shortLabelHi || '',
       image: c.image,
+      tile: c.tileImage?.url ? { url: c.tileImage.url, altEn: c.tileImage.altEn || '', altHi: c.tileImage.altHi || '' } : null,
+      showOnHome: c.showOnHome !== false,
+      homeOrder: c.homeOrder || 0,
       color: c.color,
       icon: c.icon,
       productCount: countMap.get(String(c._id)) || 0,
@@ -31,7 +38,7 @@ export async function homeSections(_req, res) {
   const settings = await StoreSettings.get();
   const threshold = settings.defaultLowStockThreshold;
   const active = { isActive: true };
-  const populate = { path: 'category', select: 'name slug color' };
+  const populate = { path: 'category', select: 'name nameHi slug color' };
 
   const query = (filter, sort, limit = SECTION_SIZE) =>
     Product.find({ ...active, ...filter }).select(CARD_FIELDS).sort(sort).limit(limit).populate(populate).lean();

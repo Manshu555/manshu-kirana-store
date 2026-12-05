@@ -1,0 +1,90 @@
+{
+  "appName": "Manshu Kirana Store",
+  "appNameShort": "Manshu",
+  "kiranaStore": "KIRANA STORE",
+  "skipToContent": "Skip to content",
+  "loading": "Loading…",
+  "tryAgain": "Try again",
+  "close": "Close",
+  "dismiss": "Dismiss",
+  "clear": "Clear",
+  "clearAll": "Clear all",
+  "go": "Go",
+  "home": "Home",
+  "categories": "Categories",
+  "viewAll": "View all",
+  "startShopping": "Start shopping",
+  "continueShopping": "Continue shopping",
+  "browseProducts": "Browse products",
+  "browseAllProducts": "Browse all products",
+  "backToHome": "Back to home",
+  "goHome": "Go to home",
+  "browseCategories": "Browse categories",
+  "free": "FREE",
+  "inclusiveTaxes": "Inclusive of all taxes",
+  "scrollLeft": "Scroll {{title}} left",
+  "scrollRight": "Scroll {{title}} right",
+  "somethingWrong": "Something went wrong.",
+  "couldNotLoadStore": "We could not load the store. Please check your connection.",
+  "pageTitle": "{{title}} — Manshu Kirana Store",
+  "homeTitle": "Manshu Kirana Store — Fresh groceries delivered",
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "hi": "हिंदी",
+    "pillEn": "EN",
+    "pillHi": "हिं",
+    "switchTo": "Change language. Current: {{current}}"
+  },
+  "textSize": {
+    "label": "Text size",
+    "button": "Text size",
+    "normal": "Normal",
+    "large": "Large",
+    "larger": "Larger"
+  },
+  "firstVisit": {
+    "title": "भाषा चुनें / Choose language",
+    "subtitle": "You can change this any time from the top of the page.",
+    "continueEn": "English",
+    "continueHi": "हिंदी"
+  },
+  "status": {
+    "waking": "Waking up the store server… this can take up to a minute after a quiet period.",
+    "paused": "Orders paused: {{message}} You can keep browsing.",
+    "pausedDefault": "We are not taking orders right now.",
+    "closedNow": "Store closed now",
+    "opens": "opens {{when}}",
+    "opensToday": "today at {{time}}",
+    "opensTomorrow": "tomorrow at {{time}}",
+    "opensDay": "{{day}} at {{time}}",
+    "scheduleLater": "You can still order for the next delivery slot."
+  },
+  "comingSoon": {
+    "title": "{{title}} is being built",
+    "message": "This screen is scheduled for build phase {{phase}}. Your cart is saved on this device in the meantime.",
+    "login": "Login & sign up",
+    "register": "Sign up",
+    "checkout": "Checkout"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "The page you’re looking for has moved or doesn’t exist."
+  },
+  "footer": {
+    "about": "A family-run kirana store bringing fresh produce, staples and daily essentials to your doorstep — at honest prices.",
+    "shop": "Shop",
+    "help": "Help",
+    "contact": "Visit or contact us",
+    "deliveryInfo": "Delivery information",
+    "refunds": "Cancellation & refunds",
+    "support": "Customer support",
+    "aboutUs": "About us",
+    "terms": "Terms & conditions",
+    "privacy": "Privacy policy",
+    "rights": "© {{year}} {{name}}. All rights reserved.",
+    "taxesNote": "Prices include all taxes. Product images are for representation only.",
+    "whatsapp": "Chat with us on WhatsApp",
+    "closed": "Closed"
+  }
+}

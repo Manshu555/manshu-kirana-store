@@ -1,0 +1,90 @@
+{
+  "appName": "मनशु किराना स्टोर",
+  "appNameShort": "मनशु",
+  "kiranaStore": "किराना स्टोर",
+  "skipToContent": "सीधे मुख्य भाग पर जाएँ",
+  "loading": "लोड हो रहा है…",
+  "tryAgain": "फिर से कोशिश करें",
+  "close": "बंद करें",
+  "dismiss": "हटाएँ",
+  "clear": "हटाएँ",
+  "clearAll": "सब हटाएँ",
+  "go": "देखें",
+  "home": "होम",
+  "categories": "श्रेणियाँ",
+  "viewAll": "सब देखें",
+  "startShopping": "खरीदारी शुरू करें",
+  "continueShopping": "खरीदारी जारी रखें",
+  "browseProducts": "सामान देखें",
+  "browseAllProducts": "सारा सामान देखें",
+  "backToHome": "होम पर जाएँ",
+  "goHome": "होम पर जाएँ",
+  "browseCategories": "श्रेणियाँ देखें",
+  "free": "मुफ़्त",
+  "inclusiveTaxes": "सभी टैक्स शामिल",
+  "scrollLeft": "{{title}} बाईं ओर",
+  "scrollRight": "{{title}} दाईं ओर",
+  "somethingWrong": "कुछ गड़बड़ हो गई।",
+  "couldNotLoadStore": "दुकान लोड नहीं हो सकी। अपना इंटरनेट देखें।",
+  "pageTitle": "{{title}} — मनशु किराना स्टोर",
+  "homeTitle": "मनशु किराना स्टोर — ताज़ा सामान घर तक",
+  "language": {
+    "label": "भाषा",
+    "en": "English",
+    "hi": "हिंदी",
+    "pillEn": "EN",
+    "pillHi": "हिं",
+    "switchTo": "भाषा बदलें। अभी: {{current}}"
+  },
+  "textSize": {
+    "label": "अक्षर का आकार",
+    "button": "अक्षर का आकार",
+    "normal": "सामान्य",
+    "large": "बड़ा",
+    "larger": "और बड़ा"
+  },
+  "firstVisit": {
+    "title": "भाषा चुनें / Choose language",
+    "subtitle": "आप इसे कभी भी पेज के ऊपर से बदल सकते हैं।",
+    "continueEn": "English",
+    "continueHi": "हिंदी"
+  },
+  "status": {
+    "waking": "दुकान का सर्वर चालू हो रहा है… कुछ देर बंद रहने के बाद इसमें एक मिनट तक लग सकता है।",
+    "paused": "अभी ऑर्डर बंद हैं: {{message}} आप सामान देख सकते हैं।",
+    "pausedDefault": "अभी हम ऑर्डर नहीं ले रहे हैं।",
+    "closedNow": "दुकान अभी बंद है",
+    "opens": "{{when}} खुलेगी",
+    "opensToday": "आज {{time}} बजे",
+    "opensTomorrow": "कल {{time}} बजे",
+    "opensDay": "{{day}} {{time}} बजे",
+    "scheduleLater": "आप अगली डिलीवरी के समय के लिए ऑर्डर कर सकते हैं।"
+  },
+  "comingSoon": {
+    "title": "{{title}} अभी बन रहा है",
+    "message": "यह पेज बिल्ड फ़ेज़ {{phase}} में आएगा। तब तक आपका कार्ट इसी फ़ोन में सुरक्षित है।",
+    "login": "लॉगिन और साइन अप",
+    "register": "साइन अप",
+    "checkout": "ऑर्डर करें"
+  },
+  "notFound": {
+    "title": "पेज नहीं मिला",
+    "message": "आप जो पेज ढूँढ रहे हैं वह हट गया है या मौजूद नहीं है।"
+  },
+  "footer": {
+    "about": "परिवार की किराना दुकान — ताज़ी सब्ज़ियाँ, राशन और रोज़ का सामान आपके घर तक, सही दाम पर।",
+    "shop": "खरीदें",
+    "help": "मदद",
+    "contact": "हमसे मिलें या बात करें",
+    "deliveryInfo": "डिलीवरी की जानकारी",
+    "refunds": "ऑर्डर रद्द करना और पैसे वापसी",
+    "support": "ग्राहक सहायता",
+    "aboutUs": "हमारे बारे में",
+    "terms": "नियम और शर्तें",
+    "privacy": "गोपनीयता नीति",
+    "rights": "© {{year}} {{name}}। सर्वाधिकार सुरक्षित।",
+    "taxesNote": "दामों में सभी टैक्स शामिल हैं। फ़ोटो सिर्फ़ पहचान के लिए हैं।",
+    "whatsapp": "व्हाट्सऐप पर बात करें",
+    "closed": "बंद"
+  }
+}

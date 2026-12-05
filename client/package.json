@@ -6,14 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "i18n:check": "node scripts/i18n-check.js"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",
     "axios": "^1.22.0",
+    "i18next": "^27.2.11",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
     "react-redux": "^9.3.1",
     "react-router": "^7.18.7"
   },

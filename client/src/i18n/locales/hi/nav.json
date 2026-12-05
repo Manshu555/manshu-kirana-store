@@ -1,0 +1,21 @@
+{
+  "primary": "मुख्य",
+  "home": "होम",
+  "categories": "श्रेणियाँ",
+  "search": "खोजें",
+  "wishlist": "पसंदीदा",
+  "cart": "कार्ट",
+  "login": "लॉगिन",
+  "loginSignup": "लॉगिन / साइन अप",
+  "myCart": "मेरा कार्ट",
+  "empty": "खाली",
+  "cartItems_one": "{{count}} सामान",
+  "cartItems_other": "{{count}} सामान",
+  "cartAria": "कार्ट, {{count}} सामान",
+  "wishlistAria": "पसंदीदा, {{count}} सामान",
+  "shopByCategory": "श्रेणी से खरीदें",
+  "deliverTo": "डिलीवरी यहाँ",
+  "selectPincode": "पिनकोड चुनें",
+  "pickupOnly": "{{pincode}} · सिर्फ़ दुकान से लें",
+  "change": "बदलें"
+}

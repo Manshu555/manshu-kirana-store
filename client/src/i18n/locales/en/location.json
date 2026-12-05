@@ -1,0 +1,12 @@
+{
+  "title": "Where should we deliver?",
+  "intro": "We deliver to selected pincodes around our store. Enter yours to check availability.",
+  "placeholder": "6-digit pincode",
+  "pincode": "Pincode",
+  "check": "Check",
+  "areas": "Areas we deliver to",
+  "pickupHint": "Outside our delivery area? Order online and pick up from the store counter.",
+  "DELIVERABLE": "We deliver to {{area}} ({{pincode}})",
+  "PICKUP_ONLY": "We don't deliver to {{pincode}} yet. You can still order for store pickup.",
+  "NOT_SERVED": "Sorry, we don't deliver to {{pincode}} yet."
+}

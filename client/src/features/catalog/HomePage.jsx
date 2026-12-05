@@ -1,11 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { HeroCarousel } from '../../components/home/HeroCarousel.jsx';
 import { PromoStrip } from '../../components/home/PromoStrip.jsx';
-import { CategoryGrid } from '../../components/home/CategoryGrid.jsx';
+import { PictureCategoryTiles } from '../../components/home/PictureCategoryTiles.jsx';
 import { ProductRail } from '../../components/product/ProductRail.jsx';
 import { ProductCardSkeleton, Skeleton } from '../../components/ui/Skeleton.jsx';
 import { ErrorState } from '../../components/ui/States.jsx';
+import { useErrorText } from '../../hooks/useErrorText.js';
 import { fetchCategories, fetchHomeSections } from './catalogSlice.js';
 import { fetchSettings } from '../store/storeSlice.js';
 
@@ -18,13 +20,17 @@ const VIEW_ALL = {
 
 export default function HomePage() {
   const dispatch = useDispatch();
+  const { t } = useTranslation('catalog');
+  const errorText = useErrorText();
   const home = useSelector((s) => s.catalog.home);
   const categories = useSelector((s) => s.catalog.categories);
   const settings = useSelector((s) => s.store.settings);
   const settingsStatus = useSelector((s) => s.store.status);
 
   useEffect(() => {
-    document.title = 'Manshu Kirana Store — Fresh groceries delivered';
+    document.title = t('common:homeTitle');
+  }, [t]);
+  useEffect(() => {
     if (home.status === 'idle') dispatch(fetchHomeSections());
   }, [dispatch, home.status]);
 
@@ -45,32 +51,35 @@ export default function HomePage() {
   if (home.status === 'failed' && settingsStatus === 'failed') {
     return (
       <div className="container-page py-10">
-        <ErrorState message={home.error || 'We could not load the store. Please check your connection.'} onRetry={retry} />
+        <ErrorState message={home.error ? errorText(home.error) : t('common:couldNotLoadStore')} onRetry={retry} />
       </div>
     );
   }
 
   return (
-    <div className="container-page space-y-2 pt-4 sm:pt-6">
-      {settings?.banners?.length ? (
-        <HeroCarousel banners={settings.banners} artFor={artFor} />
+    <div className="container-page space-y-2 pt-3 sm:pt-5">
+      {/* Picture-first navigation comes before promotions (§23.4) */}
+      {categories.status === 'failed' ? (
+        <div className="py-5">
+          <ErrorState message={errorText(categories.error)} onRetry={() => dispatch(fetchCategories())} />
+        </div>
       ) : (
-        <Skeleton className="h-[220px] w-full rounded-3xl sm:h-[280px] lg:h-[320px]" />
+        <PictureCategoryTiles categories={categories.items} loading={categories.status !== 'succeeded'} />
       )}
+
+      <div className="pt-2">
+        {settings?.banners?.length ? (
+          <HeroCarousel banners={settings.banners} artFor={artFor} />
+        ) : (
+          <Skeleton className="h-[220px] w-full rounded-3xl sm:h-[280px] lg:h-[320px]" />
+        )}
+      </div>
 
       <div className="pt-4">
         <PromoStrip />
       </div>
 
-      {categories.status === 'failed' ? (
-        <div className="py-5">
-          <ErrorState message={categories.error} onRetry={() => dispatch(fetchCategories())} />
-        </div>
-      ) : (
-        <CategoryGrid categories={categories.items} loading={categories.status !== 'succeeded'} />
-      )}
-
-      {home.status === 'failed' && <ErrorState message={home.error} onRetry={() => dispatch(fetchHomeSections())} />}
+      {home.status === 'failed' && <ErrorState message={errorText(home.error)} onRetry={() => dispatch(fetchHomeSections())} />}
       {(home.status === 'loading' || home.status === 'idle') &&
         [0, 1].map((k) => (
           <div key={k} className="py-6">
@@ -88,8 +97,8 @@ export default function HomePage() {
         home.items.map((section) => (
           <ProductRail
             key={section.key}
-            title={section.title}
-            subtitle={section.subtitle}
+            title={t(`sections.${section.key}.title`, { defaultValue: section.title })}
+            subtitle={t(`sections.${section.key}.subtitle`, { defaultValue: section.subtitle })}
             products={section.products}
             viewAllHref={VIEW_ALL[section.key]}
           />

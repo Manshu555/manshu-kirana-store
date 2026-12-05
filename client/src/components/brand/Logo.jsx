@@ -14,11 +14,13 @@ export function LogoMark({ className = 'h-10 w-10' }) {
   );
 }
 
-export function Logo({ className, compact = false, inverted = false }) {
+/** `tiny`: below 400px show only the mark (the name stays for screen readers). */
+export function Logo({ className, compact = false, inverted = false, tiny = false }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <LogoMark className={compact ? 'h-9 w-9' : 'h-10 w-10'} />
-      <span className="flex flex-col leading-none">
+      {tiny && <span className="sr-only min-[400px]:hidden">Manshu Kirana Store</span>}
+      <span className={cn('flex-col leading-none', tiny ? 'hidden min-[400px]:flex' : 'flex')}>
         <span className={cn('font-display text-[19px] font-extrabold tracking-tight', inverted ? 'text-white' : 'text-ink-900')}>
           Manshu
         </span>

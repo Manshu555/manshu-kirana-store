@@ -1,16 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { LoaderCircle, Search, X } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { get } from '../../api/client.js';
 import { useDebounce } from '../../hooks/useDebounce.js';
 import { CategoryIcon } from '../ui/CategoryIcon.jsx';
 import { ProductImage } from '../product/ProductImage.jsx';
 import { cn, formatPrice } from '../../utils/format.js';
+import { useLocalized } from '../../i18n/localized.js';
 
-const PLACEHOLDERS = ['Search "atta"', 'Search "milk"', 'Search "tomato"', 'Search "Maggi"', 'Search "dal"'];
 
 export function SearchBar({ className, autoFocus = false }) {
   const navigate = useNavigate();
+  const { t } = useTranslation('catalog');
+  const l = useLocalized();
+  const terms = t('searchBox.terms', { returnObjects: true });
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') || '');
   const [open, setOpen] = useState(false);
@@ -23,7 +27,7 @@ export function SearchBar({ className, autoFocus = false }) {
   const listId = useId();
 
   useEffect(() => {
-    const t = setInterval(() => setPh((i) => (i + 1) % PLACEHOLDERS.length), 2800);
+    const t = setInterval(() => setPh((i) => i + 1), 2800);
     return () => clearInterval(t);
   }, []);
 
@@ -98,20 +102,20 @@ export function SearchBar({ className, autoFocus = false }) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder={PLACEHOLDERS[ph]}
-          aria-label="Search for products, brands and categories"
+          placeholder={t('searchBox.placeholder', { term: Array.isArray(terms) ? terms[ph % terms.length] : '' })}
+          aria-label={t('searchBox.aria')}
           role="combobox"
           aria-expanded={Boolean(showPanel)}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          className="h-11 w-full rounded-xl border border-ink-200 bg-ink-100/50 pl-10 pr-10 text-[15px] text-ink-900 placeholder:text-ink-400 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 w-full rounded-xl border border-ink-300 bg-ink-100/50 pl-10 pr-11 text-base text-ink-900 placeholder:text-ink-500 transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100 [&::-webkit-search-cancel-button]:hidden"
         />
         {state.status === 'loading' ? (
           <LoaderCircle className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-400" aria-hidden="true" />
         ) : (
           query && (
-            <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-ink-400 hover:bg-ink-100" aria-label="Clear search">
+            <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label={t('searchBox.clear')}>
               <X className="h-4 w-4" />
             </button>
           )
@@ -121,8 +125,8 @@ export function SearchBar({ className, autoFocus = false }) {
       {showPanel && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 animate-pop overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-pop)]">
           {state.status === 'done' && state.data?.correctedQuery && options.length > 0 && (
-            <p className="border-b border-ink-100 px-4 py-2 text-xs text-ink-500">
-              Showing results for <span className="font-semibold text-ink-800">{state.data.correctedQuery}</span>
+            <p className="border-b border-ink-100 px-4 py-2 text-sm text-ink-700">
+              <Trans t={t} i18nKey="searchBox.showingFor" values={{ q: state.data.correctedQuery }} components={{ b: <span className="font-semibold text-ink-900" /> }} />
             </p>
           )}
           <ul id={listId} role="listbox" className="max-h-[60vh] overflow-y-auto py-1.5">
@@ -132,7 +136,7 @@ export function SearchBar({ className, autoFocus = false }) {
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onClick={() => go(o.href)}
-                  className={cn('flex w-full items-center gap-3 px-3.5 py-2 text-left', active === i && 'bg-brand-50')}
+                  className={cn('flex min-h-12 w-full items-center gap-3 px-3.5 py-2 text-left', active === i && 'bg-brand-50')}
                 >
                   {o.type === 'category' ? (
                     <>
@@ -140,15 +144,15 @@ export function SearchBar({ className, autoFocus = false }) {
                         <CategoryIcon name={o.item.icon} className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{o.item.name}</span>
-                        <span className="text-xs text-ink-500">Category</span>
+                        <span className="block truncate text-sm font-semibold">{l(o.item)}</span>
+                        <span className="text-xs text-ink-500">{t('searchBox.categoryLabel')}</span>
                       </span>
                     </>
                   ) : (
                     <>
-                      <ProductImage src={o.item.image} alt={o.item.name} size="sm" className="h-10 w-10 shrink-0 rounded-lg" />
+                      <ProductImage src={o.item.image} alt="" size="sm" className="h-10 w-10 shrink-0 rounded-lg" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{o.item.name}</span>
+                        <span className="block truncate text-sm font-semibold">{l(o.item)}</span>
                         <span className="text-xs text-ink-500">{o.item.brand}</span>
                       </span>
                       {o.item.fromPrice != null && (
@@ -161,17 +165,15 @@ export function SearchBar({ className, autoFocus = false }) {
             ))}
           </ul>
           {state.status === 'done' && options.length === 0 && (
-            <p className="px-4 py-5 text-center text-sm text-ink-500">
-              No matches for “{debounced}”. Try another spelling, like “atta” or “aata”.
-            </p>
+            <p className="px-4 py-5 text-center text-sm text-ink-500">{t('searchBox.noMatches', { q: debounced })}</p>
           )}
-          {state.status === 'error' && <p className="px-4 py-5 text-center text-sm text-red-600">Couldn’t load suggestions.</p>}
+          {state.status === 'error' && <p className="px-4 py-5 text-center text-sm text-red-700">{t('searchBox.error')}</p>}
           <button
             type="button"
             onClick={() => go(`/search?q=${encodeURIComponent(debounced)}`)}
-            className="flex w-full items-center gap-2 border-t border-ink-100 px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+            className="flex min-h-12 w-full items-center gap-2 border-t border-ink-100 px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-brand-50"
           >
-            <Search className="h-4 w-4" aria-hidden="true" /> See all results for “{debounced}”
+            <Search className="h-4 w-4" aria-hidden="true" /> {t('searchBox.seeAll', { q: debounced })}
           </button>
         </div>
       )}

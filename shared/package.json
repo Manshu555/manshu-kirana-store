@@ -1,0 +1,22 @@
+{
+  "name": "@mks/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Units, quantities, limits and price arithmetic shared by the Manshu Kirana Store client and server",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./units": "./units.js",
+    "./quantity": "./quantity.js",
+    "./pricing": "./pricing.js",
+    "./limits": "./limits.js",
+    "./looseRules": "./looseRules.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "*"
+  }
+}

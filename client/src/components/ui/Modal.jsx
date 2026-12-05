@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../utils/format.js';
 
 function useLockScroll(open) {
@@ -24,6 +25,7 @@ function useEscape(open, onClose) {
 }
 
 export function Modal({ open, onClose, title, children, className }) {
+  const { t } = useTranslation();
   const ref = useRef(null);
   useLockScroll(open);
   useEscape(open, onClose);
@@ -48,7 +50,7 @@ export function Modal({ open, onClose, title, children, className }) {
       >
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label="Close">
+          <button onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label={t('close')}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -60,6 +62,7 @@ export function Modal({ open, onClose, title, children, className }) {
 }
 
 export function Drawer({ open, onClose, title, children, footer }) {
+  const { t } = useTranslation();
   useLockScroll(open);
   useEscape(open, onClose);
   if (!open) return null;
@@ -74,7 +77,7 @@ export function Drawer({ open, onClose, title, children, footer }) {
       >
         <header className="flex items-center justify-between border-b border-ink-100 bg-white px-5 py-4">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label="Close">
+          <button onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label={t('close')}>
             <X className="h-5 w-5" />
           </button>
         </header>

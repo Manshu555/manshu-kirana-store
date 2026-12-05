@@ -1,0 +1,21 @@
+{
+  "primary": "Primary",
+  "home": "Home",
+  "categories": "Categories",
+  "search": "Search",
+  "wishlist": "Wishlist",
+  "cart": "Cart",
+  "login": "Login",
+  "loginSignup": "Login / Sign up",
+  "myCart": "My cart",
+  "empty": "Empty",
+  "cartItems_one": "{{count}} item",
+  "cartItems_other": "{{count}} items",
+  "cartAria": "Cart, {{count}} items",
+  "wishlistAria": "Wishlist, {{count}} items",
+  "shopByCategory": "Shop by category",
+  "deliverTo": "Deliver to",
+  "selectPincode": "Select pincode",
+  "pickupOnly": "{{pincode}} · pickup only",
+  "change": "change"
+}

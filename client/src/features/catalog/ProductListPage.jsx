@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { SearchX, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocalized } from '../../i18n/localized.js';
+import { useErrorText } from '../../hooks/useErrorText.js';
 import { ProductGrid } from '../../components/product/ProductGrid.jsx';
 import { EmptyState, ErrorState } from '../../components/ui/States.jsx';
 import { SearchBar } from '../../components/layout/SearchBar.jsx';
@@ -13,14 +16,7 @@ import { ActiveFilters } from '../../components/catalog/ActiveFilters.jsx';
 import { InfiniteSentinel } from '../../components/catalog/InfiniteSentinel.jsx';
 import { useProductListing } from './useProductListing.js';
 
-const SORT_OPTIONS = [
-  ['relevance', 'Relevance'],
-  ['popular', 'Popularity'],
-  ['price_asc', 'Price: low to high'],
-  ['price_desc', 'Price: high to low'],
-  ['newest', 'Newest first'],
-  ['discount', 'Biggest discount'],
-];
+const SORT_OPTIONS = ['relevance', 'popular', 'price_asc', 'price_desc', 'newest', 'discount'];
 
 const num = (v) => (v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
@@ -36,6 +32,7 @@ function readFilters(params, slug) {
 }
 
 function FilterSheet({ open, onClose, total, loading, children }) {
+  const { t } = useTranslation('catalog');
   useEffect(() => {
     if (!open) return undefined;
     const prev = document.body.style.overflow;
@@ -51,17 +48,17 @@ function FilterSheet({ open, onClose, total, loading, children }) {
   return createPortal(
     <div className="fixed inset-0 z-[60] lg:hidden">
       <div className="absolute inset-0 animate-fade-in bg-ink-900/40" onClick={onClose} aria-hidden="true" />
-      <div role="dialog" aria-modal="true" aria-label="Filters" className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] animate-pop flex-col rounded-t-3xl bg-white">
+      <div role="dialog" aria-modal="true" aria-label={t('list.filters')} className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] animate-pop flex-col rounded-t-3xl bg-white">
         <header className="flex items-center justify-between border-b border-ink-100 px-5 py-4">
-          <h2 className="text-lg font-bold">Filters</h2>
-          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label="Close filters">
+          <h2 className="text-lg font-bold">{t('list.filters')}</h2>
+          <button onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full text-ink-500 hover:bg-ink-100" aria-label={t('list.closeFilters')}>
             <X className="h-5 w-5" />
           </button>
         </header>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
         <footer className="border-t border-ink-100 p-4 pb-safe">
           <Button size="lg" className="w-full" onClick={onClose} loading={loading}>
-            Show {total} product{total === 1 ? '' : 's'}
+            {t('list.showProducts', { count: total })}
           </Button>
         </footer>
       </div>
@@ -75,6 +72,9 @@ export default function ProductListPage({ mode = 'all' }) {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const { t } = useTranslation('catalog');
+  const l = useLocalized();
+  const errorText = useErrorText();
   const q = (params.get('q') || '').trim();
   const sort = params.get('sort') || '';
   const filters = useMemo(() => readFilters(params, mode === 'category' ? slug : null), [params, slug, mode]);
@@ -97,16 +97,16 @@ export default function ProductListPage({ mode = 'all' }) {
 
   const title =
     mode === 'category'
-      ? category?.name || 'Category'
+      ? (category && l(category)) || t('list.category')
       : mode === 'search'
         ? q
-          ? `Results for “${search?.correctedQuery || q}”`
-          : 'Search'
-        : 'All products';
+          ? t('list.resultsFor', { q: search?.correctedQuery || q })
+          : t('list.search')
+        : t('list.allProducts');
 
   useEffect(() => {
-    document.title = `${title} — Manshu Kirana Store`;
-  }, [title]);
+    document.title = t('common:pageTitle', { title });
+  }, [title, t]);
 
   const update = useCallback(
     (patch) => {
@@ -136,20 +136,21 @@ export default function ProductListPage({ mode = 'all' }) {
     (filters.inStock ? 1 : 0) +
     (mode !== 'category' && filters.category ? 1 : 0);
 
-  const categoryName = facets?.categories?.find((c) => c.slug === filters.category)?.name;
-  const sortOptions = SORT_OPTIONS.filter(([v]) => v !== 'relevance' || mode === 'search');
+  const categoryFacet = facets?.categories?.find((c) => c.slug === filters.category);
+  const categoryName = categoryFacet ? l(categoryFacet) : null;
+  const sortOptions = SORT_OPTIONS.filter((v) => v !== 'relevance' || mode === 'search');
   const effectiveSort = sort || listing.sort || (mode === 'search' ? 'relevance' : 'popular');
 
   if (needsQuery) {
     return (
       <div className="container-page py-6">
-        <h1 className="text-2xl font-extrabold">Search</h1>
+        <h1 className="text-2xl font-extrabold">{t('list.search')}</h1>
         <SearchBar className="mt-4 md:hidden" autoFocus />
-        <p className="mt-6 text-sm text-ink-500">Search by product, brand or category — for example “atta”, “Amul” or “snacks”.</p>
+        <p className="mt-6 text-[15px] text-ink-500">{t('list.searchHint')}</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {['atta', 'milk', 'tomato', 'Maggi', 'dal', 'biscuit', 'detergent'].map((t) => (
-            <Link key={t} to={`/search?q=${encodeURIComponent(t)}`} className="rounded-full border border-ink-200 bg-white px-3.5 py-1.5 text-sm font-medium text-ink-700 hover:border-brand-400 hover:bg-brand-50">
-              {t}
+          {t('searchBox.chips', { returnObjects: true }).map((term) => (
+            <Link key={term} to={`/search?q=${encodeURIComponent(term)}`} className="inline-flex min-h-11 items-center rounded-full border border-ink-200 bg-white px-4 text-[15px] font-medium text-ink-700 hover:border-brand-400 hover:bg-brand-50">
+              {term}
             </Link>
           ))}
         </div>
@@ -169,12 +170,12 @@ export default function ProductListPage({ mode = 'all' }) {
 
   return (
     <div className="container-page py-5 sm:py-6">
-      <nav aria-label="Breadcrumb" className="text-xs text-ink-500">
-        <Link to="/" className="hover:text-brand-700">Home</Link>
+      <nav aria-label={t('product:breadcrumb')} className="text-sm text-ink-500">
+        <Link to="/" className="hover:text-brand-700">{t('common:home')}</Link>
         {mode === 'category' && (
           <>
             <span className="mx-1.5">/</span>
-            <Link to="/categories" className="hover:text-brand-700">Categories</Link>
+            <Link to="/categories" className="hover:text-brand-700">{t('common:categories')}</Link>
           </>
         )}
         <span className="mx-1.5">/</span>
@@ -188,27 +189,26 @@ export default function ProductListPage({ mode = 'all' }) {
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-extrabold sm:text-2xl">
+          <h1 className="text-xl font-extrabold sm:text-2xl">
             {status === 'loading' && !category && mode === 'category' ? <Skeleton className="h-7 w-48" /> : title}
           </h1>
-          <p className="text-sm text-ink-500">
-            {status === 'succeeded' ? `${total} product${total === 1 ? '' : 's'}` : mode === 'category' ? category?.description || ' ' : ' '}
+          <p className="text-[15px] text-ink-500">
+            {status === 'succeeded' ? t('list.count', { count: total }) : mode === 'category' ? (category && l(category, 'description')) || ' ' : ' '}
           </p>
         </div>
       </div>
 
       {search?.correctedQuery && (
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-saffron-50 px-3.5 py-2.5 text-sm text-ink-700" role="status">
-          <Sparkles className="h-4 w-4 shrink-0 text-saffron-600" aria-hidden="true" />
+          <Sparkles className="h-4 w-4 shrink-0 text-saffron-700" aria-hidden="true" />
           <span>
-            No exact matches for “<span className="font-semibold">{search.query}</span>”. Showing results for “
-            <span className="font-semibold">{search.correctedQuery}</span>”.
+            <Trans t={t} i18nKey="list.corrected" values={{ query: search.query, corrected: search.correctedQuery }} components={{ b: <span className="font-semibold" /> }} />
           </span>
         </p>
       )}
 
       <div className="mt-5 lg:grid lg:grid-cols-[248px_1fr] lg:gap-6">
-        <aside className="hidden lg:block" aria-label="Filters">
+        <aside className="hidden lg:block" aria-label={t('list.filters')}>
           <div className="sticky top-[150px] max-h-[calc(100dvh-170px)] overflow-y-auto rounded-2xl border border-ink-100 bg-white p-4">
             {facets ? filtersPanel : <Skeleton className="h-72 w-full" />}
           </div>
@@ -220,25 +220,25 @@ export default function ProductListPage({ mode = 'all' }) {
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-ink-200 bg-white px-3.5 text-sm font-semibold text-ink-900 lg:hidden"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-ink-300 bg-white px-3.5 text-[15px] font-semibold text-ink-900 lg:hidden"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              Filters
-              {activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1 text-[11px] text-white">{activeCount}</span>}
+              {t('list.filters')}
+              {activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-700 px-1 text-[11px] text-white">{activeCount}</span>}
             </button>
             <div className="hidden min-w-0 flex-1 lg:block">
               <ActiveFilters value={filters} categoryName={mode !== 'category' ? categoryName : null} onChange={update} onClearAll={clearAll} />
             </div>
             <label className="ml-auto flex items-center gap-2 text-sm">
-              <span className="hidden text-ink-500 sm:inline">Sort by</span>
+              <span className="hidden text-ink-500 sm:inline">{t('list.sortBy')}</span>
               <select
                 value={effectiveSort}
                 onChange={(e) => update({ sort: e.target.value })}
-                aria-label="Sort products"
-                className="h-10 rounded-xl border border-ink-200 bg-white px-3 font-semibold text-ink-900 focus:border-brand-500 focus:outline-none"
+                aria-label={t('list.sortAria')}
+                className="min-h-11 max-w-[11.5rem] rounded-xl border border-ink-300 bg-white px-3 font-semibold text-ink-900 focus:border-brand-500 focus:outline-none"
               >
-                {sortOptions.map(([v, l]) => (
-                  <option key={v} value={v}>{l}</option>
+                {sortOptions.map((v) => (
+                  <option key={v} value={v}>{t(`sort.${v}`)}</option>
                 ))}
               </select>
             </label>
@@ -248,28 +248,24 @@ export default function ProductListPage({ mode = 'all' }) {
           </div>
 
           {status === 'failed' ? (
-            <ErrorState message={listing.error} onRetry={listing.retry} />
+            <ErrorState message={errorText(listing.error)} onRetry={listing.retry} />
           ) : status === 'succeeded' && items.length === 0 ? (
             activeCount > 0 ? (
               <EmptyState
                 icon={SlidersHorizontal}
-                title="No products match these filters"
-                message="Try removing a filter or widening the price range."
-                action={<Button variant="secondary" onClick={clearAll}>Clear all filters</Button>}
+                title={t('list.noMatchTitle')}
+                message={t('list.noMatchText')}
+                action={<Button variant="secondary" onClick={clearAll}>{t('list.clearFilters')}</Button>}
               />
             ) : (
               <EmptyState
                 icon={SearchX}
-                title={mode === 'search' ? `No results for “${q}”` : 'No products here yet'}
-                message={
-                  mode === 'search'
-                    ? 'Check the spelling or try a simpler word — like “atta”, “milk” or “biscuit”. You can also browse by category.'
-                    : 'We are restocking this shelf. Please check back soon.'
-                }
+                title={mode === 'search' ? t('list.noResultsTitle', { q }) : t('list.emptyShelfTitle')}
+                message={mode === 'search' ? t('list.noResultsText') : t('list.emptyShelfText')}
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Button as={Link} to="/categories" variant="secondary">Browse categories</Button>
-                    <Button as={Link} to="/">Back to home</Button>
+                    <Button as={Link} to="/categories" variant="secondary">{t('common:browseCategories')}</Button>
+                    <Button as={Link} to="/">{t('common:backToHome')}</Button>
                   </div>
                 }
               />

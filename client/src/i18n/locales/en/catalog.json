@@ -1,0 +1,112 @@
+{
+  "sections": {
+    "best-sellers": { "title": "Best Sellers", "subtitle": "What the neighbourhood buys most" },
+    "special-offers": { "title": "Special Offers", "subtitle": "Biggest savings this week" },
+    "daily-essentials": { "title": "Daily Essentials", "subtitle": "Milk, bread, atta and more" },
+    "popular": { "title": "Popular Products", "subtitle": "Trusted brands, everyday prices" },
+    "fresh-arrivals": { "title": "Fresh Arrivals", "subtitle": "Newly stocked on our shelves" },
+    "recommended": { "title": "Recommended for You", "subtitle": "Hand-picked by the store" }
+  },
+  "tiles": {
+    "heading": "What do you need today?",
+    "aria": "Shop by category — pictures"
+  },
+  "hero": {
+    "aria": "Offers and promotions",
+    "slide": "{{n}} of {{count}}",
+    "prev": "Previous offer",
+    "next": "Next offer",
+    "goTo": "Go to offer {{n}}",
+    "shopNow": "Shop now"
+  },
+  "promo": {
+    "aria": "Why shop with us",
+    "freeAbove": "Free delivery above {{amount}}",
+    "homeDelivery": "Home delivery",
+    "otherwiseFee": "Otherwise {{fee}} per order",
+    "noFee": "No delivery charges",
+    "slotTitle": "Pick a delivery slot",
+    "slotFrom": "Slots from {{time}}, morning to evening",
+    "slotAny": "Morning, afternoon or evening",
+    "pickupTitle": "Store pickup available",
+    "pickupText": "Order online, collect at the counter",
+    "codTitle": "Cash on delivery",
+    "codText": "Pay when your order arrives"
+  },
+  "list": {
+    "allProducts": "All products",
+    "category": "Category",
+    "search": "Search",
+    "resultsFor": "Results for “{{q}}”",
+    "count_one": "{{count}} product",
+    "count_other": "{{count}} products",
+    "corrected": "No exact matches for “<b>{{query}}</b>”. Showing results for “<b>{{corrected}}</b>”.",
+    "searchHint": "Search by product, brand or category — for example “atta”, “Amul” or “snacks”.",
+    "filters": "Filters",
+    "closeFilters": "Close filters",
+    "showProducts_one": "Show {{count}} product",
+    "showProducts_other": "Show {{count}} products",
+    "sortBy": "Sort by",
+    "sortAria": "Sort products",
+    "noMatchTitle": "No products match these filters",
+    "noMatchText": "Try removing a filter or widening the price range.",
+    "clearFilters": "Clear all filters",
+    "noResultsTitle": "No results for “{{q}}”",
+    "noResultsText": "Check the spelling or try a simpler word — like “atta”, “milk” or “biscuit”. You can also browse by category.",
+    "emptyShelfTitle": "No products here yet",
+    "emptyShelfText": "We are restocking this shelf. Please check back soon.",
+    "showing": "Showing {{shown}} of {{total}} products",
+    "loadMore": "Load more products",
+    "retryMore": "Retry loading more",
+    "loadingMore": "Loading more products",
+    "end": "You’ve reached the end"
+  },
+  "sort": {
+    "relevance": "Relevance",
+    "popular": "Popularity",
+    "price_asc": "Price: low to high",
+    "price_desc": "Price: high to low",
+    "newest": "Newest first",
+    "discount": "Biggest discount",
+    "name": "Name"
+  },
+  "filters": {
+    "category": "Category",
+    "allCategories": "← All categories",
+    "availability": "Availability",
+    "inStockOnly": "In stock only",
+    "brand": "Brand",
+    "searchBrands": "Search brands",
+    "noBrand": "No brand matches “{{q}}”",
+    "showFewer": "Show fewer",
+    "showAllBrands": "Show all {{count}} brands",
+    "price": "Price",
+    "under": "Under ₹{{max}}",
+    "between": "₹{{min}} – ₹{{max}}",
+    "above": "Above ₹{{min}}",
+    "minPrice": "Minimum price in rupees",
+    "maxPrice": "Maximum price in rupees",
+    "range": "Prices here range {{min}} – {{max}}",
+    "active": "Active filters",
+    "remove": "Remove filter {{label}}",
+    "inStock": "In stock"
+  },
+  "searchBox": {
+    "placeholder": "Search “{{term}}”",
+    "aria": "Search for products, brands and categories",
+    "clear": "Clear search",
+    "showingFor": "Showing results for <b>{{q}}</b>",
+    "categoryLabel": "Category",
+    "noMatches": "No matches for “{{q}}”. Try another spelling, like “atta” or “aata”.",
+    "error": "Couldn’t load suggestions.",
+    "seeAll": "See all results for “{{q}}”",
+    "terms": ["atta", "milk", "tomato", "Maggi", "dal"],
+    "chips": ["atta", "milk", "tomato", "Maggi", "dal", "biscuit", "detergent"]
+  },
+  "wishlist": {
+    "title": "My wishlist",
+    "note": "Saved on this device. Log in (coming soon) to keep it across devices.",
+    "emptyTitle": "Your wishlist is empty",
+    "emptyText": "Tap the heart on any product to save it here."
+  }
+}

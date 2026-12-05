@@ -33,6 +33,21 @@ function settle() {
   }
 }
 
+/**
+ * Normalised API error: English `message` (fallback), stable `code` and `params`
+ * that the UI translates with t(`errors:${code}`) — see useErrorText().
+ */
+export class ApiRequestError extends Error {
+  constructor(message, { status, code, params, details } = {}) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.code = code;
+    this.params = params;
+    this.details = details;
+  }
+}
+
 api.interceptors.response.use(
   (res) => {
     settle();
@@ -40,17 +55,27 @@ api.interceptors.response.use(
   },
   (error) => {
     settle();
+    if (axios.isCancel(error)) return Promise.reject(Object.assign(new Error('canceled'), { code: 'CANCELED' }));
+    const body = error.response?.data;
+    const code =
+      body?.code ||
+      (error.code === 'ECONNABORTED' ? 'TIMEOUT' : !error.response ? 'NETWORK_ERROR' : error.response.status >= 500 ? 'SERVER_ERROR' : 'BAD_REQUEST');
     const message =
-      error.response?.data?.message ||
-      (error.code === 'ECONNABORTED'
+      body?.message ||
+      (code === 'TIMEOUT'
         ? 'The server is taking too long to respond. Please try again.'
-        : error.message === 'Network Error'
+        : code === 'NETWORK_ERROR'
           ? 'Cannot reach the store server. Check your connection and try again.'
           : 'Something went wrong. Please try again.');
-    return Promise.reject(Object.assign(new Error(message), { status: error.response?.status, details: error.response?.data?.details }));
+    return Promise.reject(
+      new ApiRequestError(message, { status: error.response?.status, code, params: body?.params, details: body?.details }),
+    );
   },
 );
 
 /** Unwraps the {success, data} envelope. */
 export const get = (url, config) => api.get(url, config).then((r) => r.data.data);
 export const post = (url, body, config) => api.post(url, body, config).then((r) => r.data.data);
+export const put = (url, body, config) => api.put(url, body, config).then((r) => r.data.data);
+export const patch = (url, body, config) => api.patch(url, body, config).then((r) => r.data.data);
+export const del = (url, config) => api.delete(url, config).then((r) => r.data.data);

@@ -34,6 +34,11 @@ const bannerSchema = new mongoose.Schema(
     title: { type: String, required: true },
     subtitle: String,
     ctaLabel: { type: String, default: 'Shop now' },
+    // Hindi (Rev 3)
+    eyebrowHi: String,
+    titleHi: String,
+    subtitleHi: String,
+    ctaLabelHi: String,
     ctaLink: { type: String, default: '/products' },
     image: String,
     theme: { type: String, enum: ['green', 'saffron', 'leaf', 'cream'], default: 'green' },
@@ -47,6 +52,12 @@ const storeSettingsSchema = new mongoose.Schema(
     _id: { type: String, default: 'store' }, // singleton
     storeName: { type: String, default: 'Manshu Kirana Store' },
     tagline: { type: String, default: 'Fresh groceries from your neighbourhood store' },
+    storeNameHi: { type: String, default: 'मनशु किराना स्टोर' },
+    taglineHi: { type: String, default: 'आपके मोहल्ले की दुकान से ताज़ा सामान' },
+    // Language (Rev 3)
+    defaultLanguage: { type: String, enum: ['en', 'hi'], default: 'en' },
+    showFirstVisitLanguagePrompt: { type: Boolean, default: true },
+    showSecondLanguageOnTiles: { type: Boolean, default: true },
     logoUrl: { type: String, default: '' },
     contactPhone: { type: String, default: '' },
     whatsappNumber: { type: String, default: '' },
@@ -59,6 +70,7 @@ const storeSettingsSchema = new mongoose.Schema(
     mode: { type: String, enum: ['auto', 'force_open', 'force_closed'], default: 'auto' },
     ordersPaused: { type: Boolean, default: false },
     pauseMessage: { type: String, default: '' },
+    pauseMessageHi: { type: String, default: '' },
     pausedUntil: { type: Date, default: null },
 
     timezone: { type: String, default: 'Asia/Kolkata' },
@@ -88,6 +100,7 @@ const storeSettingsSchema = new mongoose.Schema(
     // Pickup
     pickupEnabled: { type: Boolean, default: true },
     pickupInstructions: { type: String, default: '' },
+    pickupInstructionsHi: { type: String, default: '' },
     pickupAddress: { type: String, default: '' },
     pickupWindows: [windowSchema],
 

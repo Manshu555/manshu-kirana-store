@@ -54,8 +54,9 @@ function nextOpening(settings, now) {
     const hours = hoursFor(settings, day);
     if (!hours || hours.closed || isClosedDate(settings, date)) continue;
     if (offset === 0 && base.minutes >= toMinutes(hours.open)) continue;
-    const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : day[0].toUpperCase() + day.slice(1);
-    return `${when} at ${fmt12(hours.open)}`;
+    const when = offset === 0 ? 'today' : offset === 1 ? 'tomorrow' : 'day';
+    const label = when === 'day' ? day[0].toUpperCase() + day.slice(1) : when;
+    return { label: `${label} at ${fmt12(hours.open)}`, parts: { when, day, time: hours.open } };
   }
   return null;
 }
@@ -89,6 +90,7 @@ export function computeStoreStatus(settings, now = new Date()) {
   const pausedActive =
     settings.ordersPaused && (!settings.pausedUntil || new Date(settings.pausedUntil) > now);
 
+  const next = isOpen ? null : nextOpening(settings, now);
   const acceptingOrders =
     !pausedActive && settings.mode !== 'force_closed' && (isOpen || settings.acceptOrdersWhenClosed);
 
@@ -97,9 +99,13 @@ export function computeStoreStatus(settings, now = new Date()) {
     reason,
     holidayReason: holiday?.reason || null,
     todayHours: hours && !hours.closed ? { open: fmt12(hours.open), close: fmt12(hours.close) } : null,
-    nextOpening: isOpen ? null : nextOpening(settings, now),
+    nextOpening: isOpen ? null : (next?.label ?? null),
+    // structured form for translated labels (Rev 3): { when: today|tomorrow|day, day: mon…, time: "07:00" }
+    nextOpeningParts: isOpen ? null : (next?.parts ?? null),
+    todayHoursRaw: hours && !hours.closed ? { open: hours.open, close: hours.close } : null,
     ordersPaused: Boolean(pausedActive),
     pauseMessage: pausedActive ? settings.pauseMessage || 'We are not taking orders right now.' : null,
+    pauseMessageHi: pausedActive ? settings.pauseMessageHi || null : null,
     pausedUntil: pausedActive ? settings.pausedUntil : null,
     acceptingOrders,
     schedulesForLater: acceptingOrders && !isOpen,

@@ -37,10 +37,10 @@ export function createApp() {
     '/api',
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: env.isTest ? 10000 : 600,
+      limit: env.isProd ? 600 : 10000, // production cap; dev and test runs are local and bursty
       standardHeaders: 'draft-8',
       legacyHeaders: false,
-      message: { success: false, message: 'Too many requests. Please slow down and try again shortly.' },
+      message: { success: false, code: 'RATE_LIMITED', message: 'Too many requests. Please slow down and try again shortly.' },
     }),
   );
 

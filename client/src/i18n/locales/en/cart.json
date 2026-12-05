@@ -1,0 +1,24 @@
+{
+  "title": "My cart",
+  "titleCount": "My cart ({{count}})",
+  "itemsTotal": "Items total",
+  "youSave": "You save",
+  "deliveryEstimate": "Delivery (estimate)",
+  "recheck": "Prices, offers and delivery charges are re-checked by the store at checkout.",
+  "minOrder": "Minimum order is {{min}}. Add {{more}} more to check out.",
+  "proceed": "Proceed to checkout · {{total}}",
+  "emptyTitle": "Your cart is empty",
+  "emptyText": "Add fresh fruits, vegetables and daily essentials to get started.",
+  "addMoreFree": "Add {{amount}} more for FREE delivery",
+  "gotFree": "Yay! You get FREE delivery",
+  "remove": "Remove {{name}} from cart",
+  "removeOne": "Remove one {{name}}",
+  "addOne": "Add one more {{name}}",
+  "maxQty": "Maximum available quantity reached",
+  "added": "Added to cart",
+  "notice": {
+    "OUT_OF_STOCK": "{{name}} is out of stock",
+    "MAX_QTY": "Only {{max}} of {{name}} ({{label}}) can be added",
+    "ADDED": "{{name}} added to cart"
+  }
+}

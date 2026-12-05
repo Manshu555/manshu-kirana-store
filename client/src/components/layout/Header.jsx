@@ -1,16 +1,39 @@
 import { Link } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { Heart, ShoppingCart, User } from 'lucide-react';
 import { Logo } from '../brand/Logo.jsx';
 import { SearchBar } from './SearchBar.jsx';
 import { LocationSelector } from './LocationSelector.jsx';
 import { CategoryNav } from './CategoryNav.jsx';
 import { StoreStatusBanner } from './StoreStatusBanner.jsx';
+import { LanguageSwitcher } from '../prefs/LanguageSwitcher.jsx';
+import { TextSizeToggle } from '../prefs/TextSizeToggle.jsx';
 import { openCart, selectCartCount, selectCartTotals } from '../../features/cart/cartSlice.js';
 import { formatPrice } from '../../utils/format.js';
 
+/** Icon + short label action (never icon-only for customers, §7). */
+function HeaderAction({ to, Icon, label, badge, ariaLabel }) {
+  return (
+    <Link
+      to={to}
+      aria-label={ariaLabel}
+      className="relative flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-ink-700 hover:bg-ink-100/70"
+    >
+      <Icon className="h-5 w-5" aria-hidden="true" />
+      <span className="text-[11px] font-semibold leading-tight">{label}</span>
+      {badge > 0 && (
+        <span aria-hidden="true" className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+          {badge}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function Header() {
   const dispatch = useDispatch();
+  const { t } = useTranslation('nav');
   const count = useSelector(selectCartCount);
   const { subtotal } = useSelector(selectCartTotals);
   const wishCount = useSelector((s) => s.wishlist.ids.length);
@@ -19,58 +42,46 @@ export function Header() {
     <header className="sticky top-0 z-40 bg-white/95 shadow-[0_1px_0_rgb(0_0_0/0.04)] backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <StoreStatusBanner />
       <div className="container-page">
-        <div className="flex h-16 items-center gap-2 sm:gap-4 lg:h-[72px]">
-          <Link to="/" className="shrink-0 rounded-lg" aria-label="Manshu Kirana Store home">
-            <Logo compact />
+        <div className="flex h-16 items-center gap-2 sm:gap-3 lg:h-[72px]">
+          <Link to="/" className="shrink-0 rounded-lg">
+            <Logo compact tiny />
+            <span className="sr-only">, {t('common:home')}</span>
           </Link>
 
           <div className="hidden md:block">
             <LocationSelector />
           </div>
 
-          <SearchBar className="hidden flex-1 md:block" />
+          <SearchBar className="hidden flex-1 lg:block" />
 
-          <div className="ml-auto flex items-center gap-1 md:ml-0">
-            <div className="md:hidden">
+          <div className="ml-auto flex min-w-0 items-center gap-1 lg:ml-0">
+            <div className="min-w-0 md:hidden">
               <LocationSelector compact />
             </div>
-            <Link
-              to="/login"
-              className="hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-700 hover:bg-ink-100/70 sm:flex"
-            >
-              <User className="h-5 w-5" aria-hidden="true" />
-              <span className="hidden lg:inline">Login / Sign up</span>
-            </Link>
-            <Link
-              to="/wishlist"
-              className="relative hidden h-10 w-10 place-items-center rounded-xl text-ink-700 hover:bg-ink-100/70 md:grid"
-              aria-label={`Wishlist, ${wishCount} items`}
-            >
-              <Heart className="h-5 w-5" aria-hidden="true" />
-              {wishCount > 0 && (
-                <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-                  {wishCount}
-                </span>
-              )}
-            </Link>
+            <LanguageSwitcher />
+            <TextSizeToggle className="hidden lg:block" />
+            <div className="hidden lg:block">
+              <HeaderAction to="/login" Icon={User} label={t('login')} />
+            </div>
+            <div className="hidden md:block">
+              <HeaderAction to="/wishlist" Icon={Heart} label={t('wishlist')} badge={wishCount} ariaLabel={t('wishlistAria', { count: wishCount })} />
+            </div>
             <button
               type="button"
               onClick={() => dispatch(openCart())}
-              className="hidden h-11 items-center gap-2.5 rounded-xl bg-brand-600 pl-3 pr-4 text-white shadow-sm transition hover:bg-brand-700 md:flex"
-              aria-label={`Cart, ${count} items`}
+              className="hidden min-h-12 items-center gap-2.5 rounded-xl bg-brand-700 pl-3 pr-4 text-white shadow-sm transition hover:bg-brand-800 md:flex"
             >
-              <span className="relative">
-                <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="flex flex-col items-start leading-none">
-                <span className="text-[11px] font-medium text-brand-100">{count ? `${count} item${count > 1 ? 's' : ''}` : 'My cart'}</span>
-                <span className="mt-0.5 text-sm font-bold tabular">{count ? formatPrice(subtotal) : 'Empty'}</span>
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              <span className="flex flex-col items-start leading-tight">
+                <span className="whitespace-nowrap text-[12px] font-medium text-white/90">{count ? t('cartItems', { count }) : t('myCart')}</span>
+                <span className="whitespace-nowrap text-sm font-bold tabular">{count ? formatPrice(subtotal) : t('empty')}</span>
               </span>
             </button>
           </div>
         </div>
-        <div className="pb-3 md:hidden">
-          <SearchBar />
+        <div className="flex items-center gap-2 pb-3 lg:hidden">
+          <SearchBar className="flex-1" />
+          <TextSizeToggle />
         </div>
       </div>
       <CategoryNav />

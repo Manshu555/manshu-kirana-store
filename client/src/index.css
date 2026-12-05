@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
 
   /* Brand — fresh grocery green */
   --color-brand-50: #eef8f0;
@@ -68,11 +68,18 @@
   body {
     @apply bg-surface font-sans text-ink-900 antialiased;
   }
+  /* Devanagari matras sit above/below the line: give Hindi text room (§22.3) */
+  :lang(hi) body {
+    line-height: 1.6;
+  }
+  :lang(hi) h1, :lang(hi) h2, :lang(hi) h3 {
+    line-height: 1.45;
+  }
   h1, h2, h3, h4 {
     @apply font-display tracking-tight;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    @apply outline-3 outline-offset-2 outline-brand-700;
   }
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;

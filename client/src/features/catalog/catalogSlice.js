@@ -27,7 +27,7 @@ const slice = createSlice({
         })
         .addCase(thunk.rejected, (s, a) => {
           s[key].status = 'failed';
-          s[key].error = a.error.message;
+          s[key].error = a.error;
         });
     }
   },

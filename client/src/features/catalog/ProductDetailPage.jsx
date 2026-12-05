@@ -12,13 +12,19 @@ import { EmptyState, ErrorState } from '../../components/ui/States.jsx';
 import { addItem, decrementItem, incrementItem, MAX_PER_ITEM, selectQtyByVariant } from '../cart/cartSlice.js';
 import { toggleWishlist } from '../wishlist/wishlistSlice.js';
 import { cn, formatPrice } from '../../utils/format.js';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocalized } from '../../i18n/localized.js';
+import { useVariantLabel } from '../../i18n/variantLabel.js';
+import { formatWindow } from '../../i18n/formatters.js';
+import { useErrorText } from '../../hooks/useErrorText.js';
 
-function Gallery({ images, name, tint }) {
+function Gallery({ images, alts, name, tint }) {
+  const { t, i18n } = useTranslation('product');
   const [active, setActive] = useState(0);
   const src = images[active] || images[0];
   return (
     <div>
-      <ProductImage src={src} alt={name} tint={tint} className="aspect-square w-full rounded-3xl" imgClassName="p-8 sm:p-12" />
+      <ProductImage src={src} alt={(i18n.language === 'hi' ? alts?.[active]?.hi : alts?.[active]?.en) || name} label={name} tint={tint} className="aspect-square w-full rounded-3xl" imgClassName="p-8 sm:p-12" />
       {images.length > 1 && (
         <div className="mt-3 flex gap-2">
           {images.map((img, i) => (
@@ -26,9 +32,9 @@ function Gallery({ images, name, tint }) {
               key={img}
               type="button"
               onClick={() => setActive(i)}
-              aria-label={`Show image ${i + 1}`}
+              aria-label={t('showImage', { n: i + 1 })}
               aria-current={i === active}
-              className={cn('h-16 w-16 overflow-hidden rounded-xl ring-2 transition', i === active ? 'ring-brand-500' : 'ring-transparent hover:ring-ink-200')}
+              className={cn('h-16 w-16 overflow-hidden rounded-xl ring-2 transition', i === active ? 'ring-brand-700' : 'ring-transparent hover:ring-ink-300')}
             >
               <ProductImage src={img} alt="" tint={tint} size="sm" className="h-full w-full" />
             </button>
@@ -40,60 +46,56 @@ function Gallery({ images, name, tint }) {
 }
 
 function StockLine({ variant }) {
+  const { t } = useTranslation('product');
   if (variant.stockStatus === 'out_of_stock')
     return (
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-red-600">
-        <PackageX className="h-4 w-4" aria-hidden="true" /> Out of stock
+      <p className="flex items-center gap-1.5 text-base font-semibold text-red-700">
+        <PackageX className="h-5 w-5" aria-hidden="true" /> {t('outOfStock')}
       </p>
     );
   if (variant.stockStatus === 'low_stock')
-    return <p className="text-sm font-semibold text-saffron-700">Hurry — only {variant.stock} left in stock</p>;
+    return <p className="text-base font-semibold text-saffron-700">{t('hurry', { qty: variant.stock })}</p>;
   return (
-    <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-700">
-      <CircleCheck className="h-4 w-4" aria-hidden="true" /> In stock
+    <p className="flex items-center gap-1.5 text-base font-semibold text-brand-700">
+      <CircleCheck className="h-5 w-5" aria-hidden="true" /> {t('inStock')}
     </p>
   );
 }
 
 function DeliveryBox() {
+  const { t, i18n } = useTranslation('product');
   const location = useSelector((s) => s.store.location);
   const s = useSelector((st) => st.store.settings);
   if (!s) return null;
+  const b = <span className="font-semibold" />;
   return (
-    <div className="rounded-2xl border border-ink-100 bg-white p-4 text-sm">
+    <div className="rounded-2xl border border-ink-200 bg-white p-4 text-base">
       <p className="flex items-start gap-2.5">
-        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+        <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
         {location ? (
           location.deliverable ? (
-            <span>
-              Delivers to <span className="font-semibold">{location.area || location.pincode}</span>
-            </span>
+            <span><Trans t={t} i18nKey="delivery.deliversTo" values={{ place: location.area || location.pincode }} components={{ b }} /></span>
           ) : (
-            <span>
-              We don’t deliver to <span className="font-semibold">{location.pincode}</span> yet
-              {s.pickupEnabled ? ' — store pickup is available.' : '.'}
-            </span>
+            <span><Trans t={t} i18nKey={s.pickupEnabled ? 'delivery.notServedPickup' : 'delivery.notServed'} values={{ pincode: location.pincode }} components={{ b }} /></span>
           )
         ) : (
-          <span className="text-ink-500">Select your pincode (top of the page) to check delivery.</span>
+          <span className="text-ink-700">{t('delivery.selectPincode')}</span>
         )}
       </p>
       {s.deliveryWindows?.length > 0 && (
         <p className="mt-2.5 flex items-start gap-2.5">
-          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-          <span>Choose a slot at checkout: {s.deliveryWindows.map((w) => w.label).join(', ')}</span>
+          <Clock className="mt-1 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
+          <span>{t('delivery.slots', { slots: s.deliveryWindows.map((w) => formatWindow(w, i18n.language)).join(', ') })}</span>
         </p>
       )}
       <p className="mt-2.5 flex items-start gap-2.5">
-        <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-        <span>
-          Free delivery above {formatPrice(s.freeDeliveryAbove)} · otherwise {formatPrice(s.deliveryFee)}
-        </span>
+        <Truck className="mt-1 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
+        <span>{t('delivery.free', { amount: formatPrice(s.freeDeliveryAbove), fee: formatPrice(s.deliveryFee) })}</span>
       </p>
       {s.pickupEnabled && (
         <p className="mt-2.5 flex items-start gap-2.5">
-          <Store className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-          <span>Or pick up from the store counter</span>
+          <Store className="mt-1 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
+          <span>{t('delivery.pickup')}</span>
         </p>
       )}
     </div>
@@ -101,6 +103,7 @@ function DeliveryBox() {
 }
 
 function Reviews({ slug }) {
+  const { t, i18n } = useTranslation('product');
   const [state, setState] = useState({ status: 'loading', data: null });
   useEffect(() => {
     get(`/products/${slug}/reviews`)
@@ -108,21 +111,19 @@ function Reviews({ slug }) {
       .catch(() => setState({ status: 'failed', data: null }));
   }, [slug]);
   if (state.status === 'loading') return <Skeleton className="h-24 w-full" />;
-  if (state.status === 'failed') return <p className="text-sm text-ink-500">Reviews couldn’t be loaded right now.</p>;
+  if (state.status === 'failed') return <p className="text-base text-ink-700">{t('reviewsError')}</p>;
   const { items, summary } = state.data;
   if (!summary.count)
     return (
-      <p className="rounded-2xl bg-ink-100/50 px-4 py-5 text-sm text-ink-500">
-        No reviews yet. Only customers who received this product can review it.
-      </p>
+      <p className="rounded-2xl bg-ink-100/60 px-4 py-5 text-base text-ink-700">{t('noReviews')}</p>
     );
   return (
     <div>
       <p className="flex items-center gap-2 text-sm">
-        <span className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2 py-0.5 font-bold text-white">
+        <span className="inline-flex items-center gap-1 rounded-lg bg-brand-700 px-2 py-0.5 font-bold text-white">
           {summary.average} <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
         </span>
-        <span className="text-ink-500">{summary.count} verified review{summary.count === 1 ? '' : 's'}</span>
+        <span className="text-ink-700">{t('verifiedCount', { count: summary.count })}</span>
       </p>
       <ul className="mt-4 space-y-4">
         {items.map((r) => (
@@ -134,11 +135,11 @@ function Reviews({ slug }) {
               {r.title}
             </p>
             {r.comment && <p className="mt-1 text-sm text-ink-700">{r.comment}</p>}
-            <p className="mt-1 flex items-center gap-1 text-xs text-ink-400">
-              {r.authorName} · {new Date(r.createdAt).toLocaleDateString('en-IN')}
+            <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-ink-500">
+              {r.authorName} · {new Date(r.createdAt).toLocaleDateString(i18n.language === 'hi' ? 'hi-IN-u-nu-latn' : 'en-IN')}
               {r.verifiedPurchase && (
                 <span className="inline-flex items-center gap-0.5 text-brand-700">
-                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified purchase
+                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('verifiedPurchase')}
                 </span>
               )}
             </p>
@@ -171,6 +172,10 @@ function PageSkeleton() {
 }
 
 export default function ProductDetailPage() {
+  const { t, i18n } = useTranslation('product');
+  const l = useLocalized();
+  const variantLabel = useVariantLabel();
+  const errorText = useErrorText();
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const dispatch = useDispatch();
@@ -184,7 +189,7 @@ export default function ProductDetailPage() {
       .then((data) => setState({ status: 'succeeded', data, error: null, notFound: false }))
       .catch((e) => {
         if (e.message === 'canceled') return;
-        setState({ status: 'failed', data: null, error: e.message, notFound: e.status === 404 || e.status === 400 });
+        setState({ status: 'failed', data: null, error: e, notFound: e.status === 404 || e.status === 400 });
       });
     return () => ctrl.abort();
   }, [slug, reload]);
@@ -201,10 +206,10 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (!product) return;
-    document.title = `${product.name}${variant ? ` ${variant.label}` : ''} — Manshu Kirana Store`;
+    document.title = t('common:pageTitle', { title: `${l(product)}${variant ? ` ${variantLabel(variant.label)}` : ''}` });
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', product.description.slice(0, 155));
-  }, [product, variant]);
+    if (meta) meta.setAttribute('content', (l(product, 'description') || '').slice(0, 155));
+  }, [product, variant, i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.status === 'loading' && !product) return <PageSkeleton />;
   if (state.status === 'failed') {
@@ -213,12 +218,12 @@ export default function ProductDetailPage() {
         {state.notFound ? (
           <EmptyState
             icon={PackageX}
-            title="Product not found"
-            message="This product may have been removed or renamed."
-            action={<Button as={Link} to="/products">Browse all products</Button>}
+            title={t('notFoundTitle')}
+            message={t('notFoundText')}
+            action={<Button as={Link} to="/products">{t('common:browseAllProducts')}</Button>}
           />
         ) : (
-          <ErrorState message={state.error} onRetry={() => setReload((n) => n + 1)} />
+          <ErrorState message={errorText(state.error)} onRetry={() => setReload((n) => n + 1)} />
         )}
       </div>
     );
@@ -239,39 +244,39 @@ export default function ProductDetailPage() {
       <QuantityStepper
         qty={qty}
         max={max}
-        label={product.name}
+        label={l(product)}
         className={big ? 'h-12 w-40 text-base' : 'w-32'}
         onIncrement={() => dispatch(incrementItem(variant.id))}
         onDecrement={() => dispatch(decrementItem(variant.id))}
       />
     ) : (
       <Button size="lg" onClick={add} disabled={out} className={big ? 'min-w-40' : 'min-w-32'}>
-        {out ? 'Out of stock' : (<><Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" /> Add to cart</>)}
+        {out ? t('outOfStock') : (<><Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" /> {t('addToCart')}</>)}
       </Button>
     );
 
   return (
     <div className="pb-24 md:pb-0">
       <div className="container-page py-5 sm:py-6">
-        <nav aria-label="Breadcrumb" className="truncate text-xs text-ink-500">
-          <Link to="/" className="hover:text-brand-700">Home</Link>
+        <nav aria-label={t('breadcrumb')} className="truncate text-sm text-ink-600">
+          <Link to="/" className="inline-block py-2 hover:text-brand-700">{t('common:home')}</Link>
           <span className="mx-1.5">/</span>
           {product.category && (
             <>
-              <Link to={`/category/${product.category.slug}`} className="hover:text-brand-700">{product.category.name}</Link>
+              <Link to={`/category/${product.category.slug}`} className="inline-block py-2 hover:text-brand-700">{l(product.category)}</Link>
               <span className="mx-1.5">/</span>
             </>
           )}
-          <span className="text-ink-700">{product.name}</span>
+          <span className="text-ink-800">{l(product)}</span>
         </nav>
 
         <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-10">
           <div className="md:sticky md:top-[150px] md:self-start">
             <div className="relative">
-              <Gallery images={product.images} name={product.name} tint={product.category?.color} />
+              <Gallery images={product.images} alts={product.imageAlts} name={l(product)} tint={product.category?.color} />
               {variant.discountPct > 0 && (
-                <span className="absolute left-4 top-4 rounded-lg bg-saffron-500 px-2 py-1 text-sm font-bold text-white shadow-sm">
-                  {variant.discountPct}% OFF
+                <span className="absolute left-4 top-4 rounded-lg bg-saffron-400 px-2 py-1 text-sm font-bold text-ink-900 shadow-sm">
+                  {t('off', { pct: variant.discountPct })}
                 </span>
               )}
             </div>
@@ -279,23 +284,23 @@ export default function ProductDetailPage() {
 
           <div>
             {product.brand && (
-              <Link to={`/products?brand=${encodeURIComponent(product.brand)}`} className="text-sm font-semibold uppercase tracking-wide text-brand-700 hover:underline">
+              <Link to={`/products?brand=${encodeURIComponent(product.brand)}`} className="inline-block py-1 text-sm font-semibold uppercase tracking-wide text-brand-700 hover:underline">
                 {product.brand}
               </Link>
             )}
-            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">{product.name}</h1>
+            <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">{l(product)}</h1>
             {product.rating && (
               <p className="mt-2 inline-flex items-center gap-1.5 text-sm">
-                <span className="inline-flex items-center gap-0.5 rounded bg-brand-600 px-1.5 py-0.5 text-xs font-bold text-white">
+                <span className="inline-flex items-center gap-0.5 rounded bg-brand-700 px-1.5 py-0.5 text-sm font-bold text-white">
                   {product.rating.avg} <Star className="h-3 w-3" fill="currentColor" aria-hidden="true" />
                 </span>
-                <span className="text-ink-500">{product.rating.count} reviews</span>
+                <span className="text-ink-700">{t('reviewsCount', { count: product.rating.count })}</span>
               </p>
             )}
 
             <div className="mt-5">
-              <p className="text-sm font-semibold text-ink-700">Pack size</p>
-              <div role="radiogroup" aria-label="Pack size" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <p className="text-base font-semibold text-ink-800">{t('packSize')}</p>
+              <div role="radiogroup" aria-label={t('packSize')} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {product.variants.map((v) => {
                   const selected = v.id === variant.id;
                   const sold = v.stockStatus === 'out_of_stock';
@@ -307,20 +312,20 @@ export default function ProductDetailPage() {
                       aria-checked={selected}
                       onClick={() => selectVariant(v.id)}
                       className={cn(
-                        'relative rounded-xl border-2 px-3 py-2.5 text-left transition',
-                        selected ? 'border-brand-600 bg-brand-50' : 'border-ink-200 bg-white hover:border-ink-300',
+                        'relative min-h-16 rounded-xl border-2 px-3 py-2.5 text-left transition',
+                        selected ? 'border-brand-700 bg-brand-50' : 'border-ink-300 bg-white hover:border-ink-400',
                         sold && 'opacity-60',
                       )}
                     >
-                      <span className="block text-sm font-bold text-ink-900">{v.label}</span>
+                      <span className="block pr-9 text-base font-bold text-ink-900">{variantLabel(v.label)}</span>
                       <span className="mt-0.5 block text-sm tabular">
                         <span className="font-semibold">{formatPrice(v.price)}</span>
-                        {v.mrp > v.price && <span className="ml-1.5 text-xs text-ink-400 line-through">{formatPrice(v.mrp)}</span>}
+                        {v.mrp > v.price && <span className="ml-1.5 text-sm text-ink-500 line-through">{formatPrice(v.mrp)}</span>}
                       </span>
-                      {v.unitPrice && <span className="block text-[11px] text-ink-500">{formatPrice(v.unitPrice.value)}/{v.unitPrice.per}</span>}
-                      {sold && <span className="block text-[11px] font-semibold text-red-600">Sold out</span>}
+                      {v.unitPrice && <span className="block text-xs text-ink-600">{t('perUnit', { price: formatPrice(v.unitPrice.value), unit: t(`units:${v.unitPrice.per}`, { defaultValue: v.unitPrice.per }) })}</span>}
+                      {sold && <span className="block text-xs font-semibold text-red-700">{t('soldOut')}</span>}
                       {v.discountPct > 0 && !sold && (
-                        <span className="absolute right-2 top-2 rounded bg-saffron-100 px-1 text-[10px] font-bold text-saffron-700">{v.discountPct}%</span>
+                        <span className="absolute right-2 top-2 rounded bg-saffron-100 px-1.5 text-xs font-bold text-ink-900">{v.discountPct}%</span>
                       )}
                     </button>
                   );
@@ -332,14 +337,14 @@ export default function ProductDetailPage() {
               <p className="text-3xl font-extrabold tabular">{formatPrice(variant.price)}</p>
               {variant.mrp > variant.price && (
                 <>
-                  <p className="pb-1 text-base text-ink-400 tabular">
-                    MRP <span className="line-through">{formatPrice(variant.mrp)}</span>
+                  <p className="pb-1 text-base text-ink-500 tabular">
+                    {t('mrp')} <span className="line-through">{formatPrice(variant.mrp)}</span>
                   </p>
-                  <p className="pb-1 text-sm font-bold text-brand-700">Save {formatPrice(variant.mrp - variant.price)}</p>
+                  <p className="pb-1 text-base font-bold text-brand-700">{t('save', { amount: formatPrice(variant.mrp - variant.price) })}</p>
                 </>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-ink-400">Inclusive of all taxes</p>
+            <p className="mt-0.5 text-sm text-ink-500">{t('common:inclusiveTaxes')}</p>
             <div className="mt-3">
               <StockLine variant={variant} />
             </div>
@@ -351,38 +356,38 @@ export default function ProductDetailPage() {
                 size="lg"
                 onClick={() => dispatch(toggleWishlist(product.id))}
                 aria-pressed={wished}
-                className={wished ? 'text-red-500' : undefined}
+                className={wished ? 'text-red-700' : undefined}
               >
                 <Heart className="h-5 w-5" fill={wished ? 'currentColor' : 'none'} aria-hidden="true" />
-                {wished ? 'Saved' : 'Save'}
+                {wished ? t('savedItem') : t('saveItem')}
               </Button>
             </div>
-            {qty >= max && max > 0 && <p className="mt-2 text-xs text-ink-500">You’ve added the maximum available quantity.</p>}
+            {qty >= max && max > 0 && <p className="mt-2 text-sm text-ink-600">{t('maxReached')}</p>}
 
             <div className="mt-6">
               <DeliveryBox />
             </div>
 
             <section className="mt-8">
-              <h2 className="text-lg font-bold">About this product</h2>
-              <p className="mt-2 whitespace-pre-line text-[15px] leading-7 text-ink-700">{product.description}</p>
-              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-ink-100 bg-white p-4 text-sm">
-                {product.brand && (<><dt className="text-ink-500">Brand</dt><dd className="font-medium">{product.brand}</dd></>)}
-                {product.category && (<><dt className="text-ink-500">Category</dt><dd className="font-medium">{product.category.name}</dd></>)}
-                <dt className="text-ink-500">Pack size</dt>
-                <dd className="font-medium">{variant.label}</dd>
-                {variant.unitPrice && (<><dt className="text-ink-500">Price per {variant.unitPrice.per}</dt><dd className="font-medium tabular">{formatPrice(variant.unitPrice.value)}</dd></>)}
-                <dt className="text-ink-500">Item code</dt>
+              <h2 className="text-lg font-bold">{t('about')}</h2>
+              <p className="mt-2 whitespace-pre-line text-base leading-7 text-ink-700">{l(product, 'description')}</p>
+              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-2xl border border-ink-200 bg-white p-4 text-base">
+                {product.brand && (<><dt className="text-ink-600">{t('details.brand')}</dt><dd className="font-medium">{product.brand}</dd></>)}
+                {product.category && (<><dt className="text-ink-600">{t('details.category')}</dt><dd className="font-medium">{l(product.category)}</dd></>)}
+                <dt className="text-ink-600">{t('details.packSize')}</dt>
+                <dd className="font-medium">{variantLabel(variant.label)}</dd>
+                {variant.unitPrice && (<><dt className="text-ink-600">{t('details.pricePer', { unit: t(`units:${variant.unitPrice.per}`, { defaultValue: variant.unitPrice.per }) })}</dt><dd className="font-medium tabular">{formatPrice(variant.unitPrice.value)}</dd></>)}
+                <dt className="text-ink-600">{t('details.itemCode')}</dt>
                 <dd className="font-mono text-xs leading-5">{variant.sku}</dd>
               </dl>
-              <p className="mt-3 flex items-start gap-2 text-xs text-ink-500">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-                Product images are for representation. Check the pack for ingredients, allergens and the best-before date.
+              <p className="mt-3 flex items-start gap-2 text-sm text-ink-600">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+                {t('imageNote')}
               </p>
             </section>
 
             <section className="mt-8">
-              <h2 className="text-lg font-bold">Ratings & reviews</h2>
+              <h2 className="text-lg font-bold">{t('reviews')}</h2>
               <div className="mt-3">
                 <Reviews slug={product.slug} />
               </div>
@@ -392,22 +397,22 @@ export default function ProductDetailPage() {
 
         {state.data.related.length > 0 && (
           <div className="mt-8">
-            <ProductRail title={`More in ${product.category?.name || 'this category'}`} products={state.data.related} viewAllHref={product.category ? `/category/${product.category.slug}` : undefined} />
+            <ProductRail title={product.category ? t('moreIn', { category: l(product.category) }) : t('moreInFallback')} products={state.data.related} viewAllHref={product.category ? `/category/${product.category.slug}` : undefined} />
           </div>
         )}
         {state.data.moreFromBrand.length > 0 && (
-          <ProductRail title={`More from ${product.brand}`} products={state.data.moreFromBrand} viewAllHref={`/products?brand=${encodeURIComponent(product.brand)}`} />
+          <ProductRail title={t('moreFrom', { brand: product.brand })} products={state.data.moreFromBrand} viewAllHref={`/products?brand=${encodeURIComponent(product.brand)}`} />
         )}
       </div>
 
       {/* Mobile sticky buy bar (sits above the bottom navigation) */}
-      <div className="fixed inset-x-0 bottom-[57px] z-30 border-t border-ink-100 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+      <div role="region" aria-label={t('buyBar', { name: l(product) })} className="fixed inset-x-0 bottom-[57px] z-30 border-t border-ink-100 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs text-ink-500">{variant.label}</p>
+            <p className="truncate text-sm text-ink-600">{variantLabel(variant.label)}</p>
             <p className="text-lg font-extrabold leading-tight tabular">
               {formatPrice(variant.price)}
-              {variant.mrp > variant.price && <span className="ml-1.5 text-xs font-normal text-ink-400 line-through">{formatPrice(variant.mrp)}</span>}
+              {variant.mrp > variant.price && <span className="ml-1.5 text-sm font-normal text-ink-500 line-through">{formatPrice(variant.mrp)}</span>}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -415,8 +420,8 @@ export default function ProductDetailPage() {
               type="button"
               onClick={() => dispatch(toggleWishlist(product.id))}
               aria-pressed={wished}
-              aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
-              className={cn('grid h-12 w-12 place-items-center rounded-xl border border-ink-200', wished ? 'text-red-500' : 'text-ink-500')}
+              aria-label={wished ? t('wishRemoveShort') : t('wishAddShort')}
+              className={cn('grid h-12 w-12 place-items-center rounded-xl border border-ink-300', wished ? 'text-red-700' : 'text-ink-600')}
             >
               <Heart className="h-5 w-5" fill={wished ? 'currentColor' : 'none'} />
             </button>

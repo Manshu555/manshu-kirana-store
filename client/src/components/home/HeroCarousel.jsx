@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductImage } from '../product/ProductImage.jsx';
+import { useTranslation } from 'react-i18next';
+import { pick } from '../../i18n/localized.js';
 import { cn } from '../../utils/format.js';
 
 const THEMES = {
@@ -17,7 +19,7 @@ const THEMES = {
     bg: 'bg-[radial-gradient(120%_120%_at_0%_0%,#fff1cf_0%,#ffe2a1_55%,#f9c86a_100%)]',
     text: 'text-ink-900',
     sub: 'text-ink-700',
-    eyebrow: 'bg-white/70 text-saffron-700',
+    eyebrow: 'bg-white/80 text-ink-900',
     cta: 'bg-ink-900 text-white hover:bg-ink-700',
     blob: 'bg-white/45',
   },
@@ -26,7 +28,7 @@ const THEMES = {
     text: 'text-brand-900',
     sub: 'text-brand-800/80',
     eyebrow: 'bg-white/70 text-brand-700',
-    cta: 'bg-brand-600 text-white hover:bg-brand-700',
+    cta: 'bg-brand-700 text-white hover:bg-brand-800',
     blob: 'bg-white/50',
   },
   cream: {
@@ -34,7 +36,7 @@ const THEMES = {
     text: 'text-ink-900',
     sub: 'text-ink-700',
     eyebrow: 'bg-white text-brand-700',
-    cta: 'bg-brand-600 text-white hover:bg-brand-700',
+    cta: 'bg-brand-700 text-white hover:bg-brand-800',
     blob: 'bg-brand-100/60',
   },
 };
@@ -60,6 +62,8 @@ function BannerArt({ products, blob }) {
 }
 
 export function HeroCarousel({ banners, artFor }) {
+  const { t, i18n } = useTranslation('catalog');
+  const lng = i18n.language;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const trackRef = useRef(null);
@@ -97,7 +101,7 @@ export function HeroCarousel({ banners, artFor }) {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Offers and promotions"
+      aria-label={t('hero.aria')}
       className="relative"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -106,27 +110,27 @@ export function HeroCarousel({ banners, artFor }) {
     >
       <div ref={trackRef} onScroll={onScroll} className="scrollbar-none flex snap-x snap-mandatory overflow-x-auto rounded-3xl">
         {banners.map((b, i) => {
-          const t = THEMES[b.theme] || THEMES.green;
+          const th = THEMES[b.theme] || THEMES.green;
           return (
             <div
               key={b.id}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${count}`}
-              className={cn('relative w-full shrink-0 snap-center overflow-hidden', t.bg)}
+              aria-label={t('hero.slide', { n: i + 1, count })}
+              className={cn('relative w-full shrink-0 snap-center overflow-hidden', th.bg)}
             >
-              <BannerArt products={artFor(b)} blob={t.blob} />
+              <BannerArt products={artFor(b)} blob={th.blob} />
               <div className="relative flex min-h-[220px] flex-col justify-center px-6 py-8 sm:min-h-[280px] sm:w-[58%] sm:px-10 lg:min-h-[320px] lg:px-14">
                 {b.eyebrow && (
-                  <span className={cn('w-fit rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider', t.eyebrow)}>{b.eyebrow}</span>
+                  <span className={cn('w-fit rounded-full px-3 py-1 text-sm font-bold', th.eyebrow)}>{pick(b, 'eyebrow', lng)}</span>
                 )}
-                <h2 className={cn('mt-3 text-2xl font-extrabold leading-tight sm:text-3xl lg:text-[40px] lg:leading-[1.1]', t.text)}>{b.title}</h2>
-                {b.subtitle && <p className={cn('mt-3 max-w-md text-sm sm:text-base', t.sub)}>{b.subtitle}</p>}
+                <h2 className={cn('mt-3 text-2xl font-extrabold leading-tight sm:text-3xl lg:text-[40px] lg:leading-[1.15]', th.text)}>{pick(b, 'title', lng)}</h2>
+                {b.subtitle && <p className={cn('mt-3 max-w-md text-[15px] sm:text-base', th.sub)}>{pick(b, 'subtitle', lng)}</p>}
                 <Link
                   to={b.ctaLink || '/products'}
-                  className={cn('mt-6 inline-flex w-fit items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold shadow-sm transition', t.cta)}
+                  className={cn('mt-6 inline-flex min-h-12 w-fit items-center gap-2 rounded-xl px-5 py-3 text-base font-bold shadow-sm transition', th.cta)}
                 >
-                  {b.ctaLabel || 'Shop now'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  {pick(b, 'ctaLabel', lng) || t('hero.shopNow')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -136,21 +140,23 @@ export function HeroCarousel({ banners, artFor }) {
 
       {count > 1 && (
         <>
-          <button onClick={() => goTo(index - 1)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-900 shadow-md transition hover:bg-white md:grid" aria-label="Previous offer">
+          <button onClick={() => goTo(index - 1)} className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-900 shadow-md transition hover:bg-white md:grid" aria-label={t('hero.prev')}>
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <button onClick={() => goTo(index + 1)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-900 shadow-md transition hover:bg-white md:grid" aria-label="Next offer">
+          <button onClick={() => goTo(index + 1)} className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink-900 shadow-md transition hover:bg-white md:grid" aria-label={t('hero.next')}>
             <ChevronRight className="h-5 w-5" />
           </button>
-          <div className="mt-3 flex justify-center gap-1.5">
+          <div className="mt-1 flex justify-center">
             {banners.map((b, i) => (
               <button
                 key={b.id}
                 onClick={() => goTo(i)}
-                aria-label={`Go to offer ${i + 1}`}
+                aria-label={t('hero.goTo', { n: i + 1 })}
                 aria-current={i === index}
-                className={cn('h-1.5 rounded-full transition-all', i === index ? 'w-6 bg-brand-600' : 'w-1.5 bg-ink-300 hover:bg-ink-400')}
-              />
+                className="grid h-11 w-11 place-items-center"
+              >
+                <span className={cn('block h-2 rounded-full transition-all', i === index ? 'w-6 bg-brand-700' : 'w-2 bg-ink-300 hover:bg-ink-400')} />
+              </button>
             ))}
           </div>
         </>

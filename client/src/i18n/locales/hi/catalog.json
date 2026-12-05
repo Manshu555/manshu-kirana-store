@@ -1,0 +1,112 @@
+{
+  "sections": {
+    "best-sellers": { "title": "सबसे ज़्यादा बिकने वाले", "subtitle": "मोहल्ले में सबसे ज़्यादा खरीदा गया" },
+    "special-offers": { "title": "खास छूट", "subtitle": "इस हफ़्ते की सबसे बड़ी बचत" },
+    "daily-essentials": { "title": "रोज़ का सामान", "subtitle": "दूध, ब्रेड, आटा और भी बहुत कुछ" },
+    "popular": { "title": "लोकप्रिय सामान", "subtitle": "भरोसेमंद ब्रांड, रोज़ के दाम" },
+    "fresh-arrivals": { "title": "नया आया सामान", "subtitle": "दुकान में अभी-अभी आया" },
+    "recommended": { "title": "आपके लिए", "subtitle": "दुकान की पसंद" }
+  },
+  "tiles": {
+    "heading": "आज क्या चाहिए?",
+    "aria": "श्रेणी से खरीदें — फ़ोटो"
+  },
+  "hero": {
+    "aria": "ऑफ़र",
+    "slide": "{{count}} में से {{n}}",
+    "prev": "पिछला ऑफ़र",
+    "next": "अगला ऑफ़र",
+    "goTo": "ऑफ़र {{n}} देखें",
+    "shopNow": "अभी खरीदें"
+  },
+  "promo": {
+    "aria": "हमसे क्यों खरीदें",
+    "freeAbove": "{{amount}} से ऊपर मुफ़्त डिलीवरी",
+    "homeDelivery": "घर पर डिलीवरी",
+    "otherwiseFee": "नहीं तो हर ऑर्डर पर {{fee}}",
+    "noFee": "कोई डिलीवरी चार्ज नहीं",
+    "slotTitle": "डिलीवरी का समय चुनें",
+    "slotFrom": "{{time}} से, सुबह से शाम तक",
+    "slotAny": "सुबह, दोपहर या शाम",
+    "pickupTitle": "दुकान से भी ले सकते हैं",
+    "pickupText": "ऑनलाइन ऑर्डर करें, काउंटर से लें",
+    "codTitle": "सामान मिलने पर पैसे दें",
+    "codText": "ऑर्डर पहुँचने पर भुगतान करें"
+  },
+  "list": {
+    "allProducts": "सारा सामान",
+    "category": "श्रेणी",
+    "search": "खोजें",
+    "resultsFor": "“{{q}}” के नतीजे",
+    "count_one": "{{count}} सामान",
+    "count_other": "{{count}} सामान",
+    "corrected": "“<b>{{query}}</b>” से कुछ नहीं मिला। “<b>{{corrected}}</b>” के नतीजे दिखा रहे हैं।",
+    "searchHint": "सामान, ब्रांड या श्रेणी का नाम लिखें — जैसे “आटा”, “Amul” या “नमकीन”।",
+    "filters": "फ़िल्टर",
+    "closeFilters": "फ़िल्टर बंद करें",
+    "showProducts_one": "{{count}} सामान देखें",
+    "showProducts_other": "{{count}} सामान देखें",
+    "sortBy": "क्रम",
+    "sortAria": "सामान का क्रम बदलें",
+    "noMatchTitle": "इन फ़िल्टर से कोई सामान नहीं मिला",
+    "noMatchText": "कोई फ़िल्टर हटाएँ या दाम की सीमा बढ़ाएँ।",
+    "clearFilters": "सारे फ़िल्टर हटाएँ",
+    "noResultsTitle": "“{{q}}” से कुछ नहीं मिला",
+    "noResultsText": "स्पेलिंग देखें या आसान शब्द लिखें — जैसे “आटा”, “दूध” या “बिस्किट”। आप श्रेणी से भी देख सकते हैं।",
+    "emptyShelfTitle": "यहाँ अभी कोई सामान नहीं है",
+    "emptyShelfText": "हम यह शेल्फ़ भर रहे हैं। जल्द ही फिर देखें।",
+    "showing": "{{total}} में से {{shown}} सामान",
+    "loadMore": "और सामान देखें",
+    "retryMore": "फिर से लोड करें",
+    "loadingMore": "और सामान आ रहा है",
+    "end": "सारा सामान दिख गया"
+  },
+  "sort": {
+    "relevance": "सबसे मिलता-जुलता",
+    "popular": "सबसे लोकप्रिय",
+    "price_asc": "दाम: कम से ज़्यादा",
+    "price_desc": "दाम: ज़्यादा से कम",
+    "newest": "सबसे नया",
+    "discount": "सबसे ज़्यादा छूट",
+    "name": "नाम"
+  },
+  "filters": {
+    "category": "श्रेणी",
+    "allCategories": "← सभी श्रेणियाँ",
+    "availability": "उपलब्धता",
+    "inStockOnly": "सिर्फ़ उपलब्ध सामान",
+    "brand": "ब्रांड",
+    "searchBrands": "ब्रांड खोजें",
+    "noBrand": "“{{q}}” नाम का कोई ब्रांड नहीं",
+    "showFewer": "कम दिखाएँ",
+    "showAllBrands": "सभी {{count}} ब्रांड दिखाएँ",
+    "price": "दाम",
+    "under": "₹{{max}} से कम",
+    "between": "₹{{min}} – ₹{{max}}",
+    "above": "₹{{min}} से ज़्यादा",
+    "minPrice": "कम से कम दाम (रुपये)",
+    "maxPrice": "ज़्यादा से ज़्यादा दाम (रुपये)",
+    "range": "यहाँ दाम {{min}} – {{max}} तक हैं",
+    "active": "लगे हुए फ़िल्टर",
+    "remove": "{{label}} फ़िल्टर हटाएँ",
+    "inStock": "उपलब्ध"
+  },
+  "searchBox": {
+    "placeholder": "“{{term}}” खोजें",
+    "aria": "सामान, ब्रांड या श्रेणी खोजें",
+    "clear": "खोज हटाएँ",
+    "showingFor": "<b>{{q}}</b> के नतीजे",
+    "categoryLabel": "श्रेणी",
+    "noMatches": "“{{q}}” से कुछ नहीं मिला। दूसरी स्पेलिंग आज़माएँ, जैसे “atta” या “aata”।",
+    "error": "सुझाव लोड नहीं हो सके।",
+    "seeAll": "“{{q}}” के सारे नतीजे देखें",
+    "terms": ["आटा", "दूध", "टमाटर", "Maggi", "दाल"],
+    "chips": ["atta", "milk", "tomato", "Maggi", "dal", "biscuit", "detergent"]
+  },
+  "wishlist": {
+    "title": "मेरी पसंद",
+    "note": "इसी फ़ोन में सुरक्षित है। लॉगिन (जल्द आ रहा है) करने पर हर फ़ोन में दिखेगा।",
+    "emptyTitle": "पसंदीदा सूची खाली है",
+    "emptyText": "किसी भी सामान पर दिल (♡) दबाएँ, वह यहाँ आ जाएगा।"
+  }
+}

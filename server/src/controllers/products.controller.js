@@ -38,7 +38,9 @@ const derivedFields = [
 ];
 
 const categoryDTO = (c) =>
-  c ? { id: String(c._id), name: c.name, slug: c.slug, description: c.description, color: c.color, icon: c.icon } : null;
+  c
+    ? { id: String(c._id), name: c.name, nameHi: c.nameHi || '', slug: c.slug, description: c.description, descriptionHi: c.descriptionHi || '', color: c.color, icon: c.icon }
+    : null;
 
 /**
  * Runs the listing query. Facets ignore their own filter (brand counts ignore the
@@ -148,7 +150,7 @@ export async function listProducts(req, res) {
         priceRange: range ? { min: range.min ?? 0, max: range.max ?? 0 } : { min: 0, max: 0 },
         categories: result.categories
           .filter((c) => c.c?.isActive)
-          .map((c) => ({ slug: c.c.slug, name: c.c.name, count: c.count })),
+          .map((c) => ({ slug: c.c.slug, name: c.c.name, nameHi: c.c.nameHi || '', count: c.count })),
         inStockCount: result.inStockCount[0]?.n || 0,
       },
     },
@@ -165,7 +167,7 @@ export async function suggest(req, res) {
       { $addFields: { relevance: relevanceExpr(term) } },
       { $sort: { relevance: -1, soldCount: -1, _id: 1 } },
       { $limit: 8 },
-      { $project: { name: 1, slug: 1, brand: 1, images: { $slice: ['$images', 1] }, variants: 1 } },
+      { $project: { name: 1, nameHi: 1, slug: 1, brand: 1, images: { $slice: ['$images', 1] }, variants: 1 } },
     ]);
 
   let products = await find(q);
@@ -183,7 +185,7 @@ export async function suggest(req, res) {
   const words = queryWords(q);
   const categories = words.length
     ? await Category.find({ isActive: true, $or: words.map((w) => ({ name: wordRegex(w) })) })
-        .select('name slug icon color')
+        .select('name nameHi slug icon color')
         .limit(3)
         .lean()
     : [];
@@ -197,34 +199,35 @@ export async function suggest(req, res) {
         return {
           id: String(p._id),
           name: p.name,
+          nameHi: p.nameHi || '',
           slug: p.slug,
           brand: p.brand,
           image: p.images?.[0]?.url || '',
           fromPrice: active.length ? Math.min(...active.map((v) => v.price)) : null,
         };
       }),
-      categories: categories.map((c) => ({ id: String(c._id), name: c.name, slug: c.slug, icon: c.icon, color: c.color })),
+      categories: categories.map((c) => ({ id: String(c._id), name: c.name, nameHi: c.nameHi || '', slug: c.slug, icon: c.icon, color: c.color })),
     },
   });
 }
 
 export async function getProduct(req, res) {
   const { slug } = req.valid.params;
-  const product = await Product.findOne({ slug, isActive: true }).populate('category', 'name slug color icon isActive').lean();
-  if (!product || !product.category?.isActive) throw ApiError.notFound('Product not found');
+  const product = await Product.findOne({ slug, isActive: true }).populate('category', 'name nameHi slug color icon isActive').lean();
+  if (!product || !product.category?.isActive) throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND');
 
   const settings = await StoreSettings.get();
   const [related, sameBrand] = await Promise.all([
     Product.find({ isActive: true, category: product.category._id, _id: { $ne: product._id } })
       .sort({ soldCount: -1, _id: 1 })
       .limit(12)
-      .populate('category', 'name slug color')
+      .populate('category', 'name nameHi slug color')
       .lean(),
     product.brand
       ? Product.find({ isActive: true, brand: product.brand, _id: { $ne: product._id }, category: { $ne: product.category._id } })
           .sort({ soldCount: -1, _id: 1 })
           .limit(8)
-          .populate('category', 'name slug color')
+          .populate('category', 'name nameHi slug color')
           .lean()
       : [],
   ]);
@@ -244,7 +247,7 @@ export async function listReviews(req, res) {
   const { slug } = req.valid.params;
   const { page, limit } = req.valid.query;
   const product = await Product.findOne({ slug, isActive: true }).select('_id').lean();
-  if (!product) throw ApiError.notFound('Product not found');
+  if (!product) throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND');
 
   const filter = { product: product._id, isPublished: true };
   const [items, total, dist] = await Promise.all([

@@ -33,9 +33,9 @@ export default function AppRoutes() {
             <Route key={p} path={p} element={<ContentPage page={p} />} />
           ))}
           <Route path="product/:slug" element={<ProductDetailPage />} />
-          <Route path="login" element={<ComingSoon title="Login & sign up" phase={3} />} />
-          <Route path="register" element={<ComingSoon title="Sign up" phase={3} />} />
-          <Route path="checkout" element={<ComingSoon title="Checkout" phase={4} />} />
+          <Route path="login" element={<ComingSoon titleKey="login" phase={3} />} />
+          <Route path="register" element={<ComingSoon titleKey="register" phase={3} />} />
+          <Route path="checkout" element={<ComingSoon titleKey="checkout" phase={4} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

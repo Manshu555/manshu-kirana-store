@@ -29,11 +29,12 @@ export function toProductCardDTO(p, defaultThreshold = 5) {
   return {
     id: String(p._id),
     name: p.name,
+    nameHi: p.nameHi || '',
     slug: p.slug,
     brand: p.brand,
     category:
       p.category && typeof p.category === 'object' && p.category.slug
-        ? { id: String(p.category._id), name: p.category.name, slug: p.category.slug, color: p.category.color }
+        ? { id: String(p.category._id), name: p.category.name, nameHi: p.category.nameHi || '', slug: p.category.slug, color: p.category.color }
         : null,
     image: p.images?.[0]?.url || '',
     variants,
@@ -63,9 +64,11 @@ export function toProductDetailDTO(p, defaultThreshold = 5) {
   return {
     ...card,
     category: p.category
-      ? { id: String(p.category._id), name: p.category.name, slug: p.category.slug, color: p.category.color, icon: p.category.icon }
+      ? { id: String(p.category._id), name: p.category.name, nameHi: p.category.nameHi || '', slug: p.category.slug, color: p.category.color, icon: p.category.icon }
       : null,
     description: p.description,
+    descriptionHi: p.descriptionHi || '',
+    imageAlts: (p.images || []).map((i) => ({ en: i.altEn || '', hi: i.altHi || '' })),
     images: (p.images || []).map((i) => i.url),
     tags: p.tags || [],
     variants: card.variants.map((v) => ({

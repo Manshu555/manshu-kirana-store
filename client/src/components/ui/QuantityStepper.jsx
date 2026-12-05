@@ -1,26 +1,33 @@
+import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react';
 import { cn } from '../../utils/format.js';
 
-export function QuantityStepper({ qty, onIncrement, onDecrement, max, size = 'md', className, label = 'item' }) {
+/** − qty + control with 48×48 px buttons (§7). `display` overrides the shown quantity (e.g. "750 g"). */
+export function QuantityStepper({ qty, display, onIncrement, onDecrement, max, className, label = '' }) {
+  const { t } = useTranslation('cart');
   const atMax = max != null && qty >= max;
-  const h = size === 'sm' ? 'h-8' : 'h-9';
   return (
-    <div className={cn('flex items-center justify-between rounded-xl bg-brand-600 text-white', h, className)}>
-      <button type="button" onClick={onDecrement} className={cn('grid place-items-center rounded-l-xl px-2.5 hover:bg-brand-700', h)} aria-label={`Remove one ${label}`}>
-        <Minus className="h-4 w-4" strokeWidth={2.5} />
+    <div className={cn('flex h-12 items-center justify-between rounded-xl bg-brand-700 text-white', className)}>
+      <button
+        type="button"
+        onClick={onDecrement}
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-l-xl hover:bg-brand-800"
+        aria-label={t('removeOne', { name: label })}
+      >
+        <Minus className="h-5 w-5" strokeWidth={2.5} />
       </button>
-      <span className="min-w-6 text-center text-sm font-bold tabular" aria-live="polite">
-        {qty}
+      <span className="min-w-6 px-1 text-center text-base font-bold tabular" aria-live="polite">
+        {display ?? qty}
       </span>
       <button
         type="button"
         onClick={onIncrement}
         disabled={atMax}
-        title={atMax ? 'Maximum available quantity reached' : undefined}
-        className={cn('grid place-items-center rounded-r-xl px-2.5 hover:bg-brand-700 disabled:opacity-40', h)}
-        aria-label={`Add one more ${label}`}
+        title={atMax ? t('maxQty') : undefined}
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-r-xl hover:bg-brand-800 disabled:opacity-40"
+        aria-label={t('addOne', { name: label })}
       >
-        <Plus className="h-4 w-4" strokeWidth={2.5} />
+        <Plus className="h-5 w-5" strokeWidth={2.5} />
       </button>
     </div>
   );

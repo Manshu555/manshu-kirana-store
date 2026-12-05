@@ -9,6 +9,21 @@ import { StoreSettings } from '../models/StoreSettings.js';
 import { slugify } from '../utils/slugify.js';
 import { categories } from './data/categories.js';
 import { products } from './data/products.js';
+import { bannerHindi, categoryHindi, productHindi } from './data/hindi.js';
+
+// Representative product photo per category tile (picture-first navigation, §23.4)
+const TILE_PRODUCTS = {
+  'fruits-vegetables': ['tomato-hybrid', 'fresh-onion', 'banana-robusta'],
+  'dairy-bakery': ['amul-taaza-toned-milk', 'amul-butter-pasteurised'],
+  'atta-rice-dal': ['aashirvaad-shudh-chakki-atta', 'tata-sampann-toor-dal'],
+  'oil-masala': ['fortune-sunlite-refined-sunflower-oil', 'everest-turmeric-powder'],
+  'snacks-namkeen': ['haldiram-s-aloo-bhujia', 'parle-g-gold-biscuits'],
+  beverages: ['tata-tea-gold', 'red-label-tea'],
+  'personal-care': ['dettol-original-soap', 'colgate-strong-teeth-toothpaste'],
+  household: ['surf-excel-easy-wash-detergent-powder', 'vim-dishwash-bar'],
+  'frozen-food': ['safal-frozen-green-peas', 'mccain-french-fries'],
+  'baby-care': ['himalaya-gentle-baby-wipes', 'pampers-all-round-protection-pants-m'],
+};
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const imagesFile = path.join(here, 'data', 'images.json');
@@ -113,10 +128,25 @@ export async function runSeed({ quiet = false, reset = true } = {}) {
   }
   await Promise.all([Category.syncIndexes(), Product.syncIndexes()]);
 
-  await StoreSettings.create(defaultSettings);
+  await StoreSettings.create({
+    ...defaultSettings,
+    banners: defaultSettings.banners.map((b) => ({ ...b, ...(bannerHindi[b.id] || {}) })),
+    pickupInstructionsHi: 'काउंटर पर अपना ऑर्डर नंबर दिखाएँ। ऑर्डर उसी दिन दुकान बंद होने तक रखा जाता है।',
+  });
 
   const catDocs = await Category.insertMany(
-    categories.map((c, i) => ({ ...c, sortOrder: i + 1, image: images[`category:${c.slug}`] || '' })),
+    categories.map((c, i) => {
+      const hi = categoryHindi[c.slug] || {};
+      const tileSlug = (TILE_PRODUCTS[c.slug] || []).find((slug) => images[slug]);
+      return {
+        ...c,
+        ...hi,
+        sortOrder: i + 1,
+        homeOrder: i + 1,
+        image: images[`category:${c.slug}`] || '',
+        tileImage: tileSlug ? { url: images[tileSlug], altEn: c.name, altHi: hi.nameHi || '' } : undefined,
+      };
+    }),
   );
   const catBySlug = new Map(catDocs.map((c) => [c.slug, c._id]));
   log(`Inserted ${catDocs.length} categories`);
@@ -130,13 +160,17 @@ export async function runSeed({ quiet = false, reset = true } = {}) {
     const best = p.flags.includes('b');
     return {
       name: p.name,
+      nameHi: productHindi[p.name] || '',
       slug,
       brand: p.brand,
       category,
       description:
         p.description ||
         `${p.name} from ${p.brand}. Sourced fresh and stored carefully at Manshu Kirana Store, packed on the day of delivery.`,
-      images: images[slug] ? [{ url: images[slug] }] : [],
+      descriptionHi: productHindi[p.name]
+        ? `${productHindi[p.name]}। मनशु किराना स्टोर पर ध्यान से रखा गया, डिलीवरी वाले दिन पैक किया जाता है।`
+        : '',
+      images: images[slug] ? [{ url: images[slug], altEn: p.name, altHi: productHindi[p.name] || '' }] : [],
       tags: p.tags,
       searchKeywords: [...new Set([...p.tags, slugify(p.brand).replace(/-/g, ' ')])],
       variants: p.variants.map(([label, unitValue, unit, mrp, price, stock]) => ({

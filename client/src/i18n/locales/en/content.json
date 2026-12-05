@@ -1,0 +1,72 @@
+{
+  "templateNote": "This is a template. Have it reviewed before going live.",
+  "about": {
+    "title": "About {{name}}",
+    "intro": "{{name}} is a neighbourhood kirana store. We stock fresh fruits and vegetables, dairy, staples, snacks and household essentials, and now bring them to your door with the same care you get at our counter.",
+    "promiseTitle": "What we promise",
+    "promises": [
+      "Fresh produce sorted by hand every morning.",
+      "Prices at or below MRP — the amount you see is the amount you pay.",
+      "Real stock levels: if something is out of stock, we tell you before you order.",
+      "A real person at the store if anything goes wrong."
+    ]
+  },
+  "contact": {
+    "title": "Customer support",
+    "intro": "We’re happy to help with orders, deliveries, refunds and product questions.",
+    "reach": "Reach us",
+    "phone": "Phone",
+    "whatsapp": "WhatsApp",
+    "chat": "Chat with the store",
+    "email": "Email",
+    "store": "Store",
+    "hoursTitle": "Support hours",
+    "hours": "We respond during store opening hours. Messages received after closing are answered the next morning."
+  },
+  "delivery": {
+    "title": "Delivery information",
+    "whereTitle": "Where we deliver",
+    "where": "We deliver only to the pincodes listed below. Outside these areas you can still order for store pickup.",
+    "chargesTitle": "Charges",
+    "fee": "Delivery fee: {{fee}} per order.",
+    "freeAbove": "Free delivery on orders above {{amount}}.",
+    "minimum": "Minimum order value: {{amount}}.",
+    "slotsTitle": "Delivery slots",
+    "slots": "Choose a slot at checkout. Slots close a little before they start so we can pack your order fresh.",
+    "pickupTitle": "Store pickup"
+  },
+  "refund": {
+    "title": "Cancellation & refund policy",
+    "cancelTitle": "Cancelling an order",
+    "cancel": "You can cancel from “My orders” until the store starts packing it. After that, please call us at {{phone}}.",
+    "onlineTitle": "Refunds for online payments",
+    "online": "If a prepaid order is cancelled, we start a refund to your original payment method. Your order page shows the refund status. We mark it “Refunded” only after the payment provider confirms it — usually 5–7 working days for cards and netbanking, sooner for UPI.",
+    "codTitle": "Cash on delivery",
+    "cod": "No payment is collected for cancelled cash-on-delivery orders, so no refund is needed.",
+    "damagedTitle": "Damaged or wrong items",
+    "damaged": "Please check items at delivery and tell the delivery person or call us the same day so we can make it right.",
+    "phoneFallback": "the store phone number"
+  },
+  "terms": {
+    "title": "Terms & conditions",
+    "ordersTitle": "Orders",
+    "orders": "Orders are subject to availability. If an item becomes unavailable, we will inform you and it will not be charged.",
+    "pricesTitle": "Prices",
+    "prices": "All prices are in Indian Rupees and include applicable taxes. The final payable amount is calculated by our system at checkout.",
+    "deliveryTitle": "Delivery",
+    "delivery": "Delivery slots are estimates. We deliver only to listed pincodes and may contact you if we are delayed.",
+    "accountsTitle": "Accounts",
+    "accounts": "Keep your login details private. You are responsible for orders placed from your account."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "collectTitle": "What we collect",
+    "collect": "Your name, phone, email and delivery addresses, and your order history — only to process and deliver your orders.",
+    "paymentsTitle": "Payments",
+    "payments": "Online payments are processed by Razorpay. We never see or store your card, UPI PIN or bank login details.",
+    "whatsappTitle": "WhatsApp",
+    "whatsapp": "We message you on WhatsApp only if you choose to contact us there, or if you have opted in to order updates.",
+    "choicesTitle": "Your choices",
+    "choices": "You can ask us to update or delete your account information by contacting {{phone}}."
+  }
+}

@@ -36,7 +36,7 @@ const slice = createSlice({
       })
       .addCase(fetchSettings.rejected, (s, a) => {
         s.status = 'failed';
-        s.error = a.error.message;
+        s.error = a.error;
       })
       .addCase(checkPincode.pending, (s) => {
         s.locationCheck = { status: 'loading', error: null, result: null };
@@ -47,7 +47,7 @@ const slice = createSlice({
         save('mks.location', s.location);
       })
       .addCase(checkPincode.rejected, (s, a) => {
-        s.locationCheck = { status: 'failed', error: a.error.message, result: null };
+        s.locationCheck = { status: 'failed', error: a.error, result: null };
       });
   },
 });

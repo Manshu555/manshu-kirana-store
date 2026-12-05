@@ -2,9 +2,11 @@ import { useRef } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductCard } from './ProductCard.jsx';
+import { useTranslation } from 'react-i18next';
 
 /** Horizontally scrolling product row with arrow controls on desktop. */
 export function ProductRail({ title, subtitle, products, viewAllHref }) {
+  const { t } = useTranslation();
   const ref = useRef(null);
   const scroll = (dir) => {
     const el = ref.current;
@@ -15,19 +17,19 @@ export function ProductRail({ title, subtitle, products, viewAllHref }) {
       <div className="mb-3 flex items-end justify-between gap-4 sm:mb-4">
         <div>
           <h2 className="text-lg font-extrabold text-ink-900 sm:text-xl">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-ink-500">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[15px] text-ink-500">{subtitle}</p>}
         </div>
         <div className="flex items-center gap-2">
           {viewAllHref && (
-            <Link to={viewAllHref} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800">
-              View all <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Link to={viewAllHref} className="inline-flex min-h-11 items-center gap-1 px-1 text-[15px] font-semibold text-brand-700 hover:text-brand-800">
+              {t('viewAll')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
           <div className="hidden gap-1.5 md:flex">
-            <button onClick={() => scroll(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-ink-200 bg-white text-ink-700 hover:border-ink-300" aria-label={`Scroll ${title} left`}>
+            <button onClick={() => scroll(-1)} className="grid h-11 w-11 place-items-center rounded-full border border-ink-200 bg-white text-ink-700 hover:border-ink-300" aria-label={t('scrollLeft', { title })}>
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button onClick={() => scroll(1)} className="grid h-8 w-8 place-items-center rounded-full border border-ink-200 bg-white text-ink-700 hover:border-ink-300" aria-label={`Scroll ${title} right`}>
+            <button onClick={() => scroll(1)} className="grid h-11 w-11 place-items-center rounded-full border border-ink-200 bg-white text-ink-700 hover:border-ink-300" aria-label={t('scrollRight', { title })}>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

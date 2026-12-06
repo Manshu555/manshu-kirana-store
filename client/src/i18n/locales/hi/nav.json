@@ -16,6 +16,8 @@
   "cartAria": "कार्ट, {{count}} सामान",
   "wishlistAria": "पसंदीदा, {{count}} सामान",
   "shopByCategory": "श्रेणी से खरीदें",
+  "scrollCategoriesBack": "पिछली श्रेणियाँ दिखाएँ",
+  "scrollCategoriesForward": "और श्रेणियाँ दिखाएँ",
   "deliverTo": "डिलीवरी यहाँ",
   "selectPincode": "पिनकोड चुनें",
   "pickupOnly": "{{pincode}} · सिर्फ़ दुकान से लें",

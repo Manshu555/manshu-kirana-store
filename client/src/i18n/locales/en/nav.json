@@ -16,6 +16,8 @@
   "cartAria": "Cart, {{count}} items",
   "wishlistAria": "Wishlist, {{count}} items",
   "shopByCategory": "Shop by category",
+  "scrollCategoriesBack": "Show earlier categories",
+  "scrollCategoriesForward": "Show more categories",
   "deliverTo": "Deliver to",
   "selectPincode": "Select pincode",
   "pickupOnly": "{{pincode}} · pickup only",

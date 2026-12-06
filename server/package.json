@@ -13,7 +13,8 @@
     "verify:atlas": "node src/scripts/verify-atlas.js",
     "backup": "node src/scripts/backup.js",
     "attach-images": "node src/scripts/attach-product-images.js",
-    "catalogue-update": "node src/scripts/catalogue-update-dec-2026.js"
+    "catalogue-update": "node src/scripts/catalogue-update-dec-2026.js",
+    "sync-household": "node src/scripts/sync-household-catalog.js"
   },
   "dependencies": {
     "@mks/shared": "0.1.0",

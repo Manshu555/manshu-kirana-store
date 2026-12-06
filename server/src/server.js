@@ -5,6 +5,7 @@ import { connectDB, disconnectDB, verifyTransactions } from './config/db.js';
 import { createApp } from './app.js';
 import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
+import { syncHouseholdCatalogOnce } from './seed/syncHousehold.js';
 import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
 import { attachRealtime, closeRealtime } from './realtime/index.js';
 import { isShopAlertConfigured, startShopAlerts } from './services/shopAlert.service.js';
@@ -47,6 +48,19 @@ async function main() {
   );
   server.listen(env.PORT, () => {
     console.log(`[api] Manshu Kirana Store API on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
+    if (!inMemory && env.NODE_ENV !== 'test') {
+      void syncHouseholdCatalogOnce({
+        cloudinaryCreds: {
+          cloudName: env.CLOUDINARY_CLOUD_NAME,
+          apiKey: env.CLOUDINARY_API_KEY,
+          apiSecret: env.CLOUDINARY_API_SECRET,
+        },
+        log: (msg) => console.log(`[migration] ${msg}`),
+      }).then(
+        (res) => !res.skipped && console.log('[migration] household catalog synced:', JSON.stringify(res.report)),
+        (err) => console.error('[migration] household sync failed:', err.message),
+      );
+    }
   });
 
   // Payment-expiry sweep: once at boot (a Render Free instance that slept catches up on wake-up), then on an

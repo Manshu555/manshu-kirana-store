@@ -30,6 +30,12 @@ const SOURCE_UA = 'ManshuKiranaStore-ImageImport/1.0 (one-off catalogue photo im
  * (Wikimedia rate-limits Cloudinary's own fetcher, so the bytes are fetched here and uploaded directly.)
  */
 async function fetchSourceImage(url, { attempts = 5, pauseMs = 1500 } = {}) {
+  if (url.startsWith('/')) {
+    const localPath = path.resolve(here, '../../../client/public', url.slice(1));
+    const buf = readFileSync(localPath);
+    const mime = localPath.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    return new Blob([buf], { type: mime });
+  }
   for (let i = 0; i < attempts; i += 1) {
     await sleep(i === 0 ? pauseMs : pauseMs * 4 * 2 ** i);
     const res = await fetch(url, { headers: { 'User-Agent': SOURCE_UA }, signal: AbortSignal.timeout(30_000) });

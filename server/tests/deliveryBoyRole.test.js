@@ -136,6 +136,31 @@ describe('Delivery boy role, Admin-only packing & UPI QR / Cash collection', () 
       .set('Origin', ORIGIN)
       .send({ packedItems: [], markPacked: true })
       .expect(403);
+
+    // Admin can also directly create a dedicated delivery boy account
+    const createdEmail = `driver_${Date.now()}@example.com`;
+    const createdRes = await admin.agent
+      .post('/api/v1/admin/customers/delivery-boy')
+      .set('Origin', ORIGIN)
+      .send({ name: 'Manshu Rider', email: createdEmail, password: 'DriverPass123' })
+      .expect(201);
+    expect(createdRes.body.data.customer.role).toBe('delivery');
+
+    await admin.agent
+      .post('/api/v1/admin/customers/delivery-boy')
+      .set('Origin', ORIGIN)
+      .send({ name: 'Duplicate', email: createdEmail, password: 'DriverPass123' })
+      .expect(409);
+
+    const freshBoy = request.agent(app);
+    const loginRes = await freshBoy
+      .post('/api/v1/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ email: createdEmail, password: 'DriverPass123' })
+      .expect(200);
+    expect(loginRes.body.data.user.role).toBe('delivery');
+    await freshBoy.get('/api/v1/delivery-boy/orders').expect(200);
+    await freshBoy.get('/api/v1/admin/orders').expect(403);
   });
 
   it('shows only Admin-packed orders and lets delivery boy collect via Admin UPI QR or Cash', async () => {

@@ -480,7 +480,15 @@
     "makeDeliveryBtn": "डिलीवरी बॉय भूमिका दें",
     "makeCustomerBtn": "वापस ग्राहक बनाएँ",
     "roleUpdatedDelivery": "{{name}} अब डिलीवरी पोर्टल खोल सकते हैं",
-    "roleUpdatedCustomer": "{{name}} को वापस ग्राहक बनाया गया"
+    "roleUpdatedCustomer": "{{name}} को वापस ग्राहक बनाया गया",
+    "addDeliveryBoyBtn": "डिलीवरी बॉय जोड़ें",
+    "addDeliveryBoyTitle": "डिलीवरी बॉय अकाउंट बनाएँ",
+    "addDeliveryBoyName": "पूरा नाम",
+    "addDeliveryBoyEmail": "ईमेल पता",
+    "addDeliveryBoyPhone": "मोबाइल नंबर (वैकल्पिक)",
+    "addDeliveryBoyPassword": "लॉगिन पासवर्ड (कम से कम 8 अक्षर)",
+    "addDeliveryBoySubmit": "डिलीवरी बॉय बनाएँ",
+    "addDeliveryBoySuccess": "{{email}} के लिए डिलीवरी बॉय अकाउंट बन गया"
   },
   "coupons": {
     "title": "कूपन",

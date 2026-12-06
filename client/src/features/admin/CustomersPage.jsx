@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, KeyRound, Search, Truck, Users } from 'lucide-react';
+import { AlertCircle, Copy, KeyRound, Plus, Search, Truck, Users } from 'lucide-react';
 import { get, patch, post } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
@@ -158,6 +158,115 @@ function CustomerDetailModal({ detail, onClose, onRoleChange }) {
   );
 }
 
+function AddDeliveryBoyModal({ open, onClose, onCreated }) {
+  const { t } = useTranslation('admin');
+  const errorText = useErrorText();
+  const toast = useAdminToast();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setName('');
+    setEmail('');
+    setPhone('');
+    setPassword('');
+    setErr('');
+  }, [open]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setSaving(true);
+    try {
+      const res = await post('/admin/customers/delivery-boy', {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        password,
+      });
+      toast(t('customers.addDeliveryBoySuccess', { email: res.customer.email }));
+      onCreated?.();
+      onClose();
+    } catch (e2) {
+      setErr(errorText(e2));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title={t('customers.addDeliveryBoyTitle')} className="sm:max-w-md">
+      <form onSubmit={submit} className="space-y-3.5 text-sm">
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-ink-700">{t('customers.addDeliveryBoyName')}</span>
+          <input
+            type="text"
+            required
+            minLength={2}
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-ink-200 px-3"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-ink-700">{t('customers.addDeliveryBoyEmail')}</span>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-ink-200 px-3"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-ink-700">{t('customers.addDeliveryBoyPhone')}</span>
+          <input
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+            className="min-h-11 w-full rounded-xl border border-ink-200 px-3"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold text-ink-700">{t('customers.addDeliveryBoyPassword')}</span>
+          <input
+            type="password"
+            required
+            minLength={8}
+            maxLength={100}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-ink-200 px-3"
+          />
+        </label>
+        {err && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{err}</span>
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t('products.form.cancel')}
+          </Button>
+          <Button type="submit" loading={saving}>
+            <Truck className="h-4 w-4" aria-hidden="true" />
+            {t('customers.addDeliveryBoySubmit')}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function CustomersPage() {
   const { t } = useTranslation('admin');
   const errorText = useErrorText();
@@ -167,6 +276,7 @@ export default function CustomersPage() {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
   const [detail, setDetail] = useState(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   useEffect(() => {
     document.title = t('pageTitle', { title: t('customers.title') });
@@ -202,9 +312,15 @@ export default function CustomersPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold text-ink-900">{t('customers.title')}</h1>
-        <p className="mt-1 text-[15px] text-ink-500">{t('customers.subtitle')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-ink-900">{t('customers.title')}</h1>
+          <p className="mt-1 text-[15px] text-ink-500">{t('customers.subtitle')}</p>
+        </div>
+        <Button onClick={() => setAddOpen(true)}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t('customers.addDeliveryBoyBtn')}
+        </Button>
       </div>
 
       <div className="relative max-w-md">
@@ -273,6 +389,7 @@ export default function CustomersPage() {
         </div>
       )}
 
+      <AddDeliveryBoyModal open={addOpen} onClose={() => setAddOpen(false)} onCreated={load} />
       <CustomerDetailModal
         detail={detail}
         onClose={() => setDetail(null)}

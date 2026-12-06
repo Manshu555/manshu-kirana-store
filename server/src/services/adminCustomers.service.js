@@ -165,3 +165,26 @@ export async function setAdminUserDeliveryRole(id, role) {
   }
   return toSafeCustomerDTO(user.toObject());
 }
+
+/** Creates a dedicated Delivery Boy account directly from Admin Customers. */
+export async function createAdminDeliveryBoy({ name, email, phone, password }) {
+  const lowerEmail = email.toLowerCase();
+  const existingEmail = await User.findOne({ email: lowerEmail }).select('_id').lean();
+  if (existingEmail) {
+    throw ApiError.coded(409, 'EMAIL_TAKEN', 'An account with this email already exists');
+  }
+  if (phone) {
+    const existingPhone = await User.findOne({ phone }).select('_id').lean();
+    if (existingPhone) {
+      throw ApiError.coded(409, 'PHONE_TAKEN', 'An account with this phone number already exists');
+    }
+  }
+  const user = await User.create({
+    name,
+    email: lowerEmail,
+    ...(phone ? { phone } : {}),
+    password,
+    role: 'delivery',
+  });
+  return toSafeCustomerDTO(user.toObject());
+}

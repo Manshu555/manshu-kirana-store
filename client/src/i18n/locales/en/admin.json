@@ -480,7 +480,15 @@
     "makeDeliveryBtn": "Assign Delivery Boy role",
     "makeCustomerBtn": "Switch back to Customer",
     "roleUpdatedDelivery": "{{name}} can now access the Delivery Portal",
-    "roleUpdatedCustomer": "{{name}} switched back to Customer"
+    "roleUpdatedCustomer": "{{name}} switched back to Customer",
+    "addDeliveryBoyBtn": "Add Delivery Boy",
+    "addDeliveryBoyTitle": "Create Delivery Boy account",
+    "addDeliveryBoyName": "Full name",
+    "addDeliveryBoyEmail": "Email address",
+    "addDeliveryBoyPhone": "Mobile number (optional)",
+    "addDeliveryBoyPassword": "Login password (min 8 characters)",
+    "addDeliveryBoySubmit": "Create Delivery Boy",
+    "addDeliveryBoySuccess": "Delivery Boy account created for {{email}}"
   },
   "coupons": {
     "title": "Coupons",

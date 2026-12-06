@@ -4,6 +4,7 @@ import { DAY_KEYS } from '../models/StoreSettings.js';
 import { isValidCoordinates } from '@mks/shared/geo';
 import { MAX_DELIVERY_RADIUS_KM, MIN_DELIVERY_RADIUS_KM } from '../models/geoSchema.js';
 import {
+  createAdminDeliveryBoy,
   generateAdminCustomerResetLink,
   getAdminCustomer,
   listAdminCustomers,
@@ -57,6 +58,23 @@ export const customerRoleBodySchema = z
 export async function setCustomerRoleAdmin(req, res) {
   const customer = await setAdminUserDeliveryRole(req.valid.params.id, req.valid.body.role);
   res.json({ success: true, data: { customer } });
+}
+
+export const createDeliveryBoyBodySchema = z
+  .object({
+    name: z.string().trim().min(2).max(60),
+    email: z.string().trim().email().max(120),
+    phone: z
+      .union([z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'), z.literal('')])
+      .optional()
+      .transform((v) => v || undefined),
+    password: z.string().min(8).max(100),
+  })
+  .strict();
+
+export async function createDeliveryBoyAdmin(req, res) {
+  const customer = await createAdminDeliveryBoy(req.valid.body);
+  res.status(201).json({ success: true, data: { customer } });
 }
 
 // ---- Coupons ----

@@ -78,6 +78,8 @@ import {
   acceptLaunchBodySchema,
   createCouponAdmin,
   createCustomerResetLinkAdmin,
+  createDeliveryBoyAdmin,
+  createDeliveryBoyBodySchema,
   customerRoleBodySchema,
   deleteCouponAdmin,
   getCustomerAdmin,
@@ -286,6 +288,13 @@ router.patch(
 
 // ---- 6.7 customers ----
 router.get('/customers', validate({ query: listCustomersQuerySchema }), listCustomersAdmin);
+router.post(
+  '/customers/delivery-boy',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ body: createDeliveryBoyBodySchema }),
+  createDeliveryBoyAdmin,
+);
 router.get('/customers/:id', validate({ params: z.object({ id: objectId }) }), getCustomerAdmin);
 router.post(
   '/customers/:id/reset-link',

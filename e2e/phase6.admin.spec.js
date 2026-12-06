@@ -4,10 +4,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { E2E_ADMIN } from '../playwright.config.js';
 
 const SECTIONS_EN = [
-  'Overview', 'Products', 'Categories', 'Inventory', 'Orders', 'Packing', 'Customers', 'Coupons', 'Store settings', 'Import / Export',
+  'Overview', 'Products', 'Categories', 'Inventory', 'Orders', 'Packing', 'Customers', 'Wholesale', 'Coupons', 'Store settings', 'Import / Export',
 ];
 const SECTIONS_HI = [
-  'सारांश', 'सामान', 'श्रेणियाँ', 'स्टॉक', 'ऑर्डर', 'पैकिंग', 'ग्राहक', 'कूपन', 'दुकान की सेटिंग', 'इम्पोर्ट / एक्सपोर्ट',
+  'सारांश', 'सामान', 'श्रेणियाँ', 'स्टॉक', 'ऑर्डर', 'पैकिंग', 'ग्राहक', 'थोक प्रबंधन', 'कूपन', 'दुकान की सेटिंग', 'इम्पोर्ट / एक्सपोर्ट',
 ];
 
 async function useLanguage(page, lng) {
@@ -183,7 +183,7 @@ test.describe('admin products (6.2)', () => {
 for (const lng of ['en', 'hi']) {
   const names = lng === 'hi' ? SECTIONS_HI : SECTIONS_EN;
   for (const width of [360, 768, 1280]) {
-    test(`admin shell ${lng} @${width}px: all 10 sections, fits, 44px targets, axe clean, translated`, async ({ page }) => {
+    test(`admin shell ${lng} @${width}px: all 11 sections, fits, 44px targets, axe clean, translated`, async ({ page }) => {
       const missing = [];
       page.on('console', (m) => m.text().includes('[i18n] missing') && missing.push(m.text()));
       await page.setViewportSize({ width, height: 900 });

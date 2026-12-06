@@ -104,7 +104,8 @@ test('invalid credentials, account lockout, and password reset UI flow', async (
   await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByRole('status')).toContainText('reset instructions have been prepared');
+  // Scoped by text: the store-hours banner is also a status region when the shop is closed.
+  await expect(page.getByRole('status').filter({ hasText: 'reset instructions have been prepared' })).toBeVisible();
 
   // Reset password UI validation (mismatch + invalid token)
   const fakeToken = 'a'.repeat(64);

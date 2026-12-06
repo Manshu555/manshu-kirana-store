@@ -41,7 +41,8 @@ for (const [lng, width] of [
       .locator('visible=true')
       .first()
       .click();
-    await expect(page.getByRole('status')).toBeVisible();
+    // Scoped by text: the store-hours banner is also a status region when the shop is closed.
+    await expect(page.getByRole('status').filter({ hasText: lng === 'hi' ? 'कार्ट में जुड़ गया' : 'added to cart' })).toBeVisible();
 
     // Log out cleanly
     await page.goto('/account');

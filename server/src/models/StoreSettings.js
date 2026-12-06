@@ -198,6 +198,7 @@ const storeSettingsSchema = new mongoose.Schema(
       facebook: { type: String, default: '' },
       youtube: { type: String, default: '' },
     },
+    appliedMigrations: { type: [String], default: [] },
   },
   { timestamps: true },
 );

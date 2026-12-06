@@ -154,10 +154,15 @@ test.describe('delivery boy portal & Admin UPI QR collection', () => {
       await expect(boyPage).toHaveURL(/\/delivery$/);
       await expect(boyPage.getByText('No packed orders right now')).toBeVisible();
 
-      // 5. Admin marks order Packed -> Delivery Boy refreshes and sees it
+      // 5. Admin marks order Packed -> Admin Orders shows "Delivery & Payment: Delivery Boy" (no Mark Delivered button)
       await adminPage.request.patch(`/api/v1/admin/orders/${order.orderId}/packing`, {
         data: { packedItems: order.items.map((it) => ({ variantId: it.variantId, qty: it.qty })), markPacked: true },
       });
+
+      await adminPage.goto('/admin/orders');
+      await expect(adminPage.getByText(order.orderId)).toBeVisible();
+      await expect(adminPage.getByText('Delivery & Payment: Delivery Boy')).toBeVisible();
+      await expect(adminPage.getByRole('button', { name: 'Mark Delivered' })).toHaveCount(0);
 
       await boyPage.getByRole('button', { name: 'Refresh' }).click();
       await expect(boyPage.getByText(order.orderId)).toBeVisible();

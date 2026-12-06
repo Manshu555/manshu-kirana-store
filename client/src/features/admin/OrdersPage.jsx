@@ -14,11 +14,9 @@ import { useAdminToast } from './AdminToast.jsx';
 import { formatAdminStock } from './rupees.js';
 
 const ALL_STATUSES = ['pending_payment', 'Pending', 'Confirmed', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'];
-const NEXT_STATUS = {
+const ADMIN_NEXT_STATUS = {
   Pending: { to: 'Confirmed', labelKey: 'orders.actions.confirm' },
   Confirmed: { to: 'Packed', labelKey: 'orders.actions.pack' },
-  Packed: { to: 'Out for Delivery', labelKey: 'orders.actions.outForDelivery' },
-  'Out for Delivery': { to: 'Delivered', labelKey: 'orders.actions.deliver' },
 };
 const CANCELLABLE = new Set(['Pending', 'Confirmed', 'Packed', 'Out for Delivery']);
 const WA_STATUSES = new Set(['Confirmed', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled']);
@@ -538,7 +536,15 @@ export default function OrdersPage() {
       {items.length > 0 && (
         <div className="space-y-3">
           {items.map((o) => {
-            const next = NEXT_STATUS[o.status];
+            const isCounterPickup = o.deliveryMethod === 'store_pickup' && o.status === 'Packed';
+            const next = ADMIN_NEXT_STATUS[o.status] || (isCounterPickup ? { to: 'Delivered', labelKey: 'orders.actions.deliver' } : null);
+            const handledByDeliveryBoy =
+              o.status === 'Out for Delivery' || (o.status === 'Packed' && o.deliveryMethod === 'home_delivery');
+            const canAdminRecordCash =
+              o.payment?.method === 'cod' &&
+              !o.payment?.codCollected &&
+              !['Cancelled', 'PaymentFailed', 'Expired'].includes(o.status) &&
+              !handledByDeliveryBoy;
             const needsRefund =
               o.payment?.method === 'razorpay' &&
               o.payment?.status === 'paid' &&
@@ -568,7 +574,7 @@ export default function OrdersPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {next && (
                       <Button size="sm" onClick={() => advanceStatus(o, next.to)}>
                         {next.to === 'Out for Delivery' ? (
@@ -579,7 +585,13 @@ export default function OrdersPage() {
                         {t(next.labelKey)}
                       </Button>
                     )}
-                    {o.payment?.method === 'cod' && !o.payment?.codCollected && !['Cancelled', 'PaymentFailed', 'Expired'].includes(o.status) && (
+                    {handledByDeliveryBoy && (
+                      <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-50 px-3 text-xs font-bold text-brand-800">
+                        <Truck className="h-4 w-4" aria-hidden="true" />
+                        {t('orders.actions.handledByDeliveryBoy')}
+                      </span>
+                    )}
+                    {canAdminRecordCash && (
                       <Button variant="secondary" size="sm" onClick={() => recordCodPayment(o)}>
                         <Wallet className="h-4 w-4 text-brand-700" aria-hidden="true" />
                         {t('orders.actions.recordPayment')}

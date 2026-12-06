@@ -383,7 +383,8 @@
       "initiateRefund": "Razorpay रिफ़ंड शुरू करें",
       "manualRefund": "मैन्युअल रिफ़ंड दर्ज करें",
       "whatsapp": "व्हाट्सऐप पर अपडेट भेजें",
-      "details": "विवरण"
+      "details": "विवरण",
+      "handledByDeliveryBoy": "डिलीवरी और भुगतान: डिलीवरी बॉय द्वारा"
     },
     "toast": {
       "statusUpdated": "ऑर्डर की स्थिति बदली: {{status}}",

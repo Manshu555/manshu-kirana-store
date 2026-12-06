@@ -86,16 +86,21 @@ export async function listDeliveryBoyOrders() {
   const settings = await StoreSettings.get();
   const [active, recentDelivered] = await Promise.all([
     Order.find({
-      deliveryMethod: 'home_delivery',
-      status: { $in: ['Packed', 'Out for Delivery'] },
+      $or: [
+        { deliveryMethod: 'home_delivery', status: { $in: ['Packed', 'Out for Delivery'] } },
+        { status: 'Out for Delivery' },
+      ],
     })
       .populate('user', 'name phone')
       .sort({ status: 1, createdAt: 1 })
       .limit(100)
       .lean(),
     Order.find({
-      deliveryMethod: 'home_delivery',
       status: 'Delivered',
+      $or: [
+        { deliveryMethod: 'home_delivery' },
+        { 'payment.collectionMethod': { $in: ['cash', 'upi_qr'] } },
+      ],
     })
       .populate('user', 'name phone')
       .sort({ 'payment.collectedAt': -1, updatedAt: -1 })
@@ -153,7 +158,7 @@ export async function deliverOrderByBoy(idOrOrderId, { paymentMode = null, colle
   const order = await runInOrderTxn(async (session) => {
     const doc = await Order.findOne(buildOrderLookup(idOrOrderId)).session(session);
     if (!doc) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
-    if (doc.deliveryMethod !== 'home_delivery') {
+    if (doc.deliveryMethod !== 'home_delivery' && doc.status !== 'Out for Delivery') {
       throw ApiError.badRequest('Pickup orders are completed at the store counter', undefined, 'VALIDATION_FAILED');
     }
     if (doc.status === 'Delivered') {

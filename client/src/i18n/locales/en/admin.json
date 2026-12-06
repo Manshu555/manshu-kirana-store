@@ -383,7 +383,8 @@
       "initiateRefund": "Start Razorpay refund",
       "manualRefund": "Record manual refund",
       "whatsapp": "Send update on WhatsApp",
-      "details": "Details"
+      "details": "Details",
+      "handledByDeliveryBoy": "Delivery & Payment: Delivery Boy"
     },
     "toast": {
       "statusUpdated": "Order updated to {{status}}",

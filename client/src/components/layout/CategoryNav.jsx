@@ -76,7 +76,7 @@ export function CategoryNav() {
           onClick={() => scrollBy(dir)}
           aria-label={dir < 0 ? t('scrollCategoriesBack') : t('scrollCategoriesForward')}
           className={cn(
-            'flex h-9 w-9 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700 shadow-sm hover:bg-ink-50 hover:text-ink-900',
+            'flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-700 shadow-sm hover:bg-ink-50 hover:text-ink-900',
             show ? 'pointer-events-auto' : 'pointer-events-none',
           )}
         >

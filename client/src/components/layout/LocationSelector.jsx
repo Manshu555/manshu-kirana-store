@@ -143,7 +143,7 @@ export function LocationSelector({ compact = false }) {
         <span className="min-w-0">
           <span className={compact ? 'sr-only' : 'block text-xs font-medium leading-tight text-ink-600'}>{t('nav:deliverTo')} </span>
           <span className="flex items-center gap-0.5 text-sm font-bold leading-tight text-ink-900">
-            <span className="max-w-[96px] truncate sm:max-w-[140px] lg:max-w-[180px]">{shortLabel}</span>
+            <span className="max-w-[76px] truncate sm:max-w-[140px] lg:max-w-[180px]">{shortLabel}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-ink-500 group-hover:text-ink-700" aria-hidden="true" />
             <span className="sr-only">, {t('nav:change')}</span>
           </span>

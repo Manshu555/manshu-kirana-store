@@ -18,7 +18,7 @@ export default function CategoriesPage() {
       {categories.status === 'failed' ? (
         <ErrorState message={errorText(categories.error)} />
       ) : (
-        <PictureCategoryTiles categories={categories.items} loading={categories.status !== 'succeeded'} title={t('categories')} />
+        <PictureCategoryTiles categories={categories.items} loading={categories.status !== 'succeeded'} title={t('categories')} layout="grid" />
       )}
     </div>
   );

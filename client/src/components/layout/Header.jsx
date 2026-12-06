@@ -18,7 +18,7 @@ function HeaderAction({ to, Icon, label, badge, ariaLabel }) {
     <Link
       to={to}
       aria-label={ariaLabel}
-      className="relative flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-ink-700 hover:bg-ink-100/70"
+      className="relative flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-xl px-1.5 text-ink-700 hover:bg-ink-100/70"
     >
       <Icon className="h-5 w-5" aria-hidden="true" />
       <span className="text-[11px] font-semibold leading-tight">{label}</span>
@@ -62,9 +62,7 @@ export function Header() {
             </div>
             <LanguageSwitcher />
             <TextSizeToggle className="hidden lg:block" />
-            <div className="hidden lg:block">
-              <HeaderAction to={user ? '/account' : '/login'} Icon={User} label={accountLabel} ariaLabel={user ? `${accountLabel} — ${t('account')}` : t('login')} />
-            </div>
+            <HeaderAction to={user ? '/account' : '/login'} Icon={User} label={accountLabel} ariaLabel={user ? `${accountLabel} — ${t('account')}` : t('login')} />
             <div className="hidden md:block">
               <HeaderAction to="/wishlist" Icon={Heart} label={t('wishlist')} badge={wishCount} ariaLabel={t('wishlistAria', { count: wishCount })} />
             </div>

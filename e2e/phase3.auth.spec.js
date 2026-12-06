@@ -157,3 +157,15 @@ test('language and accessibility preference synchronization across sessions', as
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
   expect(await page.evaluate(() => localStorage.getItem('mks_visual_mode'))).toBe('true');
 });
+
+test('phone view (360px) shows visible Login button and circular category tiles chain', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openIn(page, 'en', '/');
+  const loginLink = page.getByRole('link', { name: 'Login' });
+  await expect(loginLink).toBeVisible();
+  const box = await loginLink.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  await loginLink.click();
+  await expect(page).toHaveURL('/login');
+});

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2, ClipboardList, MessageCircle, Search, Truck, Wallet, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardList, MessageCircle, QrCode, Search, Truck, Wallet, XCircle } from 'lucide-react';
 import { get, patch, post } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
@@ -117,6 +117,141 @@ function CancelOrderModal({ order, onClose, onSaved }) {
           </Button>
           <Button type="submit" loading={saving}>
             {t('orders.cancelModal.confirm')}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+const UPI_UTR_RE = /^\d{12}$/;
+
+/** UPI chip: where a direct-UPI order's payment stands. */
+function UpiChip({ order, t }) {
+  const v = order.payment?.upi?.verification;
+  if (order.payment?.method !== 'upi' || !v) return null;
+  const cls =
+    v === 'verified'
+      ? 'bg-brand-100 text-brand-800'
+      : v === 'submitted'
+        ? 'bg-saffron-200 text-ink-900'
+        : v === 'rejected'
+          ? 'bg-red-100 text-red-800'
+          : 'bg-ink-100 text-ink-700';
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold', cls)}>
+      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+      {t(`orders.upi.states.${v}`)}
+    </span>
+  );
+}
+
+/** Confirm a UPI payment after checking it in the shop's UPI / bank app, or reject it (cancels the order). */
+function UpiReviewModal({ target, onClose, onSaved }) {
+  const { t } = useTranslation('admin');
+  const errorText = useErrorText();
+  const toast = useAdminToast();
+  const [utr, setUtr] = useState('');
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const order = target?.order;
+  const mode = target?.mode;
+
+  useEffect(() => {
+    setErr('');
+    setUtr('');
+    setReason('');
+  }, [order?.id, mode]);
+
+  if (!order) return null;
+  const knownUtr = order.payment?.upi?.utr || '';
+  const utrOk = knownUtr || !utr || UPI_UTR_RE.test(utr);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!utrOk) return;
+    setErr('');
+    setSaving(true);
+    try {
+      if (mode === 'verify') {
+        await post(`/admin/orders/${order.orderId}/upi/verify`, knownUtr ? {} : { utr });
+        toast(t('orders.upi.toastVerified'));
+      } else {
+        await post(`/admin/orders/${order.orderId}/upi/reject`, { reason: reason.trim() });
+        toast(t('orders.upi.toastRejected'));
+      }
+      onSaved();
+      onClose();
+    } catch (error) {
+      setErr(errorText(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={Boolean(order)}
+      onClose={onClose}
+      title={t(mode === 'verify' ? 'orders.upi.verifyTitle' : 'orders.upi.rejectTitle', { orderId: order.orderId })}
+    >
+      <form onSubmit={submit} className="space-y-4 text-sm">
+        <div className="rounded-xl bg-surface p-3">
+          <p>
+            {t('orders.upi.amount')}: <span className="font-extrabold tabular text-ink-900">{formatPrice(order.pricing?.grandTotal)}</span>
+          </p>
+          <p className="mt-1">
+            {t('orders.upi.utr')}:{' '}
+            <span className="font-mono font-bold text-ink-900">{knownUtr || t('orders.upi.noUtr')}</span>
+          </p>
+        </div>
+        {mode === 'verify' ? (
+          <>
+            <p className="text-ink-700">{t('orders.upi.verifyHelp')}</p>
+            {!knownUtr && (
+              <label className="block">
+                <span className="mb-1 block font-semibold text-ink-700">{t('orders.upi.utrOptional')}</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={12}
+                  value={utr}
+                  onChange={(e) => setUtr(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  aria-invalid={!utrOk}
+                  className="min-h-11 w-full rounded-xl border border-ink-200 px-3 font-mono"
+                />
+                {!utrOk && <span className="mt-1 block text-xs font-semibold text-red-700">{t('orders.upi.utrInvalid')}</span>}
+              </label>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-ink-700">{t('orders.upi.rejectHelp')}</p>
+            <label className="block">
+              <span className="mb-1 block font-semibold text-ink-700">{t('orders.upi.rejectReason')}</span>
+              <input
+                type="text"
+                maxLength={200}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-ink-200 px-3"
+              />
+            </label>
+          </>
+        )}
+        {err && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{err}</span>
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t('products.form.cancel')}
+          </Button>
+          <Button type="submit" loading={saving}>
+            {t(mode === 'verify' ? 'orders.upi.verifyConfirm' : 'orders.upi.rejectConfirm')}
           </Button>
         </div>
       </form>
@@ -246,9 +381,24 @@ function OrderDetailModal({ order, onClose }) {
               {order.deliverySlot?.date} · {order.deliverySlot?.label}
             </p>
             <p className="mt-1 font-bold text-ink-900 tabular">
-              {order.payment?.method === 'cod' ? t('orders.detail.codLabel') : t('orders.detail.onlineLabel')} ·{' '}
-              {formatPrice(order.pricing?.grandTotal)}
+              {order.payment?.method === 'cod'
+                ? t('orders.detail.codLabel')
+                : order.payment?.method === 'upi'
+                  ? t('orders.upi.label')
+                  : t('orders.detail.onlineLabel')}{' '}
+              · {formatPrice(order.pricing?.grandTotal)}
             </p>
+            {order.payment?.method === 'upi' && (
+              <div className="mt-1 space-y-0.5">
+                <UpiChip order={order} t={t} />
+                {order.payment.upi?.utr && (
+                  <p className="text-xs text-ink-700">
+                    {t('orders.upi.utr')}: <span className="font-mono font-bold">{order.payment.upi.utr}</span>
+                  </p>
+                )}
+                {order.payment.upi?.rejectReason && <p className="text-xs text-red-700">{order.payment.upi.rejectReason}</p>}
+              </div>
+            )}
             {order.payment?.collectionMethod === 'upi_qr' && (
               <p className="mt-0.5 text-xs font-semibold text-brand-800">
                 {t('orders.detail.upiQrCollected')}
@@ -338,12 +488,14 @@ export default function OrdersPage() {
   const [packagingType, setPackagingType] = useState('');
   const [batchDate, setBatchDate] = useState('');
   const [refundOnly, setRefundOnly] = useState(false);
+  const [upiToVerify, setUpiToVerify] = useState(searchParams.get('payment') === 'upi_to_verify');
   const [page, setPage] = useState(1);
 
   const [state, setState] = useState({ status: 'loading', data: null, error: null });
   const [detailOrder, setDetailOrder] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [manualRefundTarget, setManualRefundTarget] = useState(null);
+  const [upiTarget, setUpiTarget] = useState(null);
 
   useEffect(() => {
     document.title = t('pageTitle', { title: t('orders.title') });
@@ -360,12 +512,13 @@ export default function OrdersPage() {
       if (packagingType) params.packagingType = packagingType;
       if (batchDate) params.date = batchDate;
       if (refundOnly) params.refundStatus = 'pending,failed';
+      if (upiToVerify) params.paymentVerification = 'upi_to_verify';
       const data = await get('/admin/orders', { params });
       setState({ status: 'ready', data, error: null });
     } catch (err) {
       setState({ status: 'error', data: null, error: err });
     }
-  }, [page, debouncedQ, status, orderType, deliveryMethod, packagingType, batchDate, refundOnly]);
+  }, [page, debouncedQ, status, orderType, deliveryMethod, packagingType, batchDate, refundOnly, upiToVerify]);
 
   useEffect(() => {
     load();
@@ -523,6 +676,20 @@ export default function OrdersPage() {
         >
           {t('orders.refundAttentionOnly')}
         </button>
+        <button
+          type="button"
+          aria-pressed={upiToVerify}
+          onClick={() => {
+            setUpiToVerify((v) => !v);
+            setPage(1);
+          }}
+          className={cn(
+            'min-h-11 rounded-xl border px-3 text-sm font-semibold transition-colors',
+            upiToVerify ? 'border-brand-700 bg-brand-700 text-white' : 'border-ink-200 bg-white text-ink-700 hover:bg-ink-100',
+          )}
+        >
+          {t('orders.upi.filter')}
+        </button>
       </div>
 
       {state.status === 'loading' && !state.data && <Skeleton className="h-36 rounded-2xl" />}
@@ -546,9 +713,11 @@ export default function OrdersPage() {
               !['Cancelled', 'PaymentFailed', 'Expired'].includes(o.status) &&
               !handledByDeliveryBoy;
             const needsRefund =
-              o.payment?.method === 'razorpay' &&
+              ['razorpay', 'upi'].includes(o.payment?.method) &&
               o.payment?.status === 'paid' &&
               ['pending', 'failed', 'initiated'].includes(o.refund?.status);
+            const upiUnpaid =
+              o.payment?.method === 'upi' && o.payment?.status !== 'paid' && o.status !== 'Cancelled';
             return (
               <article key={o.id} className="rounded-2xl border border-ink-100 bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -562,6 +731,7 @@ export default function OrdersPage() {
                         </span>
                       )}
                       <StatusBadge status={o.status} t={t} />
+                      <UpiChip order={o} t={t} />
                       <span className="text-base font-extrabold text-ink-900 tabular">{formatPrice(o.pricing?.grandTotal)}</span>
                     </div>
                     <p className="mt-1 text-sm text-ink-700">
@@ -570,11 +740,27 @@ export default function OrdersPage() {
                     </p>
                     <p className="mt-0.5 text-xs text-ink-500">
                       {dateFmt.format(new Date(o.createdAt))} · {o.items?.length || 0}{' '}
-                      {o.payment?.method === 'cod' ? `· ${t('orders.detail.codLabel')}` : `· ${t('orders.detail.onlineLabel')}`}
+                      {o.payment?.method === 'cod'
+                        ? `· ${t('orders.detail.codLabel')}`
+                        : o.payment?.method === 'upi'
+                          ? `· ${t('orders.upi.label')}${o.payment.upi?.utr ? ` · UTR ${o.payment.upi.utr}` : ''}`
+                          : `· ${t('orders.detail.onlineLabel')}`}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {upiUnpaid && (
+                      <Button size="sm" onClick={() => setUpiTarget({ order: o, mode: 'verify' })}>
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {t('orders.upi.verifyBtn')}
+                      </Button>
+                    )}
+                    {upiUnpaid && (
+                      <Button variant="secondary" size="sm" onClick={() => setUpiTarget({ order: o, mode: 'reject' })}>
+                        <XCircle className="h-4 w-4 text-red-700" aria-hidden="true" />
+                        {t('orders.upi.rejectBtn')}
+                      </Button>
+                    )}
                     {next && (
                       <Button size="sm" onClick={() => advanceStatus(o, next.to)}>
                         {next.to === 'Out for Delivery' ? (
@@ -609,7 +795,7 @@ export default function OrdersPage() {
                         {t('orders.actions.cancel')}
                       </Button>
                     )}
-                    {needsRefund && ['pending', 'failed'].includes(o.refund?.status) && (
+                    {needsRefund && o.payment?.method === 'razorpay' && ['pending', 'failed'].includes(o.refund?.status) && (
                       <Button variant="secondary" size="sm" onClick={() => initiateRefund(o)}>
                         {t('orders.actions.initiateRefund')}
                       </Button>
@@ -645,6 +831,7 @@ export default function OrdersPage() {
       <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
       <CancelOrderModal order={cancelTarget} onClose={() => setCancelTarget(null)} onSaved={load} />
       <ManualRefundModal order={manualRefundTarget} onClose={() => setManualRefundTarget(null)} onSaved={load} />
+      <UpiReviewModal target={upiTarget} onClose={() => setUpiTarget(null)} onSaved={load} />
     </div>
   );
 }

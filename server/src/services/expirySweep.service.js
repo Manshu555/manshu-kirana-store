@@ -2,6 +2,8 @@ import { Order } from '../models/Order.js';
 import { cancelOrderInTxn, runInOrderTxn } from './order.service.js';
 
 const PENDING_ONLY = new Set(['pending_payment']);
+// Online methods whose order is held until paid. A UPI order leaves pending_payment once its UTR is sent.
+const EXPIRING_METHODS = ['razorpay', 'upi'];
 
 /**
  * Expires one single pending_payment order lazily when read/interacted with past `expiresAt`.
@@ -11,7 +13,7 @@ export async function expireOrderIfDue(orderDoc, now = new Date()) {
   if (
     !orderDoc ||
     orderDoc.status !== 'pending_payment' ||
-    orderDoc.payment?.method !== 'razorpay' ||
+    !EXPIRING_METHODS.includes(orderDoc.payment?.method) ||
     orderDoc.payment?.status === 'paid' ||
     !orderDoc.payment?.expiresAt ||
     new Date(orderDoc.payment.expiresAt) > now
@@ -48,7 +50,7 @@ export async function expireOrderIfDue(orderDoc, now = new Date()) {
 export async function sweepExpiredPendingOrders({ now = new Date(), limit = 50 } = {}) {
   const candidates = await Order.find({
     status: 'pending_payment',
-    'payment.method': 'razorpay',
+    'payment.method': { $in: EXPIRING_METHODS },
     'payment.status': { $ne: 'paid' },
     'payment.expiresAt': { $lte: now },
   })

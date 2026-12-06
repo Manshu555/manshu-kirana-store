@@ -182,7 +182,7 @@ const orderSchema = new mongoose.Schema(
       discount: { type: Number, default: 0, min: 0 },
     },
     payment: {
-      method: { type: String, enum: ['cod', 'razorpay'], required: true },
+      method: { type: String, enum: ['cod', 'razorpay', 'upi'], required: true },
       status: {
         type: String,
         enum: ['pending', 'paid', 'failed', 'partially_refunded', 'refunded'],
@@ -202,6 +202,19 @@ const orderSchema = new mongoose.Schema(
           },
         ],
         default: [],
+      },
+      // Direct UPI to the store's own UPI ID: the customer reports the UTR, the shop checks it and confirms.
+      upi: {
+        verification: {
+          type: String,
+          enum: ['awaiting_utr', 'submitted', 'verified', 'rejected', null],
+          default: null,
+        },
+        utr: { type: String, default: null },
+        submittedAt: { type: Date, default: null },
+        reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+        reviewedAt: { type: Date, default: null },
+        rejectReason: { type: String, default: '', maxlength: 200 },
       },
       paidAt: { type: Date, default: null },
       expiresAt: { type: Date, default: null },
@@ -305,6 +318,12 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ deliveryRoute: 1 }, { partialFilterExpression: { deliveryRoute: { $type: 'objectId' } } });
 orderSchema.index({ 'payment.razorpayOrderId': 1 });
+// One UPI payment (UTR) can be claimed by one order only.
+orderSchema.index(
+  { 'payment.upi.utr': 1 },
+  { unique: true, partialFilterExpression: { 'payment.upi.utr': { $type: 'string' } } },
+);
+orderSchema.index({ 'payment.method': 1, 'payment.upi.verification': 1 });
 orderSchema.index({ 'deliverySlot.date': 1, status: 1 });
 orderSchema.index({ 'deliveryBatch.date': 1, status: 1 });
 orderSchema.index({ orderType: 1, status: 1, createdAt: -1 });

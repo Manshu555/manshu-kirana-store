@@ -13,6 +13,7 @@ import { formatPrice } from '../../utils/format.js';
 import { buildOrderWhatsappUrl } from '../../utils/whatsappLinks.js';
 import { fetchServerCart, openCart } from '../cart/cartSlice.js';
 import { openRazorpayCheckout } from '../checkout/razorpay.js';
+import { UpiPaymentStatus, UpiPayPanel } from './UpiPayPanel.jsx';
 
 const CANCEL_REASONS = ['changed_mind', 'ordered_by_mistake', 'delivery_slot_unsuitable', 'want_to_change_items', 'other'];
 
@@ -180,6 +181,14 @@ export default function OrderDetailPage() {
             </Button>
           </div>
         )}
+
+        {o.status === 'pending_payment' && o.payment?.method === 'upi' && (
+          <UpiPayPanel
+            order={o}
+            onUpdated={(next) => (next ? setState({ status: 'ready', order: next, error: null }) : load())}
+          />
+        )}
+        <UpiPaymentStatus order={o} />
 
         {o.refund?.status && o.refund.status !== 'not_applicable' && (
           <section className="rounded-2xl border border-ink-200 bg-white p-4">

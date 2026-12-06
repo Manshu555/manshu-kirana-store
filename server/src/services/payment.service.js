@@ -8,6 +8,7 @@ import { cancelOrderInTxn, runInOrderTxn, toOrderDTO } from './order.service.js'
 import { expireOrderIfDue } from './expirySweep.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { emitToAdmins } from '../realtime/index.js';
+import { markUpiRefundDue, publicUpiConfig } from './upiPayment.service.js';
 
 function getRazorpayCreds() {
   const keyId = process.env.RAZORPAY_KEY_ID || env.RAZORPAY_KEY_ID || '';
@@ -103,6 +104,7 @@ export async function getPublicPaymentConfig() {
     currency: 'INR',
     codEnabled: Boolean(settings.codEnabled),
     codMaxAmount: settings.codMaxAmount ?? 0,
+    upi: publicUpiConfig(settings),
   };
 }
 
@@ -619,6 +621,10 @@ export async function processRazorpayWebhook({ rawBody, signatureHeader, eventId
 }
 
 export async function cancelAndRefundCustomerOrder(order) {
+  if (order.payment?.method === 'upi' && order.payment?.status === 'paid' && order.status === 'Cancelled') {
+    await markUpiRefundDue(order.id);
+    return toOrderDTO(await Order.findById(order.id).lean());
+  }
   if (order.payment?.method === 'razorpay' && order.payment?.status === 'paid' && order.status === 'Cancelled') {
     return triggerOrderRefund(order.id, { actorId: order.user, lateCapture: false });
   }

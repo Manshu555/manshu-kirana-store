@@ -49,7 +49,9 @@
     "codLimitExceeded": "COD is available only up to {{max}}.",
     "razorpay": "Pay Online (UPI, Cards, Netbanking)",
     "razorpayHint": "Instant confirmation via Razorpay",
-    "unavailable": "No payment method is available right now."
+    "unavailable": "No payment method is available right now.",
+    "upi": "Pay by UPI (Google Pay, PhonePe, Paytm)",
+    "upiHint": "Scan the QR or pay to our UPI ID, then enter the UTR"
   },
   "summary": {
     "title": "Order summary",

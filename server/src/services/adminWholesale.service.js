@@ -40,7 +40,7 @@ export async function getAdminWholesaleOverview({ range = '30d', now = new Date(
               $cond: [
                 {
                   $or: [
-                    { $and: [{ $eq: ['$payment.method', 'razorpay'] }, { $in: ['$payment.status', PAID_ONLINE] }] },
+                    { $and: [{ $in: ['$payment.method', ['razorpay', 'upi']] }, { $in: ['$payment.status', PAID_ONLINE] }] },
                     { $and: [{ $eq: ['$payment.method', 'cod'] }, { $eq: ['$status', 'Delivered'] }] },
                   ],
                 },
@@ -116,7 +116,7 @@ export async function getAdminWholesaleReports({ range = '30d', now = new Date()
               $cond: [
                 {
                   $or: [
-                    { $and: [{ $eq: ['$payment.method', 'razorpay'] }, { $in: ['$payment.status', PAID_ONLINE] }] },
+                    { $and: [{ $in: ['$payment.method', ['razorpay', 'upi']] }, { $in: ['$payment.status', PAID_ONLINE] }] },
                     { $and: [{ $eq: ['$payment.method', 'cod'] }, { $eq: ['$status', 'Delivered'] }] },
                   ],
                 },

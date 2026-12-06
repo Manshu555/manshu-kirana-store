@@ -435,6 +435,32 @@
       "note": "Note (optional)",
       "confirmBox": "I confirm that {{amount}} has been sent back to the customer.",
       "submit": "Save manual refund"
+    },
+    "upi": {
+      "label": "UPI",
+      "filter": "UPI to verify",
+      "states": {
+        "awaiting_utr": "UPI · not paid yet",
+        "submitted": "UPI · check payment",
+        "verified": "UPI · paid",
+        "rejected": "UPI · rejected"
+      },
+      "utr": "UTR",
+      "noUtr": "not sent by customer",
+      "amount": "Amount",
+      "verifyBtn": "Mark UPI paid",
+      "rejectBtn": "Reject UPI",
+      "verifyTitle": "Confirm UPI payment · {{orderId}}",
+      "rejectTitle": "Reject UPI payment · {{orderId}}",
+      "verifyHelp": "Open your UPI or bank app and check that this exact amount arrived with this UTR. Only then mark it paid.",
+      "utrOptional": "UTR you see in your app (optional)",
+      "utrInvalid": "The UTR is 12 digits.",
+      "rejectHelp": "Use this when the money did not arrive. The order is cancelled and its stock goes back on the shelf.",
+      "rejectReason": "Reason (shown to the customer)",
+      "verifyConfirm": "Yes, money received",
+      "rejectConfirm": "Reject and cancel order",
+      "toastVerified": "UPI payment marked as received",
+      "toastRejected": "UPI payment rejected; order cancelled"
     }
   },
   "packing": {
@@ -583,8 +609,8 @@
     "codMaxAmount": "Max COD order (₹, 0 = no limit)",
     "onlinePaymentEnabled": "Online payment (Razorpay) enabled",
     "paymentTimeoutMinutes": "Online payment expiry (minutes)",
-    "upiId": "Admin UPI ID (for Delivery Boy QR)",
-    "upiPayeeName": "UPI payee name (optional)",
+    "upiId": "Shop UPI ID",
+    "upiPayeeName": "Name shown to the payer (optional)",
     "upiQrUrl": "Static UPI QR image URL (optional fallback)",
     "hoursTitle": "Weekly business hours",
     "closed": "Closed",
@@ -605,6 +631,21 @@
       "staleMinutes": "Driver location counts as old after (minutes)",
       "costPerKm": "Fuel cost per km (₹)",
       "costPerHour": "Delivery person cost per hour (₹)"
+    },
+    "upi": {
+      "title": "UPI payments (Google Pay, PhonePe, Paytm…)",
+      "intro": "Customers pay straight to this UPI ID at checkout, then type the 12-digit UTR from their UPI app. You check the money arrived in your own UPI / bank app and mark the order paid. The delivery person also uses this to collect at the door.",
+      "enabled": "Offer \"Pay by UPI\" at checkout",
+      "badId": "Enter a UPI ID like shopname@okaxis",
+      "qrAlt": "Shop UPI QR code",
+      "noQr": "Enter your UPI ID or upload your QR",
+      "qrUploaded": "Customers see this QR image. Make sure it is the QR of the UPI ID above.",
+      "qrAuto": "No QR uploaded: customers get a QR made from your UPI ID, with the order amount already filled in. You can upload your Google Pay QR instead.",
+      "uploadQr": "Upload QR image",
+      "replaceQr": "Replace QR image",
+      "removeQr": "Remove QR",
+      "uploaded": "QR image uploaded. Save settings to apply.",
+      "saveHint": "Changes apply after you press Save."
     }
   },
   "importExport": {

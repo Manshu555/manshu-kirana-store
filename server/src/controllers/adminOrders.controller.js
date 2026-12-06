@@ -9,7 +9,9 @@ import {
   logAdminOrderWhatsapp,
   recordAdminCodPayment,
   recordAdminManualRefund,
+  rejectUpiPayment,
   transitionAdminOrderStatus,
+  verifyUpiPayment,
 } from '../services/adminOrders.service.js';
 import { getPackingQueue, updateOrderPacking } from '../services/adminPacking.service.js';
 import { WHATSAPP_TEMPLATES } from '../services/whatsapp.service.js';
@@ -25,6 +27,7 @@ export const listAdminOrdersQuerySchema = z.object({
   deliveryMethod: z.enum(['home_delivery', 'store_pickup']).optional(),
   packagingType: z.string().trim().max(30).optional(),
   refundStatus: z.string().trim().max(60).optional(),
+  paymentVerification: z.enum(['upi_to_verify']).optional(),
   q: z.string().trim().max(80).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   slot: z.string().trim().max(40).optional(),
@@ -51,6 +54,19 @@ export const manualRefundBodySchema = z
     reference: z.string().trim().min(3).max(120),
     note: z.string().trim().max(400).optional().default(''),
     confirmed: z.literal(true),
+  })
+  .strict();
+
+export const verifyUpiBodySchema = z
+  .object({
+    // Optional: lets the shop note the UTR it saw when the customer never sent one
+    utr: z.string().trim().regex(/^$|^\d{12}$/, 'UTR must be 12 digits').optional().default(''),
+  })
+  .strict();
+
+export const rejectUpiBodySchema = z
+  .object({
+    reason: z.string().trim().max(200).optional().default(''),
   })
   .strict();
 
@@ -109,6 +125,16 @@ export async function patchOrderStatusAdmin(req, res) {
 
 export async function recordOrderPaymentAdmin(req, res) {
   const order = await recordAdminCodPayment(req.valid.params.id, req.valid.body, req.user);
+  res.json({ success: true, data: { order } });
+}
+
+export async function verifyUpiPaymentAdmin(req, res) {
+  const order = await verifyUpiPayment(req.valid.params.id, req.valid.body, req.user);
+  res.json({ success: true, data: { order } });
+}
+
+export async function rejectUpiPaymentAdmin(req, res) {
+  const order = await rejectUpiPayment(req.valid.params.id, req.valid.body, req.user);
   res.json({ success: true, data: { order } });
 }
 

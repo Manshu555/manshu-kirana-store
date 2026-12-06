@@ -38,7 +38,7 @@ router.post(
           })
           .optional()
           .nullable(),
-        paymentMethod: z.enum(['cod', 'razorpay']),
+        paymentMethod: z.enum(['cod', 'razorpay', 'upi']),
         idempotencyKey: z.string().trim().min(6).max(120).regex(/^[A-Za-z0-9._:-]+$/, 'Invalid idempotency key'),
         customerLanguage: z.enum(['en', 'hi']).optional(),
         notes: z.string().trim().max(400).optional().default(''),

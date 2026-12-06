@@ -72,6 +72,16 @@ export function toOrderDTO(o) {
       attempts: o.payment?.attempts || [],
       paidAt: o.payment?.paidAt ? new Date(o.payment.paidAt).toISOString() : null,
       expiresAt: o.payment?.expiresAt ? new Date(o.payment.expiresAt).toISOString() : null,
+      upi:
+        o.payment?.method === 'upi'
+          ? {
+              verification: o.payment?.upi?.verification || null,
+              utr: o.payment?.upi?.utr || null,
+              submittedAt: o.payment?.upi?.submittedAt ? new Date(o.payment.upi.submittedAt).toISOString() : null,
+              reviewedAt: o.payment?.upi?.reviewedAt ? new Date(o.payment.upi.reviewedAt).toISOString() : null,
+              rejectReason: o.payment?.upi?.rejectReason || '',
+            }
+          : null,
       codCollected: Boolean(o.payment?.codCollected),
       collectionMethod: o.payment?.collectionMethod || null,
       collectedAt: o.payment?.collectedAt ? new Date(o.payment.collectedAt).toISOString() : null,
@@ -141,6 +151,11 @@ function buildOrderFilter(orderIdParam, userId = null) {
   return filter;
 }
 
+/** Direct UPI checkout: on when the shop has saved its UPI ID and not switched it off. */
+export function isUpiCheckoutAvailable(settings) {
+  return Boolean(settings.upiCheckoutEnabled !== false && String(settings.upiId || '').trim());
+}
+
 function isRazorpayAvailable(settings) {
   return Boolean(
     settings.onlinePaymentEnabled &&
@@ -182,6 +197,9 @@ export async function createOrder(
   }
   if (paymentMethod === 'razorpay' && !isRazorpayAvailable(settings)) {
     throw ApiError.coded(503, 'PAYMENT_UNAVAILABLE', 'Online payment is currently unavailable');
+  }
+  if (paymentMethod === 'upi' && !isUpiCheckoutAvailable(settings)) {
+    throw ApiError.coded(503, 'PAYMENT_UNAVAILABLE', 'UPI payment is currently unavailable');
   }
 
   const cart = await Cart.findOne({ user: userId }).lean();
@@ -352,7 +370,8 @@ export async function createOrder(
       : undefined,
   }));
 
-  const isOnline = paymentMethod === 'razorpay';
+  // Razorpay and direct UPI both hold the order (stock + slot) as pending_payment until paid or expired.
+  const isOnline = paymentMethod === 'razorpay' || paymentMethod === 'upi';
   const timeoutMs = Math.max(5, settings.paymentTimeoutMinutes ?? 30) * 60 * 1000;
 
   try {
@@ -443,6 +462,7 @@ export async function createOrder(
               status: 'pending',
               expiresAt: isOnline ? new Date(now.getTime() + timeoutMs) : null,
               codCollected: false,
+              ...(paymentMethod === 'upi' ? { upi: { verification: 'awaiting_utr' } } : {}),
             },
             status: initialStatus,
             statusHistory: [
@@ -451,7 +471,12 @@ export async function createOrder(
                 at: now,
                 by: userId,
                 actorType: 'customer',
-                note: isOnline ? 'Awaiting online payment' : 'Order placed (Cash on Delivery)',
+                note:
+                  paymentMethod === 'upi'
+                    ? 'Awaiting UPI payment'
+                    : isOnline
+                      ? 'Awaiting online payment'
+                      : 'Order placed (Cash on Delivery)',
               },
             ],
             idempotencyKey,

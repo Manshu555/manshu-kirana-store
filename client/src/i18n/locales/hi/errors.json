@@ -117,5 +117,9 @@
   "DUPLICATE_ORDER": "हर ऑर्डर केवल एक बार जोड़ा जा सकता है।",
   "TELEGRAM_NOT_CONFIGURED": "सर्वर पर Telegram अभी सेट नहीं है (TELEGRAM_BOT_USERNAME)।",
   "STOP_NOT_PENDING": "यह स्टॉप पहले ही अपडेट हो चुका है।",
-  "ROUTE_NOT_STARTED": "रूट अभी शुरू नहीं हुआ है।"
+  "ROUTE_NOT_STARTED": "रूट अभी शुरू नहीं हुआ है।",
+  "UTR_INVALID": "12 अंकों का UPI रेफ़रेंस नंबर (UTR) डालें।",
+  "UTR_ALREADY_USED": "यह UPI रेफ़रेंस नंबर किसी दूसरे ऑर्डर में पहले से इस्तेमाल हो चुका है।",
+  "UTR_ALREADY_SUBMITTED": "इस ऑर्डर के लिए भुगतान रेफ़रेंस पहले ही भेजा जा चुका है।",
+  "PAYMENT_NOT_UPI": "इस ऑर्डर का भुगतान UPI से नहीं है।"
 }

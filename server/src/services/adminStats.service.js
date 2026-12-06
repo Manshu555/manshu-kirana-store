@@ -82,7 +82,7 @@ export async function getAdminStats({ range = 'today', now = new Date() } = {}) 
           {
             $match: {
               $or: [
-                { 'payment.method': 'razorpay', 'payment.status': { $in: PAID_ONLINE } },
+                { 'payment.method': { $in: ['razorpay', 'upi'] }, 'payment.status': { $in: PAID_ONLINE } },
                 { 'payment.method': 'cod', status: 'Delivered' },
               ],
             },

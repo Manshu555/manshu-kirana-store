@@ -9,6 +9,7 @@ import {
   CreditCard,
   MapPin,
   Plus,
+  QrCode,
   ShoppingBag,
   Store,
   Truck,
@@ -86,7 +87,9 @@ export default function WholesaleCheckoutPage() {
         if (storeSettings?.deliveryEnabled === false && storeSettings?.pickupEnabled !== false) {
           setDeliveryMethod('store_pickup');
         }
-        if (payCfg.codEnabled === false && payCfg.enabled) {
+        if (payCfg.codEnabled === false && payCfg.upi?.enabled) {
+          setPaymentMethod('upi');
+        } else if (payCfg.codEnabled === false && payCfg.enabled) {
           setPaymentMethod('razorpay');
         }
       } finally {
@@ -179,6 +182,7 @@ export default function WholesaleCheckoutPage() {
   const codAllowed =
     paymentConfig.codEnabled !== false && (!paymentConfig.codMaxAmount || grandTotal <= paymentConfig.codMaxAmount);
   const onlineAllowed = Boolean(paymentConfig.enabled && paymentConfig.keyId);
+  const upiAllowed = Boolean(paymentConfig.upi?.enabled);
 
   const canPlace =
     !placing &&
@@ -191,7 +195,9 @@ export default function WholesaleCheckoutPage() {
     !notServed &&
     Boolean(batch) &&
     (deliveryMethod === 'store_pickup' || Boolean(selectedAddressId)) &&
-    ((paymentMethod === 'cod' && codAllowed) || (paymentMethod === 'razorpay' && onlineAllowed));
+    ((paymentMethod === 'cod' && codAllowed) ||
+      (paymentMethod === 'razorpay' && onlineAllowed) ||
+      (paymentMethod === 'upi' && upiAllowed));
 
   const placeOrder = async () => {
     setSubmitError('');
@@ -210,6 +216,10 @@ export default function WholesaleCheckoutPage() {
 
       if (paymentMethod === 'cod') {
         navigate(`/orders/${order.orderId}/success`, { replace: true, state: { order } });
+        return;
+      }
+      if (paymentMethod === 'upi') {
+        navigate(`/orders/${order.orderId}`, { replace: true });
         return;
       }
 
@@ -397,6 +407,27 @@ export default function WholesaleCheckoutPage() {
             <h2 className="text-lg font-bold text-ink-900">{t('checkout:paymentMethod')}</h2>
             <p className="mt-1 text-xs text-ink-600">{t('wholesale:account.paymentTermsNote')}</p>
             <div className="mt-3 space-y-2.5">
+              {upiAllowed && (
+                <label
+                  className={cn(
+                    'flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition',
+                    paymentMethod === 'upi' ? 'border-brand-700 bg-brand-50/70' : 'border-ink-200',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === 'upi'}
+                    onChange={() => setPaymentMethod('upi')}
+                    className="h-4 w-4 text-brand-700"
+                  />
+                  <QrCode className="h-5 w-5 text-brand-700" aria-hidden="true" />
+                  <span className="text-sm">
+                    <span className="block font-bold text-ink-900">{t('checkout:payment.upi')}</span>
+                    <span className="block text-xs text-ink-600">{t('checkout:payment.upiHint')}</span>
+                  </span>
+                </label>
+              )}
               {onlineAllowed && (
                 <label
                   className={cn(

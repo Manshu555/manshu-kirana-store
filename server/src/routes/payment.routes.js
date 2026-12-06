@@ -8,6 +8,8 @@ import {
   initPayment,
   paymentConfig,
   paymentOrderStatus,
+  submitUpiUtrHandler,
+  upiPaymentDetails,
   verifyPayment,
 } from '../controllers/payment.controller.js';
 
@@ -49,6 +51,20 @@ router.post(
     }),
   }),
   verifyPayment,
+);
+
+// Direct UPI (customer pays the shop's UPI ID, then reports the UTR for the shop to check)
+router.get('/upi/:orderId', protect, validate({ params: z.object({ orderId: orderIdRef }) }), upiPaymentDetails);
+router.post(
+  '/upi/:orderId/utr',
+  protect,
+  checkOrigin,
+  payLimiter,
+  validate({
+    params: z.object({ orderId: orderIdRef }),
+    body: z.object({ utr: z.string().trim().min(10).max(20) }).strict(),
+  }),
+  submitUpiUtrHandler,
 );
 
 router.get(

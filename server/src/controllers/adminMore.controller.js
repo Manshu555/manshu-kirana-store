@@ -225,6 +225,7 @@ export const updateSettingsBodySchema = z
     codMaxAmount: z.number().int().min(0).max(LIMITS.ORDER_TOTAL_MAX).optional(),
     onlinePaymentEnabled: z.boolean().optional(),
     paymentTimeoutMinutes: z.number().int().min(5).max(120).optional(),
+    upiCheckoutEnabled: z.boolean().optional(),
     upiId: z
       .string()
       .trim()

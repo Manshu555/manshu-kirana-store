@@ -166,6 +166,8 @@ const storeSettingsSchema = new mongoose.Schema(
     codMaxAmount: { type: Number, default: 0 }, // 0 = no limit
     onlinePaymentEnabled: { type: Boolean, default: true },
     paymentTimeoutMinutes: { type: Number, default: 30, min: 5, max: 120 },
+    // Customers can pay straight to upiId at checkout (QR / UPI app) when this is on and upiId is set.
+    upiCheckoutEnabled: { type: Boolean, default: true },
     upiId: { type: String, trim: true, default: '' },
     upiPayeeName: { type: String, trim: true, default: '' },
     upiQrUrl: { type: String, trim: true, default: '' },

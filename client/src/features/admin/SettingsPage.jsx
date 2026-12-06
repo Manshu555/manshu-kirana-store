@@ -9,6 +9,7 @@ import { useErrorText } from '../../hooks/useErrorText.js';
 import { useAdminToast } from './AdminToast.jsx';
 import { paiseToRupeeStr, parseRupees } from './rupees.js';
 import { LocationPicker } from '../../components/location/LocationPicker.jsx';
+import { UpiSettings } from './UpiSettings.jsx';
 
 export default function SettingsPage() {
   const { t } = useTranslation('admin');
@@ -150,7 +151,8 @@ export default function SettingsPage() {
         codMaxAmount,
         onlinePaymentEnabled: s.onlinePaymentEnabled,
         paymentTimeoutMinutes: Number(s.paymentTimeoutMinutes) || 30,
-        upiId: s.upiId || '',
+        upiCheckoutEnabled: s.upiCheckoutEnabled !== false,
+        upiId: (s.upiId || '').trim(),
         upiPayeeName: s.upiPayeeName || '',
         upiQrUrl: s.upiQrUrl || '',
         defaultLowStockThreshold: Number(s.defaultLowStockThreshold) || 5,
@@ -554,36 +556,8 @@ export default function SettingsPage() {
               className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
             />
           </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.upiId')}</span>
-            <input
-              type="text"
-              placeholder="e.g. 9907857157@ybl"
-              value={s.upiId || ''}
-              onChange={(e) => setS({ ...s, upiId: e.target.value })}
-              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.upiPayeeName')}</span>
-            <input
-              type="text"
-              value={s.upiPayeeName || ''}
-              onChange={(e) => setS({ ...s, upiPayeeName: e.target.value })}
-              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
-            />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.upiQrUrl')}</span>
-            <input
-              type="text"
-              placeholder="https://..."
-              value={s.upiQrUrl || ''}
-              onChange={(e) => setS({ ...s, upiQrUrl: e.target.value })}
-              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
-            />
-          </label>
         </div>
+        <UpiSettings s={s} setS={setS} />
       </section>
 
       {/* Weekly Hours */}

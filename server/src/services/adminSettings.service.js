@@ -81,6 +81,7 @@ export function toAdminSettingsDTO(s) {
     codMaxAmount: s.codMaxAmount ?? 0,
     onlinePaymentEnabled: s.onlinePaymentEnabled !== false,
     paymentTimeoutMinutes: s.paymentTimeoutMinutes ?? 30,
+    upiCheckoutEnabled: s.upiCheckoutEnabled !== false,
     upiId: s.upiId || '',
     upiPayeeName: s.upiPayeeName || '',
     upiQrUrl: s.upiQrUrl || '',

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2, CreditCard, MapPin, Plus, ShoppingBag, Store, Truck, Wallet } from 'lucide-react';
+import { AlertCircle, CheckCircle2, CreditCard, MapPin, Plus, QrCode, ShoppingBag, Store, Truck, Wallet } from 'lucide-react';
 import { get, post } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -79,7 +79,9 @@ export default function CheckoutPage() {
         if (storeSettings?.deliveryEnabled === false && storeSettings?.pickupEnabled !== false) {
           setDeliveryMethod('store_pickup');
         }
-        if (payCfg.codEnabled === false && payCfg.enabled) {
+        if (payCfg.codEnabled === false && payCfg.upi?.enabled) {
+          setPaymentMethod('upi');
+        } else if (payCfg.codEnabled === false && payCfg.enabled) {
           setPaymentMethod('razorpay');
         }
       } finally {
@@ -150,6 +152,7 @@ export default function CheckoutPage() {
     paymentConfig.codEnabled !== false &&
     (!paymentConfig.codMaxAmount || grandTotal <= paymentConfig.codMaxAmount);
   const onlineAllowed = Boolean(paymentConfig.enabled && paymentConfig.keyId);
+  const upiAllowed = Boolean(paymentConfig.upi?.enabled);
 
   const notServed = deliveryMethod === 'home_delivery' && slotsData?.delivery?.code === 'PINCODE_NOT_SERVED';
   const pincodeServed = !notServed;
@@ -167,7 +170,9 @@ export default function CheckoutPage() {
     !geoBlocked &&
     (deliveryMethod === 'store_pickup' || Boolean(selectedAddressId)) &&
     Boolean(selectedSlot) &&
-    ((paymentMethod === 'cod' && codAllowed) || (paymentMethod === 'razorpay' && onlineAllowed));
+    ((paymentMethod === 'cod' && codAllowed) ||
+      (paymentMethod === 'razorpay' && onlineAllowed) ||
+      (paymentMethod === 'upi' && upiAllowed));
 
   const placeOrder = async () => {
     setSubmitError('');
@@ -186,6 +191,11 @@ export default function CheckoutPage() {
 
       if (paymentMethod === 'cod') {
         navigate(`/orders/${order.orderId}/success`, { replace: true, state: { order } });
+        return;
+      }
+      if (paymentMethod === 'upi') {
+        // The order page shows the QR, UPI ID and the UTR box until the payment is reported
+        navigate(`/orders/${order.orderId}`, { replace: true });
         return;
       }
 
@@ -497,6 +507,25 @@ export default function CheckoutPage() {
                   </div>
                 </button>
               )}
+              {upiAllowed && (
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('upi')}
+                  aria-pressed={paymentMethod === 'upi'}
+                  className={cn(
+                    'flex min-h-14 items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors',
+                    paymentMethod === 'upi'
+                      ? 'border-brand-700 bg-brand-50 text-ink-900'
+                      : 'border-ink-200 bg-white text-ink-700',
+                  )}
+                >
+                  <QrCode className="h-6 w-6 shrink-0 text-brand-700" aria-hidden="true" />
+                  <div>
+                    <p className="font-bold">{t('payment.upi')}</p>
+                    <p className="text-xs text-ink-600">{t('payment.upiHint')}</p>
+                  </div>
+                </button>
+              )}
               {onlineAllowed && (
                 <button
                   type="button"
@@ -517,7 +546,7 @@ export default function CheckoutPage() {
                 </button>
               )}
             </div>
-            {!codAllowed && !onlineAllowed && (
+            {!codAllowed && !onlineAllowed && !upiAllowed && (
               <p className="mt-3 text-sm font-semibold text-red-700">{t('payment.unavailable')}</p>
             )}
           </section>

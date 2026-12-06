@@ -49,7 +49,9 @@
     "codLimitExceeded": "कैश ऑन डिलीवरी केवल {{max}} तक ही उपलब्ध है।",
     "razorpay": "ऑनलाइन भुगतान (UPI, कार्ड, नेटबैंकिंग)",
     "razorpayHint": "Razorpay से तुरंत भुगतान",
-    "unavailable": "अभी कोई भुगतान तरीका उपलब्ध नहीं है।"
+    "unavailable": "अभी कोई भुगतान तरीका उपलब्ध नहीं है।",
+    "upi": "UPI से भुगतान (Google Pay, PhonePe, Paytm)",
+    "upiHint": "QR स्कैन करें या हमारी UPI ID पर भुगतान करें, फिर UTR डालें"
   },
   "summary": {
     "title": "ऑर्डर का हिसाब",

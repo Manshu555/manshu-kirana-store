@@ -53,6 +53,10 @@ import {
 import {
   cancelAdminOrderBodySchema,
   cancelOrderAdmin,
+  rejectUpiBodySchema,
+  rejectUpiPaymentAdmin,
+  verifyUpiBodySchema,
+  verifyUpiPaymentAdmin,
   getOrderAdmin,
   initiateRefundAdmin,
   listAdminOrdersQuerySchema,
@@ -254,6 +258,20 @@ router.post(
   adminWriteLimiter,
   validate({ params: orderRefParam, body: cancelAdminOrderBodySchema }),
   cancelOrderAdmin,
+);
+router.post(
+  '/orders/:id/upi/verify',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: verifyUpiBodySchema }),
+  verifyUpiPaymentAdmin,
+);
+router.post(
+  '/orders/:id/upi/reject',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: orderRefParam, body: rejectUpiBodySchema }),
+  rejectUpiPaymentAdmin,
 );
 router.post('/orders/:id/refund', checkOrigin, adminWriteLimiter, validate({ params: orderRefParam }), initiateRefundAdmin);
 router.post(

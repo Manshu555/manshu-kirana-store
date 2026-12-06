@@ -63,6 +63,26 @@
     },
     "refundManualNote": "Refunded manually (confirmed by admin)",
     "retryPayment": "Complete online payment",
-    "sendWhatsapp": "Send order on WhatsApp"
+    "sendWhatsapp": "Send order on WhatsApp",
+    "upi": {
+      "title": "Pay by UPI",
+      "amount": "Amount to pay",
+      "scan": "Scan with any UPI app, or pay to the UPI ID below. Pay exactly this amount.",
+      "payeeLabel": "Paying to",
+      "upiIdLabel": "UPI ID",
+      "copy": "Copy",
+      "copied": "Copied",
+      "openApp": "Open UPI app",
+      "deadline": "Pay and send the UTR by {{time}}, or this order is cancelled.",
+      "utrLabel": "UPI reference number (UTR)",
+      "utrHelp": "After paying, open the payment in your UPI app and copy the 12-digit UPI transaction ID / UTR.",
+      "utrInvalid": "The UTR is 12 digits.",
+      "submit": "I have paid — send UTR",
+      "qrAlt": "UPI QR code for this order",
+      "submittedTitle": "Payment sent for checking",
+      "submittedBody": "UTR {{utr}}. The shop will confirm your payment shortly.",
+      "verified": "Paid by UPI (UTR {{utr}})",
+      "rejected": "The shop could not find this UPI payment. If money was taken from your account, contact the store with your UTR."
+    }
   }
 }

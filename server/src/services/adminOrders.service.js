@@ -6,6 +6,7 @@ import { cancelOrderInTxn, runInOrderTxn, toOrderDTO } from './order.service.js'
 import { applyOrderTransition } from './orderLifecycle.js';
 import { syncRouteStopForOrder } from './deliveryRoute.service.js';
 import { triggerOrderRefund } from './payment.service.js';
+import { markUpiRefundDue } from './upiPayment.service.js';
 import { buildOrderStatusWhatsappLink } from './whatsapp.service.js';
 import { emitToAdmins, emitToUser } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -81,6 +82,7 @@ export async function listAdminOrders({
   date,
   slot,
   refundStatus,
+  paymentVerification,
   page = 1,
   limit = 20,
 }) {
@@ -100,6 +102,10 @@ export async function listAdminOrders({
       .filter(Boolean);
     if (statuses.length) clauses.push({ 'refund.status': { $in: statuses } });
   }
+  // UPI orders whose customer reported a payment the shop has not checked yet
+  if (paymentVerification === 'upi_to_verify') {
+    clauses.push({ 'payment.method': 'upi', 'payment.upi.verification': 'submitted' });
+  }
   if (date) clauses.push({ $or: [{ 'deliveryBatch.date': date }, { 'deliverySlot.date': date }] });
   if (slot) clauses.push({ 'deliverySlot.windowId': slot });
 
@@ -115,6 +121,7 @@ export async function listAdminOrders({
         { orderId: re },
         { 'shippingAddress.name': re },
         { 'shippingAddress.phone': re },
+        { 'payment.upi.utr': re },
         ...(userIds.length ? [{ user: { $in: userIds } }] : []),
       ],
     });
@@ -211,6 +218,9 @@ export async function cancelAdminOrder(idOrOrderId, { reasonCode, reasonNote = '
   if (!alreadyCancelled && order.payment?.method === 'razorpay' && order.payment?.status === 'paid') {
     await triggerOrderRefund(order._id, { actorId: adminUser._id, lateCapture: false });
   }
+  if (!alreadyCancelled && order.payment?.method === 'upi' && order.payment?.status === 'paid') {
+    await markUpiRefundDue(order._id);
+  }
   if (!alreadyCancelled) await syncRouteStopForOrder(order._id, 'cancelled').catch(() => {});
 
   const dto = await getAdminOrder(order._id);
@@ -251,7 +261,7 @@ export async function recordAdminManualRefund(idOrOrderId, { reference, note = '
   const order = await Order.findOne(buildOrderLookup(idOrOrderId));
   if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
 
-  if (order.payment?.method !== 'razorpay' || order.payment?.status !== 'paid') {
+  if (!['razorpay', 'upi'].includes(order.payment?.method) || order.payment?.status !== 'paid') {
     throw ApiError.coded(409, 'REFUND_NOT_ELIGIBLE', 'Only paid online orders can be marked refunded');
   }
   if (!['pending', 'failed', 'initiated'].includes(order.refund?.status)) {
@@ -341,6 +351,117 @@ export async function recordAdminCodPayment(idOrOrderId, { note = '' } = {}, adm
   await order.save();
 
   const dto = await getAdminOrder(order._id);
+  emitOrderUpdateEvents(dto);
+  return dto;
+}
+
+/**
+ * The shop has seen the UPI payment in its bank / UPI app: mark the order paid. Works on a reported UTR
+ * (`Pending`) and also on an order still waiting for one (`pending_payment`), for a customer who paid but
+ * closed the page before sending the UTR; that order then becomes a normal `Pending` order.
+ */
+export async function verifyUpiPayment(idOrOrderId, { utr = '' } = {}, adminUser) {
+  const order = await Order.findOne(buildOrderLookup(idOrOrderId));
+  if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
+  if (order.payment?.method !== 'upi') {
+    throw ApiError.coded(409, 'PAYMENT_NOT_UPI', 'This order is not paid by UPI');
+  }
+  if (order.payment.status === 'paid') return getAdminOrder(order._id);
+  if (order.status === 'Cancelled') {
+    throw ApiError.coded(409, 'ORDER_NOT_ELIGIBLE', 'This order is cancelled; record a refund instead if money was received');
+  }
+  const typedUtr = String(utr || '').replace(/\s+/g, '');
+  if (!order.payment.upi?.utr && typedUtr) order.payment.upi.utr = typedUtr;
+
+  const now = new Date();
+  const fromPending = order.status === 'pending_payment';
+  order.payment.status = 'paid';
+  order.payment.paidAt = now;
+  order.payment.expiresAt = null;
+  order.payment.upi.verification = 'verified';
+  order.payment.upi.reviewedBy = adminUser._id;
+  order.payment.upi.reviewedAt = now;
+  if (fromPending) order.status = 'Pending';
+  order.statusHistory.push({
+    status: order.status,
+    at: now,
+    by: adminUser._id,
+    actorType: 'admin',
+    note: `UPI payment verified${order.payment.upi.utr ? ` (UTR ${order.payment.upi.utr})` : ''}`,
+  });
+  try {
+    await order.save();
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw ApiError.coded(409, 'UTR_ALREADY_USED', 'This UPI reference number is already used on another order');
+    }
+    throw err;
+  }
+
+  if (fromPending) {
+    try {
+      emitToAdmins('order:new', {
+        id: String(order._id),
+        orderId: order.orderId,
+        orderType: order.orderType || 'retail',
+        status: order.status,
+        grandTotal: order.pricing?.grandTotal || 0,
+        deliveryMethod: order.deliveryMethod,
+        createdAt: order.createdAt,
+      });
+    } catch {
+      // Realtime emission is best-effort
+    }
+  }
+  const dto = await getAdminOrder(order._id);
+  emitOrderUpdateEvents(dto);
+  return dto;
+}
+
+/**
+ * The reported UPI payment did not arrive: cancel the order (stock and slot are released) with reason
+ * payment_failed. Only before the payment was verified.
+ */
+export async function rejectUpiPayment(idOrOrderId, { reason = '' } = {}, adminUser) {
+  const existing = await Order.findOne(buildOrderLookup(idOrOrderId)).lean();
+  if (!existing) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
+  if (existing.payment?.method !== 'upi') {
+    throw ApiError.coded(409, 'PAYMENT_NOT_UPI', 'This order is not paid by UPI');
+  }
+  if (existing.payment?.status === 'paid') {
+    throw ApiError.coded(409, 'ORDER_NOT_ELIGIBLE', 'This payment was already verified; cancel the order and refund instead');
+  }
+  const note = String(reason || '').trim().slice(0, 200);
+  const { alreadyCancelled } = await runInOrderTxn(async (session) => {
+    const res = await cancelOrderInTxn({
+      orderFilter: { _id: existing._id, 'payment.status': { $ne: 'paid' } },
+      allowedStatuses: new Set(['pending_payment', ...ADMIN_CANCELLABLE]),
+      reasonCode: 'payment_failed',
+      reasonNote: note || 'UPI payment not received',
+      actorId: adminUser._id,
+      actorType: 'admin',
+      stockReason: 'order_cancelled',
+      session,
+    });
+    if (!res.alreadyCancelled) {
+      await Order.updateOne(
+        { _id: existing._id },
+        {
+          $set: {
+            'payment.status': 'failed',
+            'payment.upi.verification': 'rejected',
+            'payment.upi.reviewedBy': adminUser._id,
+            'payment.upi.reviewedAt': new Date(),
+            'payment.upi.rejectReason': note,
+          },
+        },
+        { session },
+      );
+    }
+    return res;
+  });
+  if (!alreadyCancelled) await syncRouteStopForOrder(existing._id, 'cancelled').catch(() => {});
+  const dto = await getAdminOrder(existing._id);
   emitOrderUpdateEvents(dto);
   return dto;
 }

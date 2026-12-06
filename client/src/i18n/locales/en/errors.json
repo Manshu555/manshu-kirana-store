@@ -117,5 +117,9 @@
   "DUPLICATE_ORDER": "Each order can be added only once.",
   "TELEGRAM_NOT_CONFIGURED": "Telegram is not set up on the server yet (TELEGRAM_BOT_USERNAME).",
   "STOP_NOT_PENDING": "This stop was already updated.",
-  "ROUTE_NOT_STARTED": "The route has not been started yet."
+  "ROUTE_NOT_STARTED": "The route has not been started yet.",
+  "UTR_INVALID": "Enter the 12-digit UPI reference number (UTR).",
+  "UTR_ALREADY_USED": "This UPI reference number is already used on another order.",
+  "UTR_ALREADY_SUBMITTED": "A payment reference was already sent for this order.",
+  "PAYMENT_NOT_UPI": "This order is not paid by UPI."
 }

@@ -36,7 +36,15 @@ export function formatShopAlert(order, { customer = null, adminUrl = '' } = {}) 
   const lines = [];
   const paidOnline = order.payment?.method === 'razorpay' && order.payment?.status === 'paid';
   lines.push(`🛒 New order ${order.orderId}`);
-  lines.push(`${rupees(order.pricing?.grandTotal)} · ${paidOnline ? 'PAID online' : 'Cash on delivery — collect payment'}`);
+  const upi = order.payment?.method === 'upi';
+  const paymentLine = paidOnline
+    ? 'PAID online'
+    : upi && order.payment?.status === 'paid'
+      ? 'PAID by UPI (verified)'
+      : upi
+        ? `UPI — check UTR ${order.payment?.upi?.utr || '(none sent)'} in your UPI app, then mark paid`
+        : 'Cash on delivery — collect payment';
+  lines.push(`${rupees(order.pricing?.grandTotal)} · ${paymentLine}`);
 
   const slot = order.deliverySlot?.label ? `${order.deliverySlot.date} · ${order.deliverySlot.label}` : '';
   if (order.deliveryMethod === 'store_pickup') {

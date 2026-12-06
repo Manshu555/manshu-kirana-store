@@ -14,10 +14,17 @@ This guide deploys the storefront on **Cloudflare Pages (free)**, the API on **R
    ```bash
    MONGODB_URI="mongodb+srv://..." npm run verify:atlas
    ```
-4. Bootstrap the first admin account (remove `ADMIN_PASSWORD` afterwards):
-   ```bash
-   MONGODB_URI="mongodb+srv://..." ADMIN_EMAIL="owner@example.com" ADMIN_PASSWORD="..." npm run create-admin
+4. Create the first admin (owner) account from your computer, with `MONGODB_URI` in `server/.env` pointing at
+   Atlas. The script reads the email and password from environment variables only (it does not prompt). In
+   PowerShell, from the repo root — the password is typed hidden and kept out of command history:
+   ```powershell
+   $env:ADMIN_EMAIL = "owner@example.com"
+   $p = Read-Host "Admin password" -AsSecureString; $env:ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p))
+   npm run create-admin -w server
+   Remove-Item Env:ADMIN_PASSWORD, Env:ADMIN_EMAIL
    ```
+   Password: 12+ characters with letters and numbers. Add `-- --promote` to make an existing customer account the
+   admin, or `-- --reset-password` to replace a forgotten admin password. Then sign in at `/login` and open `/admin`.
 
 ## 3. API (Render Free Web Service)
 Use `render.yaml` at the repo root (`npm ci`, start `npm start -w server`, health check `/api/v1/health`).

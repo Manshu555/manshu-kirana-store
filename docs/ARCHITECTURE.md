@@ -673,10 +673,10 @@ Encoding: CSV exports are **UTF-8 with BOM** so Excel on Windows shows Hindi cor
 ## 15. Security  *(extended)*
 
 ### 15.1 Admin bootstrap
-- No default admin account exists. `npm run create-admin` (run once locally or in a Render shell) reads `ADMIN_EMAIL` / `ADMIN_PASSWORD` **or** prompts interactively (preferred; nothing stored).
-- Creates an admin only if none exists (`--force-additional` to add another, still prompting).
-- Password policy: ≥ 12 chars, not equal to email, not in a common-password list, not the `.env.example` placeholder; bcrypt-hashed.
-- Production boot warns loudly if `ADMIN_PASSWORD` is still present in the environment; README instructs removing it after bootstrap.
+- No default admin account exists. `npm run create-admin -w server` (run once from your computer against the real database in `server/.env`) reads `ADMIN_EMAIL` / `ADMIN_PASSWORD` (and optional `ADMIN_NAME`) **from the environment only** — never from command-line arguments, and it does not prompt. Set them in the same shell, run the command, then clear them; see [DEPLOYMENT.md §2](DEPLOYMENT.md) for a PowerShell way to type the password hidden.
+- Creates an admin only if none exists for that email; `-- --promote` turns an existing customer account into the admin; `-- --reset-password` replaces an existing admin's password and signs out their sessions. It refuses to run when `MONGODB_URI` is empty (in-memory database).
+- Password policy: 12–100 characters with both letters and numbers; bcrypt-hashed. The password is never printed.
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD` are for this one command only — do not add them to Render. (Local development uses `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` with the in-memory database instead; they are refused in production.)
 - Admin login: stricter rate limit + account lockout (5 failures → 15 min), generic error messages, `refreshTokenVersion` bump on password change logs out other sessions.
 - *(Rev 3.2, Phase 6B)* `create-admin` creates (or `--promote`s to) an **`owner`**. Everyone else who helps run the shop is added from the Team page with the least role they need (§27.2) — the owner's login is never shared.
 
@@ -843,7 +843,7 @@ Optional keep-awake ping (e.g. a free external cron every 10–14 min during bus
 ### 17.4 Environment variables
 | Where | Variables |
 |---|---|
-| Render (server, secret) | `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SOCKET_TICKET_SECRET`, `PROXY_SHARED_SECRET`, `CLIENT_ORIGIN`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`, `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `ADMIN_EMAIL`/`ADMIN_PASSWORD` (bootstrap only, then remove) |
+| Render (server, secret) | `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SOCKET_TICKET_SECRET`, `PROXY_SHARED_SECRET`, `CLIENT_ORIGIN`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`, `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, (`ADMIN_EMAIL`/`ADMIN_PASSWORD` are not Render variables: they are set only in your own shell for `create-admin`, §15.1) |
 | Cloudflare Pages Function (secret) | `API_ORIGIN` (Render URL), `PROXY_SHARED_SECRET` |
 | Cloudflare Pages build (public) | `VITE_SOCKET_URL`, `VITE_STORE_WHATSAPP` |
 | Local only | `DEV_LOG_RESET_LINKS` |

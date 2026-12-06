@@ -65,11 +65,11 @@ export const defaultSettings = {
   _id: 'store',
   storeName: 'Manshu Kirana Store',
   tagline: 'Fresh groceries from your neighbourhood store',
-  contactPhone: '+91 90000 00000',
-  whatsappNumber: '919000000000',
+  contactPhone: '+91 99078 57157',
+  whatsappNumber: '919907857157',
   email: 'hello@manshukirana.example',
-  address: 'Shop No. 1, Main Market Road (update in Admin → Settings)',
-  city: 'Your City',
+  address: 'Shop No. 05, Bus Stand, Jarhagaon, Pendridih',
+  city: 'Mungeli District, Chhattisgarh 495330',
   mode: 'auto',
   businessHours: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((day) => ({
     day,
@@ -94,12 +94,13 @@ export const defaultSettings = {
   freeDeliveryAbove: rupees(499),
   minOrderAmount: rupees(199),
   deliveryPincodes: [
+    { pincode: '495330', area: 'Jarhagaon, Pendridih (Mungeli)' },
     { pincode: '110001', area: 'Sample Area 1 (replace with your pincodes)' },
     { pincode: '110002', area: 'Sample Area 2' },
     { pincode: '110003', area: 'Sample Area 3' },
   ],
   pickupEnabled: true,
-  pickupAddress: 'Manshu Kirana Store counter, Main Market Road',
+  pickupAddress: 'Shop No. 05, Bus Stand, Jarhagaon, Pendridih, Mungeli District, Chhattisgarh 495330',
   pickupInstructions: 'Show your order ID at the counter. Orders are held until closing time on the pickup day.',
   banners: [
     {

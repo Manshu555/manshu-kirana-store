@@ -7,6 +7,7 @@ import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
 import { syncExpandedCatalogueOnce } from './seed/syncExpandedCatalogue.js';
 import { syncHouseholdCatalogOnce } from './seed/syncHousehold.js';
+import { syncStoreDetailsOnce } from './seed/syncStoreDetails.js';
 import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
 import { attachRealtime, closeRealtime } from './realtime/index.js';
 import { isShopAlertConfigured, startShopAlerts } from './services/shopAlert.service.js';
@@ -82,6 +83,8 @@ async function main() {
         .then((res) => !res.skipped && console.log('[migration] household catalog synced:', JSON.stringify(res.report)))
         .then(() => syncExpandedCatalogueOnce({ cloudinaryCreds: creds, log: (msg) => console.log(`[migration] ${msg}`) }))
         .then((res) => !res.skipped && console.log('[migration] expanded catalog synced:', JSON.stringify(res.report)))
+        .then(() => syncStoreDetailsOnce({ log: (msg) => console.log(`[migration] ${msg}`) }))
+        .then((res) => !res.skipped && console.log('[migration] store details synced:', JSON.stringify(res.report)))
         .catch((err) => console.error('[migration] startup sync failed:', err.message));
     }
   });

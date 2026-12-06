@@ -26,10 +26,20 @@ const emptyValues = {
 export function AddressForm({ initial = null, defaultName = '', defaultPhone = '', submitting = false, error = null, onSubmit, onCancel }) {
   const { t } = useTranslation('account');
   const errorText = useErrorText();
+  const savedLocation = useSelector((s) => s.store.location);
   const [form, setForm] = useState(() => ({
     ...emptyValues,
     name: defaultName || '',
     phone: defaultPhone || '',
+    ...(!initial && savedLocation?.coordinates
+      ? {
+          coordinates: savedLocation.coordinates,
+          formattedAddress: savedLocation.formattedAddress || '',
+          line1: savedLocation.line1 || '',
+          city: savedLocation.city || '',
+          pincode: savedLocation.pincode || '',
+        }
+      : {}),
     ...(initial || {}),
   }));
   const [pinCheck, setPinCheck] = useState(null);
@@ -107,7 +117,7 @@ export function AddressForm({ initial = null, defaultName = '', defaultPhone = '
       <fieldset className="space-y-2 rounded-2xl border border-ink-200 p-3.5">
         <legend className="px-1 text-sm font-semibold text-ink-800">{t('location:map.pinTitle')}</legend>
         <p className="text-sm text-ink-600">{t('location:map.pinIntro')}</p>
-        <LocationPicker value={form.coordinates} onChange={onLocation} geofence={geofence} />
+        <LocationPicker value={form.coordinates} onChange={onLocation} geofence={geofence} pinMode="center" />
         {form.coordinates && form.formattedAddress && <p className="text-xs text-ink-600">{form.formattedAddress}</p>}
         {!form.coordinates && geofence?.active && (
           <p className="text-sm font-medium text-saffron-900">{t('location:map.pinNeeded')}</p>

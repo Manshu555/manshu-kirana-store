@@ -79,3 +79,37 @@ for (const [lng, width] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('header delivery modal lets customers drop a map pin and confirm location', async ({ page }) => {
+  await page.route('https://nominatim.openstreetmap.org/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        place_id: 12345,
+        display_name: 'Bus Stand, Jarhagaon, Pendridih, Mungeli, Chhattisgarh 495330',
+        address: {
+          road: 'Bus Stand Road',
+          village: 'Jarhagaon',
+          state_district: 'Mungeli',
+          postcode: '495330',
+        },
+      }),
+    });
+  });
+
+  await openIn(page, 'en', '/');
+  await page.getByRole('button', { name: /Deliver to/i }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Where should we deliver?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('application', { name: 'Map: tap to place your delivery pin' })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Select center point' }).click();
+  await expect(dialog.getByText('Bus Stand, Jarhagaon, Pendridih, Mungeli, Chhattisgarh 495330')).toBeVisible();
+  await expect(dialog.getByText(/We deliver to Jarhagaon, Pendridih \(Mungeli\) \(495330\)/)).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Confirm & deliver here' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Bus Stand Road, Jarhagaon/i })).toBeVisible();
+});

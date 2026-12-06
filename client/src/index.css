@@ -109,3 +109,10 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.leaflet-control-zoom a {
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 44px !important;
+  font-size: 18px !important;
+}

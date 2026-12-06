@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2, Crosshair, Loader2, Search, Store, TriangleAlert } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Crosshair, Loader2, MapPin, Search, Store, TriangleAlert } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { distanceMeters, isValidCoordinates, isWithinRadius, metersToKm } from '@mks/shared/geo';
@@ -11,7 +11,7 @@ import { reverseGeocode, searchPlaces } from './geocode.js';
 
 const GPS_TIMEOUT_MS = 15_000;
 const POOR_ACCURACY_M = 150;
-const DEFAULT_CENTER = { lat: 22.97, lng: 81.9 }; // Chhattisgarh, only until a store pin exists
+const DEFAULT_CENTER = { lat: 22.088, lng: 81.946 }; // Jarhagaon, Mungeli District, Chhattisgarh (until a store pin exists)
 const round6 = (n) => Math.round(n * 1e6) / 1e6;
 
 const pinIcon = (color, label) =>
@@ -32,8 +32,18 @@ const pinIcon = (color, label) =>
  * @param {(coords, details) => void} onChange  details: { formattedAddress, pincode, city, line1 } from reverse geocoding
  * @param {{active:boolean, radiusKm:number, store:{lat,lng}|null}} geofence
  * @param {'customer'|'store'} mode
+ * @param {'marker'|'center'} pinMode  'center' shows a Swiggy-style fixed center pin and updates when panning or tapping
+ * @param {string} mapHeightClass
  */
-export function LocationPicker({ value, onChange, geofence, mode = 'customer', radiusKm: radiusOverride }) {
+export function LocationPicker({
+  value,
+  onChange,
+  geofence,
+  mode = 'customer',
+  radiusKm: radiusOverride,
+  pinMode = 'marker',
+  mapHeightClass = 'h-72 sm:h-80',
+}) {
   const { t, i18n } = useTranslation('location');
   const mapEl = useRef(null);
   const mapRef = useRef(null);
@@ -44,6 +54,7 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
   onChangeRef.current = onChange;
 
   const [gps, setGps] = useState({ status: 'idle', accuracy: null, error: null });
+  const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
@@ -57,7 +68,7 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
   const setPoint = useCallback(
     async (coords, { pan = true, details = null } = {}) => {
       const c = { lat: round6(coords.lat), lng: round6(coords.lng) };
-      if (pan && mapRef.current) mapRef.current.setView([c.lat, c.lng], Math.max(mapRef.current.getZoom(), 15));
+      if (pan && mapRef.current) mapRef.current.setView([c.lat, c.lng], Math.max(mapRef.current.getZoom(), 16));
       onChangeRef.current(c, details);
       if (details) return;
       const found = await reverseGeocode(c, i18n.language).catch(() => null);
@@ -70,15 +81,21 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
   useEffect(() => {
     if (!mapEl.current || mapRef.current) return undefined;
     const start = value || store || DEFAULT_CENTER;
-    const map = L.map(mapEl.current, { zoomControl: true, attributionControl: true }).setView(
-      [start.lat, start.lng],
-      value ? 15 : store ? 12 : 7,
-    );
+    const initialZoom = value ? 16 : store ? 13 : pinMode === 'center' ? 13 : 7;
+    const map = L.map(mapEl.current, { zoomControl: true, attributionControl: true }).setView([start.lat, start.lng], initialZoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
-    map.on('click', (e) => setPoint({ lat: e.latlng.lat, lng: e.latlng.lng }, { pan: false }));
+    map.on('click', (e) => setPoint({ lat: e.latlng.lat, lng: e.latlng.lng }, { pan: pinMode === 'center' }));
+    if (pinMode === 'center') {
+      map.on('dragstart', () => setDragging(true));
+      map.on('dragend', () => {
+        setDragging(false);
+        const center = map.getCenter();
+        setPoint({ lat: center.lat, lng: center.lng }, { pan: false });
+      });
+    }
     mapRef.current = map;
     return () => {
       map.remove();
@@ -114,11 +131,11 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
     }
   }, [store?.lat, store?.lng, circleCenter?.lat, circleCenter?.lng, radiusKm, geofence?.active, mode, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Draggable pin for the chosen location
+  // Draggable pin for the chosen location (skipped in fixed center-pin mode)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (!value) {
+    if (pinMode === 'center' || !value) {
       if (pinRef.current) {
         pinRef.current.remove();
         pinRef.current = null;
@@ -140,7 +157,7 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
     } else {
       pinRef.current.setLatLng([value.lat, value.lng]);
     }
-  }, [value?.lat, value?.lng, mode, setPoint, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value?.lat, value?.lng, mode, pinMode, setPoint, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Server preview of the delivery check (the order is checked again on the server)
   useEffect(() => {
@@ -222,6 +239,20 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
           )}
           {gps.status === 'locating' ? t('map.locating') : mode === 'store' ? t('map.useShopGps') : t('map.useGps')}
         </Button>
+        {pinMode === 'center' && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              const center = mapRef.current?.getCenter();
+              if (center) setPoint({ lat: center.lat, lng: center.lng }, { pan: false });
+            }}
+          >
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+            {t('map.useCenterPin')}
+          </Button>
+        )}
       </div>
 
       {gps.status === 'error' && (
@@ -276,12 +307,37 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
         </ul>
       )}
 
-      <div
-        ref={mapEl}
-        className="z-0 h-72 w-full overflow-hidden rounded-2xl border border-ink-200 sm:h-80"
-        role="application"
-        aria-label={mode === 'store' ? t('map.storeMapLabel') : t('map.mapLabel')}
-      />
+      <div className="relative">
+        <div
+          ref={mapEl}
+          className={cn('z-0 w-full overflow-hidden rounded-2xl border border-ink-200', mapHeightClass)}
+          role="application"
+          aria-label={mode === 'store' ? t('map.storeMapLabel') : t('map.mapLabel')}
+        />
+        {pinMode === 'center' && (
+          <div className="pointer-events-none absolute inset-0 z-[400] grid place-items-center">
+            <div className="relative h-0 w-0">
+              <span className="absolute bottom-11 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-900/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md">
+                {dragging ? t('map.locating') : value ? t('map.dragToAdjust') : t('map.moveMapToPin')}
+              </span>
+              <div
+                className={cn(
+                  'absolute bottom-0 left-1/2 -translate-x-1/2 transition-transform duration-150',
+                  dragging ? '-translate-y-2.5 scale-110' : 'translate-y-0',
+                )}
+              >
+                <MapPin className="h-10 w-10 fill-brand-700 text-white drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)]" aria-hidden="true" />
+              </div>
+              <span
+                className={cn(
+                  'absolute left-1/2 top-0 h-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-900/40 blur-[1px] transition-all duration-150',
+                  dragging ? 'w-3.5 opacity-60' : 'w-2.5 opacity-95',
+                )}
+              />
+            </div>
+          </div>
+        )}
+      </div>
       <p className="text-xs text-ink-500">{mode === 'store' ? t('map.storeHint') : t('map.hint')}</p>
 
       {mode === 'customer' && value && geofence?.active && shown != null && (
@@ -313,3 +369,5 @@ export function LocationPicker({ value, onChange, geofence, mode = 'customer', r
     </div>
   );
 }
+
+export default LocationPicker;

@@ -24,6 +24,20 @@ const slice = createSlice({
     clearLocationCheck(state) {
       state.locationCheck = { status: 'idle', error: null, result: null };
     },
+    setPickedLocation(state, action) {
+      const p = action.payload || {};
+      state.location = {
+        pincode: p.pincode || '',
+        area: p.area || p.city || p.line1 || p.pincode || '',
+        deliverable: p.deliverable !== false,
+        ...(p.coordinates ? { coordinates: p.coordinates } : {}),
+        ...(p.formattedAddress ? { formattedAddress: p.formattedAddress } : {}),
+        ...(p.line1 ? { line1: p.line1 } : {}),
+        ...(p.city ? { city: p.city } : {}),
+        ...(p.distanceKm != null ? { distanceKm: p.distanceKm } : {}),
+      };
+      save('mks.location', state.location);
+    },
   },
   extraReducers: (b) => {
     b.addCase(fetchSettings.pending, (s) => {
@@ -52,5 +66,5 @@ const slice = createSlice({
   },
 });
 
-export const { setServerWaking, clearLocationCheck } = slice.actions;
+export const { setServerWaking, clearLocationCheck, setPickedLocation } = slice.actions;
 export default slice.reducer;

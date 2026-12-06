@@ -11,8 +11,8 @@ import { formatPrice } from '../../utils/format.js';
 import { useAdminToast } from './AdminToast.jsx';
 import { formatAdminStock, paiseToRupeeStr, parseAdminQty, parseRupees } from './rupees.js';
 
-const PACKAGED_UNITS = ['kg', 'g', 'l', 'ml', 'packet', 'piece', 'dozen', 'pack', 'bottle', 'pouch', 'bag', 'bori', 'bundle', 'crate', 'carton', 'case', 'sack'];
-const PACKAGING_TYPES = ['unit', 'bottle', 'pouch', 'packet', 'bundle', 'crate', 'carton', 'case', 'bag', 'sack'];
+const PACKAGED_UNITS = ['kg', 'g', 'l', 'ml', 'packet', 'piece', 'dozen', 'pack', 'bottle', 'crate', 'carton', 'bag', 'bundle', 'case'];
+const PACKAGING_TYPES = ['unit', 'pack', 'bottle', 'crate', 'carton', 'bag', 'bundle', 'case'];
 
 const MEASURE_DEFAULTS = {
   weight: {

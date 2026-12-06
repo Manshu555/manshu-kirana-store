@@ -15,6 +15,7 @@
     "attach-images": "node src/scripts/attach-product-images.js",
     "catalogue-update": "node src/scripts/catalogue-update-dec-2026.js",
     "sync-household": "node src/scripts/sync-household-catalog.js",
+    "sync-expanded": "node src/scripts/sync-expanded-catalogue.js",
     "telegram:webhook": "node src/scripts/telegram-set-webhook.js"
   },
   "dependencies": {

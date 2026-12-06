@@ -63,7 +63,7 @@
     "collectTitle": "What we collect",
     "collect": "Your name, phone, email and delivery addresses, and your order history — only to process and deliver your orders.",
     "paymentsTitle": "Payments",
-    "payments": "Online payments are processed by Razorpay. We never see or store your card, UPI PIN or bank login details.",
+    "payments": "Online / UPI payments are completed directly in your UPI app. We never see or store your card, UPI PIN or bank login details.",
     "whatsappTitle": "WhatsApp",
     "whatsapp": "We message you on WhatsApp only if you choose to contact us there, or if you have opted in to order updates.",
     "choicesTitle": "Your choices",

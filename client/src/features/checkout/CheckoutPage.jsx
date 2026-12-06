@@ -81,8 +81,6 @@ export default function CheckoutPage() {
         }
         if (payCfg.codEnabled === false && payCfg.upi?.enabled) {
           setPaymentMethod('upi');
-        } else if (payCfg.codEnabled === false && payCfg.enabled) {
-          setPaymentMethod('razorpay');
         }
       } finally {
         if (active) setLoadingInit(false);
@@ -151,7 +149,8 @@ export default function CheckoutPage() {
   const codAllowed =
     paymentConfig.codEnabled !== false &&
     (!paymentConfig.codMaxAmount || grandTotal <= paymentConfig.codMaxAmount);
-  const onlineAllowed = Boolean(paymentConfig.enabled && paymentConfig.keyId);
+  // Razorpay UI is hidden on the frontend; customers pay via COD or direct UPI.
+  const onlineAllowed = false;
   const upiAllowed = Boolean(paymentConfig.upi?.enabled);
 
   const notServed = deliveryMethod === 'home_delivery' && slotsData?.delivery?.code === 'PINCODE_NOT_SERVED';
@@ -523,25 +522,6 @@ export default function CheckoutPage() {
                   <div>
                     <p className="font-bold">{t('payment.upi')}</p>
                     <p className="text-xs text-ink-600">{t('payment.upiHint')}</p>
-                  </div>
-                </button>
-              )}
-              {onlineAllowed && (
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('razorpay')}
-                  aria-pressed={paymentMethod === 'razorpay'}
-                  className={cn(
-                    'flex min-h-14 items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors',
-                    paymentMethod === 'razorpay'
-                      ? 'border-brand-700 bg-brand-50 text-ink-900'
-                      : 'border-ink-200 bg-white text-ink-700',
-                  )}
-                >
-                  <CreditCard className="h-6 w-6 shrink-0 text-brand-700" aria-hidden="true" />
-                  <div>
-                    <p className="font-bold">{t('payment.razorpay')}</p>
-                    <p className="text-xs text-ink-600">{t('payment.razorpayHint')}</p>
                   </div>
                 </button>
               )}

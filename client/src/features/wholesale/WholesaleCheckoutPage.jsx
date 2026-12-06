@@ -89,8 +89,6 @@ export default function WholesaleCheckoutPage() {
         }
         if (payCfg.codEnabled === false && payCfg.upi?.enabled) {
           setPaymentMethod('upi');
-        } else if (payCfg.codEnabled === false && payCfg.enabled) {
-          setPaymentMethod('razorpay');
         }
       } finally {
         if (active) setLoadingInit(false);
@@ -181,7 +179,8 @@ export default function WholesaleCheckoutPage() {
 
   const codAllowed =
     paymentConfig.codEnabled !== false && (!paymentConfig.codMaxAmount || grandTotal <= paymentConfig.codMaxAmount);
-  const onlineAllowed = Boolean(paymentConfig.enabled && paymentConfig.keyId);
+  // Razorpay UI is hidden on the frontend; wholesale checkout uses COD or direct UPI.
+  const onlineAllowed = false;
   const upiAllowed = Boolean(paymentConfig.upi?.enabled);
 
   const canPlace =
@@ -402,7 +401,7 @@ export default function WholesaleCheckoutPage() {
             </label>
           </section>
 
-          {/* 4. Payment Method (Reuses COD / Razorpay only; postpaid disabled by policy) */}
+          {/* 4. Payment Method (COD / direct UPI; postpaid disabled by policy) */}
           <section className="rounded-2xl border border-ink-100 bg-white p-5 shadow-[var(--shadow-card)]">
             <h2 className="text-lg font-bold text-ink-900">{t('checkout:paymentMethod')}</h2>
             <p className="mt-1 text-xs text-ink-600">{t('wholesale:account.paymentTermsNote')}</p>
@@ -426,24 +425,6 @@ export default function WholesaleCheckoutPage() {
                     <span className="block font-bold text-ink-900">{t('checkout:payment.upi')}</span>
                     <span className="block text-xs text-ink-600">{t('checkout:payment.upiHint')}</span>
                   </span>
-                </label>
-              )}
-              {onlineAllowed && (
-                <label
-                  className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition',
-                    paymentMethod === 'razorpay' ? 'border-brand-700 bg-brand-50/70' : 'border-ink-200',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'razorpay'}
-                    onChange={() => setPaymentMethod('razorpay')}
-                    className="h-4 w-4 text-brand-700"
-                  />
-                  <CreditCard className="h-5 w-5 text-brand-700" aria-hidden="true" />
-                  <span className="text-sm font-bold text-ink-900">{t('checkout:payOnline')}</span>
                 </label>
               )}
               {paymentConfig.codEnabled !== false && (

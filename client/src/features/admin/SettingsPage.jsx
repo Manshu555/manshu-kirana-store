@@ -514,15 +514,6 @@ export default function SettingsPage() {
             />
             {t('settings.codEnabled')}
           </label>
-          <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
-            <input
-              type="checkbox"
-              checked={s.onlinePaymentEnabled}
-              onChange={(e) => setS({ ...s, onlinePaymentEnabled: e.target.checked })}
-              className="h-5 w-5 accent-brand-700"
-            />
-            {t('settings.onlinePaymentEnabled')}
-          </label>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">

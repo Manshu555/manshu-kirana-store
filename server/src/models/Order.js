@@ -224,6 +224,13 @@ const orderSchema = new mongoose.Schema(
       collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
       collectionNote: { type: String, default: '', maxlength: 120 },
     },
+    deliveryOtp: {
+      code: { type: String, default: null, trim: true, maxlength: 8 },
+      generatedAt: { type: Date, default: null },
+      verifiedAt: { type: Date, default: null },
+      verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      attempts: { type: Number, default: 0, min: 0 },
+    },
     status: { type: String, enum: ORDER_STATUSES, default: 'Pending' },
     // Active delivery route holding this order (null when not on a route). Set with an atomic
     // conditional update so an order can never be on two active routes.

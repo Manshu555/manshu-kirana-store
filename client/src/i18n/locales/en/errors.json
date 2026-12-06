@@ -121,5 +121,8 @@
   "UTR_INVALID": "Enter the 12-digit UPI reference number (UTR).",
   "UTR_ALREADY_USED": "This UPI reference number is already used on another order.",
   "UTR_ALREADY_SUBMITTED": "A payment reference was already sent for this order.",
-  "PAYMENT_NOT_UPI": "This order is not paid by UPI."
+  "PAYMENT_NOT_UPI": "This order is not paid by UPI.",
+  "DELIVERY_OTP_REQUIRED": "Ask the customer for the 4-digit delivery OTP shown in their My Orders page.",
+  "INVALID_DELIVERY_OTP": "Incorrect delivery OTP. Ask the customer to check My Orders.",
+  "OTP_ATTEMPTS_EXCEEDED": "Too many wrong OTP attempts for this order."
 }

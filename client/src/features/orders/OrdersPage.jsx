@@ -123,6 +123,27 @@ export default function OrdersPage() {
                     </Button>
                   </div>
                 </div>
+
+                {o.deliveryOtp?.code && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2">
+                    <div>
+                      <p className="text-xs font-extrabold uppercase tracking-wide text-brand-800">
+                        {t('deliveryOtp.label')}
+                      </p>
+                      <p className="text-xs text-brand-700">{t('deliveryOtp.badgeHint')}</p>
+                    </div>
+                    <span
+                      data-testid={`order-otp-${o.orderId}`}
+                      className="rounded-lg border border-brand-300 bg-white px-3 py-1 text-lg font-black tracking-[0.22em] text-brand-900 tabular"
+                    >
+                      {o.deliveryOtp.code}
+                    </span>
+                  </div>
+                )}
+
+                {o.deliveryOtp?.verified && (
+                  <p className="mt-2.5 text-xs font-bold text-brand-700">{t('deliveryOtp.verified')}</p>
+                )}
               </article>
             ))}
           </div>

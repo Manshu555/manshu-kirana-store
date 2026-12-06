@@ -50,6 +50,7 @@ beforeAll(async () => {
         deliveryEnabled: true,
         codEnabled: true,
         minOrderAmount: 100,
+        upiCheckoutEnabled: true,
         upiId: 'manshu@okaxis',
         upiPayeeName: 'Manshu Kirana Store',
         deliveryPincodes: [{ pincode: '495330', area: 'Jarhagaon', isActive: true }],
@@ -277,5 +278,108 @@ describe('Delivery boy role, Admin-only packing & UPI QR / Cash collection', () 
     expect(found3).toBeTruthy();
     expect(found3.status).toBe('Out for Delivery');
     expect(found3.shippingAddress).toBeNull();
+  });
+
+  it('generates customer-only Delivery OTP for already-paid orders and requires it at delivery handoff', async () => {
+    const pkg = await pickPackaged();
+    await setStock(pkg.variantId, 30);
+    await customer.agent
+      .put('/api/v1/cart')
+      .set('Origin', ORIGIN)
+      .send({ items: [{ variantId: pkg.variantId, qty: 2 }] })
+      .expect(200);
+
+    const createRes = await customer.agent
+      .post('/api/v1/orders')
+      .set('Origin', ORIGIN)
+      .send({
+        addressId,
+        deliveryMethod: 'home_delivery',
+        slot,
+        paymentMethod: 'upi',
+        idempotencyKey: 'dboy-upi-otp-1',
+      })
+      .expect(201);
+    const order = createRes.body.data.order;
+
+    // Customer submits UTR and Admin verifies UPI payment -> becomes paid & Pending
+    await customer.agent
+      .post(`/api/v1/payments/upi/${order.orderId}/utr`)
+      .set('Origin', ORIGIN)
+      .send({ utr: '123456789012' })
+      .expect(200);
+
+    // Unpaid before admin verification has no Delivery OTP yet
+    const beforePay = await customer.agent.get(`/api/v1/orders/${order.orderId}`).expect(200);
+    expect(beforePay.body.data.order.deliveryOtp).toBeNull();
+
+    await admin.agent
+      .post(`/api/v1/admin/orders/${order.orderId}/upi/verify`)
+      .set('Origin', ORIGIN)
+      .send({})
+      .expect(200);
+
+    // Customer sees a 4-digit OTP in both My Orders list and Order Detail
+    const custList = await customer.agent.get('/api/v1/orders').expect(200);
+    const custItem = custList.body.data.items.find((x) => x.orderId === order.orderId);
+    expect(custItem.deliveryOtp?.code).toMatch(/^\d{4}$/);
+
+    const custDetail = await customer.agent.get(`/api/v1/orders/${order.orderId}`).expect(200);
+    expect(custDetail.body.data.order.deliveryOtp?.code).toBe(custItem.deliveryOtp.code);
+
+    // Admin NEVER receives plaintext deliveryOtp
+    const adminDetail = await admin.agent.get(`/api/v1/admin/orders/${order.orderId}`).expect(200);
+    expect(adminDetail.body.data.order.deliveryOtp).toBeUndefined();
+
+    // Admin confirms & packs order
+    await admin.agent
+      .patch(`/api/v1/admin/orders/${order.orderId}/status`)
+      .set('Origin', ORIGIN)
+      .send({ status: 'Confirmed' })
+      .expect(200);
+    await admin.agent
+      .patch(`/api/v1/admin/orders/${order.orderId}/packing`)
+      .set('Origin', ORIGIN)
+      .send({
+        packedItems: order.items.map((it) => ({ variantId: it.variantId, qty: it.qty })),
+        markPacked: true,
+      })
+      .expect(200);
+
+    // Delivery boy sees requiresOtp: true, NEVER sees plaintext OTP
+    const boyList = await boy.agent.get('/api/v1/delivery-boy/orders').expect(200);
+    const boyItem = boyList.body.data.items.find((x) => x.orderId === order.orderId);
+    expect(boyItem).toBeTruthy();
+    expect(boyItem.requiresOtp).toBe(true);
+    expect(boyItem.deliveryOtp).toBeUndefined();
+
+    // Delivering without OTP or with wrong OTP is rejected
+    const missingOtp = await boy.agent
+      .post(`/api/v1/delivery-boy/orders/${order.orderId}/deliver`)
+      .set('Origin', ORIGIN)
+      .send({})
+      .expect(400);
+    expect(missingOtp.body.code).toBe('DELIVERY_OTP_REQUIRED');
+
+    const wrongOtpCode = custItem.deliveryOtp.code === '0000' ? '9999' : '0000';
+    const wrongOtp = await boy.agent
+      .post(`/api/v1/delivery-boy/orders/${order.orderId}/deliver`)
+      .set('Origin', ORIGIN)
+      .send({ otp: wrongOtpCode })
+      .expect(400);
+    expect(wrongOtp.body.code).toBe('INVALID_DELIVERY_OTP');
+
+    // Valid OTP completes delivery and marks OTP verified (hiding plaintext code once delivered)
+    const delivered = await boy.agent
+      .post(`/api/v1/delivery-boy/orders/${order.orderId}/deliver`)
+      .set('Origin', ORIGIN)
+      .send({ otp: custItem.deliveryOtp.code })
+      .expect(200);
+    expect(delivered.body.data.order.status).toBe('Delivered');
+    expect(delivered.body.data.order.requiresOtp).toBe(false);
+
+    const afterDeliver = await customer.agent.get(`/api/v1/orders/${order.orderId}`).expect(200);
+    expect(afterDeliver.body.data.order.deliveryOtp?.verified).toBe(true);
+    expect(afterDeliver.body.data.order.deliveryOtp?.code).toBeNull();
   });
 });

@@ -4,7 +4,8 @@ import { env } from '../config/env.js';
 import { Order } from '../models/Order.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { WebhookEvent } from '../models/WebhookEvent.js';
-import { cancelOrderInTxn, runInOrderTxn, toOrderDTO } from './order.service.js';
+import { cancelOrderInTxn, runInOrderTxn, toCustomerOrderDTO, toOrderDTO } from './order.service.js';
+import { ensureOrderDeliveryOtp } from './deliveryOtp.service.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { emitToAdmins } from '../realtime/index.js';
@@ -311,6 +312,7 @@ async function confirmCapturedPaymentInTxn({
     order.payment.status = 'paid';
     order.payment.razorpayPaymentId = razorpayPaymentId;
     order.payment.paidAt = order.payment.paidAt || now;
+    ensureOrderDeliveryOtp(order, now);
     if (!order.payment.attempts.some((a) => a.paymentId === razorpayPaymentId && a.status === 'captured')) {
       order.payment.attempts.push({
         paymentId: razorpayPaymentId,
@@ -329,6 +331,7 @@ async function confirmCapturedPaymentInTxn({
         actorType: source === 'verify' ? 'customer' : 'system',
         note: `Online payment confirmed (${source})`,
       });
+      ensureOrderDeliveryOtp(order, now);
     }
 
     await order.save({ session });
@@ -430,14 +433,14 @@ export async function verifyClientPayment(
     return { order: refundedOrder, lateCaptureRefunded: true };
   }
 
-  return { order: toOrderDTO(res.order), lateCaptureRefunded: false };
+  return { order: toCustomerOrderDTO(res.order), lateCaptureRefunded: false };
 }
 
 export async function getPaymentOrderState(userId, orderIdParam) {
   let order = await Order.findOne(buildOrderLookupFilter(orderIdParam, userId)).lean();
   if (!order) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
   order = await expireOrderIfDue(order);
-  return toOrderDTO(order);
+  return toCustomerOrderDTO(order);
 }
 
 /**

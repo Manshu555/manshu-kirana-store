@@ -8,6 +8,7 @@ import {
   Banknote,
   CheckCircle2,
   ExternalLink,
+  KeyRound,
   LogOut,
   MapPin,
   PackageCheck,
@@ -146,6 +147,8 @@ export default function DeliveryPortalPage() {
   const [busyId, setBusyId] = useState(null);
   const [cashOrder, setCashOrder] = useState(null);
   const [qrOrder, setQrOrder] = useState(null);
+  const [otpOrder, setOtpOrder] = useState(null);
+  const [otpValue, setOtpValue] = useState('');
   const [modalError, setModalError] = useState('');
   const [bannerNotice, setBannerNotice] = useState('');
 
@@ -178,7 +181,7 @@ export default function DeliveryPortalPage() {
     }
   };
 
-  const deliverOrder = async (order, paymentMode, collectionNote = '') => {
+  const deliverOrder = async (order, paymentMode, collectionNote = '', otp = '') => {
     setBusyId(order.orderId);
     setModalError('');
     setBannerNotice('');
@@ -186,14 +189,17 @@ export default function DeliveryPortalPage() {
       await post(`/delivery-boy/orders/${order.orderId}/deliver`, {
         ...(paymentMode ? { paymentMode } : {}),
         ...(collectionNote ? { collectionNote } : {}),
+        ...(otp ? { otp } : {}),
       });
       setCashOrder(null);
       setQrOrder(null);
+      setOtpOrder(null);
+      setOtpValue('');
       setBannerNotice(t('portal.toastDelivered', { orderId: order.orderId }));
       await load();
     } catch (err) {
       const msg = errorText(err);
-      if (cashOrder || qrOrder) setModalError(msg);
+      if (cashOrder || qrOrder || otpOrder) setModalError(msg);
       else setBannerNotice(msg);
     } finally {
       setBusyId(null);
@@ -380,6 +386,18 @@ export default function DeliveryPortalPage() {
                           {t('portal.showQrBtn')}
                         </Button>
                       </>
+                    ) : o.requiresOtp ? (
+                      <Button
+                        loading={isBusy}
+                        onClick={() => {
+                          setModalError('');
+                          setOtpValue('');
+                          setOtpOrder(o);
+                        }}
+                      >
+                        <KeyRound className="h-4 w-4" aria-hidden="true" />
+                        {t('portal.verifyOtpBtn')}
+                      </Button>
                     ) : (
                       <Button loading={isBusy} onClick={() => deliverOrder(o, null)}>
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -468,6 +486,81 @@ export default function DeliveryPortalPage() {
         onClose={() => setQrOrder(null)}
         onConfirm={(ord, note) => deliverOrder(ord, 'upi_qr', note)}
       />
+
+      <Modal
+        open={Boolean(otpOrder)}
+        onClose={() => {
+          setOtpOrder(null);
+          setOtpValue('');
+          setModalError('');
+        }}
+        title={t('portal.otpModalTitle')}
+        className="sm:max-w-md"
+      >
+        {otpOrder && (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              deliverOrder(otpOrder, null, '', otpValue.trim());
+            }}
+          >
+            <p className="text-sm text-ink-700">
+              {t('portal.otpModalBody', {
+                orderId: otpOrder.orderId,
+                name: otpOrder.customer?.name || '',
+              })}
+            </p>
+            <div>
+              <label htmlFor="delivery-otp-input" className="mb-1 block text-xs font-bold text-ink-700">
+                {t('portal.otpInputLabel')}
+              </label>
+              <input
+                id="delivery-otp-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={4}
+                pattern="[0-9]{4}"
+                required
+                value={otpValue}
+                onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder={t('portal.otpPlaceholder')}
+                className="min-h-11 w-full rounded-xl border-2 border-brand-400 px-3 py-2 text-center text-2xl font-black tracking-[0.35em] text-ink-900 tabular focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+            {modalError && (
+              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+                {modalError}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
+                onClick={() => {
+                  setOtpOrder(null);
+                  setOtpValue('');
+                  setModalError('');
+                }}
+              >
+                {t('fail.cancel')}
+              </Button>
+              <Button
+                type="submit"
+                className="flex-[2]"
+                disabled={otpValue.trim().length !== 4}
+                loading={busyId === otpOrder.orderId}
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                {t('portal.otpConfirmBtn')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

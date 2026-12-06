@@ -9,6 +9,13 @@
   "buyAgain": "Buy again",
   "buyingAgain": "Adding to cart…",
   "boughtAgain": "Items added to cart",
+  "deliveryOtp": {
+    "label": "Delivery OTP",
+    "title": "Share Delivery OTP with Delivery Boy",
+    "hint": "This order is already paid. Share this 4-digit OTP only when you receive your order.",
+    "badgeHint": "Share at delivery",
+    "verified": "Delivered · OTP verified"
+  },
   "statuses": {
     "pending_payment": "Awaiting payment",
     "Pending": "Order placed",

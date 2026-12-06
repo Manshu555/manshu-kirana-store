@@ -16,6 +16,7 @@ import { bookSlotInTxn, ensureSlotDoc, releaseSlotInTxn, validateSlotSelection }
 import { zonedNow } from './storeStatus.service.js';
 import { resolveUserWholesalePermission } from './wholesaleAccount.service.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
+import { backfillOrderDeliveryOtpIfNeeded, toCustomerDeliveryOtpDTO } from './deliveryOtp.service.js';
 import { emitToAdmins } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -528,15 +529,24 @@ export async function createOrder(
   }
 }
 
+export function toCustomerOrderDTO(o) {
+  return {
+    ...toOrderDTO(o),
+    deliveryOtp: toCustomerDeliveryOtpDTO(o),
+  };
+}
+
 export async function listCustomerOrders(userId, { page = 1, limit = 20 } = {}) {
   const skip = (page - 1) * limit;
   const [total, rawDocs] = await Promise.all([
     Order.countDocuments({ user: userId }),
     Order.find({ user: userId }).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
   ]);
-  const docs = await Promise.all(rawDocs.map((d) => expireOrderIfDue(d)));
+  const docs = await Promise.all(
+    rawDocs.map(async (d) => backfillOrderDeliveryOtpIfNeeded(await expireOrderIfDue(d))),
+  );
   return {
-    items: docs.map(toOrderDTO),
+    items: docs.map(toCustomerOrderDTO),
     page,
     limit,
     total,
@@ -550,7 +560,8 @@ export async function getCustomerOrder(userId, orderIdParam) {
     throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
   }
   doc = await expireOrderIfDue(doc);
-  return toOrderDTO(doc);
+  doc = await backfillOrderDeliveryOtpIfNeeded(doc);
+  return toCustomerOrderDTO(doc);
 }
 
 /**

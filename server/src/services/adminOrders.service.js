@@ -3,6 +3,7 @@ import { ADMIN_CANCEL_REASONS, Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
 import { cancelOrderInTxn, runInOrderTxn, toOrderDTO } from './order.service.js';
+import { ensureOrderDeliveryOtp } from './deliveryOtp.service.js';
 import { applyOrderTransition } from './orderLifecycle.js';
 import { syncRouteStopForOrder } from './deliveryRoute.service.js';
 import { triggerOrderRefund } from './payment.service.js';
@@ -341,6 +342,7 @@ export async function recordAdminCodPayment(idOrOrderId, { note = '' } = {}, adm
   order.payment.codCollected = true;
   order.payment.status = 'paid';
   order.payment.paidAt = order.payment.paidAt || now;
+  ensureOrderDeliveryOtp(order, now);
   order.statusHistory.push({
     status: order.status,
     at: now,
@@ -382,6 +384,7 @@ export async function verifyUpiPayment(idOrOrderId, { utr = '' } = {}, adminUser
   order.payment.upi.reviewedBy = adminUser._id;
   order.payment.upi.reviewedAt = now;
   if (fromPending) order.status = 'Pending';
+  ensureOrderDeliveryOtp(order, now);
   order.statusHistory.push({
     status: order.status,
     at: now,

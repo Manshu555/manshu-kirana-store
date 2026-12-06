@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ArrowLeft, CreditCard, MessageCircle, RefreshCw, XCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CreditCard, KeyRound, MessageCircle, RefreshCw, XCircle } from 'lucide-react';
 import { get, post, put } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
@@ -189,6 +189,32 @@ export default function OrderDetailPage() {
           />
         )}
         <UpiPaymentStatus order={o} />
+
+        {o.deliveryOtp?.code && (
+          <section
+            data-testid="detail-delivery-otp"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-brand-200 bg-brand-50 p-4"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+                <KeyRound className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-extrabold text-brand-900">{t('deliveryOtp.title')}</h2>
+                <p className="mt-0.5 text-xs text-brand-800">{t('deliveryOtp.hint')}</p>
+              </div>
+            </div>
+            <span className="rounded-xl border border-brand-300 bg-white px-4 py-2 text-2xl font-black tracking-[0.25em] text-brand-900 tabular">
+              {o.deliveryOtp.code}
+            </span>
+          </section>
+        )}
+
+        {o.deliveryOtp?.verified && (
+          <p className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-bold text-brand-800">
+            {t('deliveryOtp.verified')}
+          </p>
+        )}
 
         {o.refund?.status && o.refund.status !== 'not_applicable' && (
           <section className="rounded-2xl border border-ink-200 bg-white p-4">

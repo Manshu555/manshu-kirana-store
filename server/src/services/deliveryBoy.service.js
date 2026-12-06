@@ -4,6 +4,11 @@ import { StoreSettings } from '../models/StoreSettings.js';
 import { emitToAdmins, emitToUser } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { syncRouteStopForOrder } from './deliveryRoute.service.js';
+import {
+  backfillOrderDeliveryOtpIfNeeded,
+  requiresDeliveryOtpForHandoff,
+  verifyDeliveryOtpMatch,
+} from './deliveryOtp.service.js';
 import { runInOrderTxn, toOrderDTO } from './order.service.js';
 import { applyOrderTransition } from './orderLifecycle.js';
 
@@ -59,6 +64,7 @@ function toDeliveryOrderDTO(o, settings) {
       amountDuePaise > 0 && settings.upiId
         ? buildUpiPayUri({ upiId: settings.upiId, payeeName, amountPaise: amountDuePaise, orderId: dto.orderId })
         : '',
+    requiresOtp: requiresDeliveryOtpForHandoff(o),
     createdAt: dto.createdAt,
   };
 }
@@ -152,9 +158,39 @@ export async function startOrderDeliveryByBoy(idOrOrderId, actorUser) {
 
 /**
  * Completes delivery for a Packed / Out for Delivery home-delivery order, recording
- * either Cash (`cash`) or Admin UPI QR (`upi_qr`) payment collection on COD orders.
+ * either Cash (`cash`) or Admin UPI QR (`upi_qr`) payment collection on COD orders,
+ * or verifying the customer's 4-digit Delivery OTP when the order is already paid.
  */
-export async function deliverOrderByBoy(idOrOrderId, { paymentMode = null, collectionNote = '' } = {}, actorUser) {
+export async function deliverOrderByBoy(
+  idOrOrderId,
+  { paymentMode = null, collectionNote = '', otp = '' } = {},
+  actorUser,
+) {
+  const precheck = await Order.findOne(buildOrderLookup(idOrOrderId)).lean();
+  if (!precheck) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
+
+  if (precheck.status !== 'Delivered' && requiresDeliveryOtpForHandoff(precheck)) {
+    const withOtp = await backfillOrderDeliveryOtpIfNeeded(precheck);
+    if ((withOtp?.deliveryOtp?.attempts || 0) >= 10) {
+      throw ApiError.coded(429, 'OTP_ATTEMPTS_EXCEEDED', 'Too many wrong OTP attempts for this order');
+    }
+    if (!String(otp || '').trim()) {
+      throw ApiError.coded(
+        400,
+        'DELIVERY_OTP_REQUIRED',
+        'Ask the customer for the 4-digit delivery OTP from My Orders',
+      );
+    }
+    if (!verifyDeliveryOtpMatch(withOtp?.deliveryOtp?.code, otp)) {
+      await Order.updateOne({ _id: precheck._id }, { $inc: { 'deliveryOtp.attempts': 1 } });
+      throw ApiError.coded(
+        400,
+        'INVALID_DELIVERY_OTP',
+        'Incorrect delivery OTP. Ask the customer to check My Orders.',
+      );
+    }
+  }
+
   const order = await runInOrderTxn(async (session) => {
     const doc = await Order.findOne(buildOrderLookup(idOrOrderId)).session(session);
     if (!doc) throw ApiError.notFound('Order not found', 'ORDER_NOT_FOUND');
@@ -180,6 +216,19 @@ export async function deliverOrderByBoy(idOrOrderId, { paymentMode = null, colle
       throw ApiError.badRequest('Select Cash or Admin UPI QR payment collection', undefined, 'VALIDATION_FAILED');
     }
 
+    const needsOtp = requiresDeliveryOtpForHandoff(doc);
+    if (needsOtp) {
+      if (!verifyDeliveryOtpMatch(doc.deliveryOtp?.code, otp)) {
+        throw ApiError.coded(
+          400,
+          'INVALID_DELIVERY_OTP',
+          'Incorrect delivery OTP. Ask the customer to check My Orders.',
+        );
+      }
+      doc.deliveryOtp.verifiedAt = new Date();
+      doc.deliveryOtp.verifiedBy = actorUser._id;
+    }
+
     if (doc.status === 'Packed') {
       applyOrderTransition(doc, 'Out for Delivery', {
         actorId: actorUser._id,
@@ -193,7 +242,9 @@ export async function deliverOrderByBoy(idOrOrderId, { paymentMode = null, colle
         ? 'Paid via Admin UPI QR'
         : paymentMode === 'cash'
           ? 'Cash collected'
-          : 'Paid online';
+          : needsOtp
+            ? 'Paid online · OTP verified'
+            : 'Paid online';
     const noteSuffix = collectionNote ? ` · ${collectionNote}` : '';
 
     applyOrderTransition(doc, 'Delivered', {

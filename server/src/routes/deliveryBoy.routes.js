@@ -20,6 +20,7 @@ const deliverBodySchema = z
   .object({
     paymentMode: z.enum(['cash', 'upi_qr']).nullable().optional(),
     collectionNote: z.string().trim().max(120).optional().default(''),
+    otp: z.string().trim().max(8).nullable().optional().default(''),
   })
   .strict();
 

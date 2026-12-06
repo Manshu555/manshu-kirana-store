@@ -119,6 +119,14 @@ const storeSettingsSchema = new mongoose.Schema(
         message: 'Delivery radius must be a valid finite number',
       },
     },
+    // Delivery routes (admin-only): optimisation goal and cost rates for the estimate shown to the
+    // shop. Integer paise; never added to customer totals.
+    routing: {
+      objective: { type: String, enum: ['distance', 'duration', 'cost'], default: 'duration' },
+      costPerKmPaise: { type: Number, default: 500, min: 0, max: 100_000, validate: { validator: Number.isSafeInteger, message: 'Cost per km must be whole paise' } },
+      costPerHourPaise: { type: Number, default: 0, min: 0, max: 1_000_000, validate: { validator: Number.isSafeInteger, message: 'Cost per hour must be whole paise' } },
+      staleLocationMinutes: { type: Number, default: 10, min: 1, max: 120, validate: { validator: Number.isSafeInteger, message: 'Must be whole minutes' } },
+    },
     dailyCutoffTime: {
       type: String,
       match: [timeRe, 'Daily cutoff time must be in HH:MM 24-hour format'],

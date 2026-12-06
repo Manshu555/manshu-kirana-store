@@ -16,6 +16,8 @@ import ordersRoutes from './orders.routes.js';
 import paymentRoutes from './payment.routes.js';
 import adminRoutes from './admin.routes.js';
 import wholesaleRoutes from './wholesale.routes.js';
+import telegramRoutes from './telegram.routes.js';
+import driverRoutes from './driver.routes.js';
 
 const router = Router();
 
@@ -132,6 +134,8 @@ router.use('/wholesale', wholesaleRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/orders', ordersRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/driver', driverRoutes); // Telegram Mini App for delivery people (bearer driver token)
+router.use('/telegram', telegramRoutes); // delivery bot webhook (secret header)
 router.use('/admin', adminRoutes); // Phase 6: protect + adminOnly for every /admin path
 
 export default router;

@@ -23,6 +23,8 @@ export default function SettingsPage() {
   const [freeAboveStr, setFreeAboveStr] = useState('0');
   const [minOrderStr, setMinOrderStr] = useState('0');
   const [codMaxStr, setCodMaxStr] = useState('0');
+  const [kmRateStr, setKmRateStr] = useState('5');
+  const [hourRateStr, setHourRateStr] = useState('0');
   const [saving, setSaving] = useState(false);
 
   const applyLoaded = (data) => {
@@ -31,6 +33,8 @@ export default function SettingsPage() {
     setFreeAboveStr(paiseToRupeeStr(data.freeDeliveryAbove));
     setMinOrderStr(paiseToRupeeStr(data.minOrderAmount));
     setCodMaxStr(paiseToRupeeStr(data.codMaxAmount));
+    setKmRateStr(paiseToRupeeStr(data.routing?.costPerKmPaise ?? 500));
+    setHourRateStr(paiseToRupeeStr(data.routing?.costPerHourPaise ?? 0));
     setPincodesText(
       (data.deliveryPincodes || [])
         .map((p) => `${p.pincode}${p.area ? `, ${p.area}` : ''}${p.fee != null ? `, ${paiseToRupeeStr(p.fee)}` : ''}`)
@@ -84,7 +88,9 @@ export default function SettingsPage() {
     const freeDeliveryAbove = parseRupees(freeAboveStr || '0');
     const minOrderAmount = parseRupees(minOrderStr || '0');
     const codMaxAmount = parseRupees(codMaxStr || '0');
-    if ([deliveryFee, freeDeliveryAbove, minOrderAmount, codMaxAmount].some((x) => x === null)) {
+    const costPerKmPaise = parseRupees(kmRateStr || '0');
+    const costPerHourPaise = parseRupees(hourRateStr || '0');
+    if ([deliveryFee, freeDeliveryAbove, minOrderAmount, codMaxAmount, costPerKmPaise, costPerHourPaise].some((x) => x === null)) {
       toast(t('errors:VALIDATION_FAILED'), 'error');
       return;
     }
@@ -146,6 +152,12 @@ export default function SettingsPage() {
         paymentTimeoutMinutes: Number(s.paymentTimeoutMinutes) || 30,
         defaultLowStockThreshold: Number(s.defaultLowStockThreshold) || 5,
         hindiFuzzySearchEnabled: s.hindiFuzzySearchEnabled,
+        routing: {
+          objective: s.routing?.objective || 'duration',
+          costPerKmPaise,
+          costPerHourPaise,
+          staleLocationMinutes: Math.min(120, Math.max(1, Math.round(Number(s.routing?.staleLocationMinutes) || 10))),
+        },
       };
       const res = await put('/admin/settings', payload);
       applyLoaded(res.settings);
@@ -293,6 +305,48 @@ export default function SettingsPage() {
         ) : (
           <p className="text-sm font-semibold text-saffron-900">{t('settings.geo.notSet')}</p>
         )}
+      </section>
+
+      {/* Delivery routes (route planning and driver tracking) */}
+      <section className="space-y-3 rounded-2xl border border-ink-100 bg-white p-4" aria-labelledby="settings-routing">
+        <h2 id="settings-routing" className="text-lg font-extrabold text-ink-900">{t('settings.routing.title')}</h2>
+        <p className="text-sm text-ink-600">{t('settings.routing.hint')}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.routing.objective')}</span>
+            <select
+              value={s.routing?.objective || 'duration'}
+              onChange={(e) => setS({ ...s, routing: { ...s.routing, objective: e.target.value } })}
+              className="h-11 w-full rounded-xl border border-ink-300 bg-white px-3 text-base"
+            >
+              {['duration', 'distance', 'cost'].map((o) => (
+                <option key={o} value={o}>
+                  {t(`routes.objectives.${o}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.routing.staleMinutes')}</span>
+            <input
+              type="number"
+              min={1}
+              max={120}
+              step={1}
+              value={s.routing?.staleLocationMinutes ?? 10}
+              onChange={(e) => setS({ ...s, routing: { ...s.routing, staleLocationMinutes: e.target.value } })}
+              className="h-11 w-full rounded-xl border border-ink-300 px-3 text-base"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.routing.costPerKm')}</span>
+            <input inputMode="decimal" value={kmRateStr} onChange={(e) => setKmRateStr(e.target.value)} className="h-11 w-full rounded-xl border border-ink-300 px-3 text-base" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.routing.costPerHour')}</span>
+            <input inputMode="decimal" value={hourRateStr} onChange={(e) => setHourRateStr(e.target.value)} className="h-11 w-full rounded-xl border border-ink-300 px-3 text-base" />
+          </label>
+        </div>
       </section>
 
       {/* Delivery & Charges */}

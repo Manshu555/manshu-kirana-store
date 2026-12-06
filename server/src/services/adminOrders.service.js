@@ -3,6 +3,8 @@ import { ADMIN_CANCEL_REASONS, Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { expireOrderIfDue } from './expirySweep.service.js';
 import { cancelOrderInTxn, runInOrderTxn, toOrderDTO } from './order.service.js';
+import { applyOrderTransition } from './orderLifecycle.js';
+import { syncRouteStopForOrder } from './deliveryRoute.service.js';
 import { triggerOrderRefund } from './payment.service.js';
 import { buildOrderStatusWhatsappLink } from './whatsapp.service.js';
 import { emitToAdmins, emitToUser } from '../realtime/index.js';
@@ -10,12 +12,6 @@ import { ApiError } from '../utils/ApiError.js';
 
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const NEXT_ALLOWED = Object.freeze({
-  Pending: new Set(['Confirmed']),
-  Confirmed: new Set(['Packed']),
-  Packed: new Set(['Out for Delivery']),
-  'Out for Delivery': new Set(['Delivered']),
-});
 
 const ADMIN_CANCELLABLE = new Set(['Pending', 'Confirmed', 'Packed', 'Out for Delivery']);
 const OUT_FOR_DELIVERY_REASONS = new Set(['customer_unreachable', 'delivery_failed']);
@@ -165,31 +161,16 @@ export async function transitionAdminOrderStatus(idOrOrderId, { status: nextStat
     return getAdminOrder(order._id);
   }
 
-  const allowed = NEXT_ALLOWED[order.status];
-  if (!allowed || !allowed.has(nextStatus)) {
-    throw ApiError.coded(
-      409,
-      'INVALID_STATUS_TRANSITION',
-      `Cannot move order from "${order.status}" to "${nextStatus}"`,
-      { from: order.status, to: nextStatus },
-    );
-  }
-
-  const now = new Date();
-  order.status = nextStatus;
-  if (nextStatus === 'Delivered' && order.payment?.method === 'cod') {
-    order.payment.codCollected = true;
-    order.payment.status = 'paid';
-    order.payment.paidAt = order.payment.paidAt || now;
-  }
-  order.statusHistory.push({
-    status: nextStatus,
-    at: now,
-    by: adminUser._id,
+  applyOrderTransition(order, nextStatus, {
+    actorId: adminUser._id,
     actorType: 'admin',
     note: String(note || '').trim() || `Marked ${nextStatus} by admin`,
   });
   await order.save();
+  // Keep a delivery route in step when the admin closes an order from the orders screen.
+  if (nextStatus === 'Delivered' && order.deliveryRoute) {
+    await syncRouteStopForOrder(order._id, 'delivered').catch(() => {});
+  }
 
   const dto = await getAdminOrder(order._id);
   emitOrderUpdateEvents(dto);
@@ -230,6 +211,7 @@ export async function cancelAdminOrder(idOrOrderId, { reasonCode, reasonNote = '
   if (!alreadyCancelled && order.payment?.method === 'razorpay' && order.payment?.status === 'paid') {
     await triggerOrderRefund(order._id, { actorId: adminUser._id, lateCapture: false });
   }
+  if (!alreadyCancelled) await syncRouteStopForOrder(order._id, 'cancelled').catch(() => {});
 
   const dto = await getAdminOrder(order._id);
   emitOrderUpdateEvents(dto);

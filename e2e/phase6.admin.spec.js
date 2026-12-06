@@ -4,10 +4,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { E2E_ADMIN } from '../playwright.config.js';
 
 const SECTIONS_EN = [
-  'Overview', 'Products', 'Categories', 'Inventory', 'Orders', 'Packing', 'Customers', 'Wholesale', 'Coupons', 'Store settings', 'Import / Export',
+  'Overview', 'Products', 'Categories', 'Inventory', 'Orders', 'Packing', 'Delivery routes', 'Customers', 'Wholesale', 'Coupons', 'Store settings', 'Import / Export',
 ];
 const SECTIONS_HI = [
-  'सारांश', 'सामान', 'श्रेणियाँ', 'स्टॉक', 'ऑर्डर', 'पैकिंग', 'ग्राहक', 'थोक प्रबंधन', 'कूपन', 'दुकान की सेटिंग', 'इम्पोर्ट / एक्सपोर्ट',
+  'सारांश', 'सामान', 'श्रेणियाँ', 'स्टॉक', 'ऑर्डर', 'पैकिंग', 'डिलीवरी रूट', 'ग्राहक', 'थोक प्रबंधन', 'कूपन', 'दुकान की सेटिंग', 'इम्पोर्ट / एक्सपोर्ट',
 ];
 
 async function useLanguage(page, lng) {

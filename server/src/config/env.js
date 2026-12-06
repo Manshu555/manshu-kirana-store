@@ -43,6 +43,15 @@ const schema = z
     // Shop alerts — free Telegram message to the shop owner for every new order (off when unset)
     TELEGRAM_BOT_TOKEN: z.string().trim().optional().default(''),
     TELEGRAM_CHAT_ID: z.string().trim().optional().default(''),
+    // Delivery bot (same bot): webhook secret header, bot @username for driver link codes, Mini App URL (Phase 4)
+    TELEGRAM_WEBHOOK_SECRET: z.string().trim().optional().default(''),
+    TELEGRAM_BOT_USERNAME: z.string().trim().regex(/^$|^[A-Za-z][A-Za-z0-9_]{3,31}$/, 'bot username without @').optional().default(''),
+    DRIVER_SESSION_SECRET: z.string().trim().optional().default(''),
+    DRIVER_APP_URL: z.string().trim().regex(/^$|^https:\/\//, 'must be an https URL').optional().default(''),
+    // Delivery route optimisation: road distances from OSRM (free public demo by default; 'none' = keep admin order)
+    ROUTING_PROVIDER: z.enum(['osrm', 'none']).default('osrm'),
+    OSRM_BASE_URL: z.string().trim().regex(/^$|^https?:\/\/\S+$/, 'must be an http(s) URL').optional().default(''),
+    ROUTING_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
     // Phase 8 — Cloudflare Pages proxy shared secret
     PROXY_SHARED_SECRET: z.string().trim().optional().default(''),
     // Phase 6 — admin account for the in-memory development database only (ignored with MONGODB_URI set).
@@ -70,6 +79,12 @@ const schema = z
       }
       if (env.REALTIME_TICKET_SECRET && env.REALTIME_TICKET_SECRET.length < 32) {
         ctx.addIssue({ code: 'custom', path: ['REALTIME_TICKET_SECRET'], message: 'must be at least 32 characters when set' });
+      }
+      if (env.DRIVER_SESSION_SECRET && (env.DRIVER_SESSION_SECRET.length < 32 || env.DRIVER_SESSION_SECRET === env.JWT_ACCESS_SECRET)) {
+        ctx.addIssue({ code: 'custom', path: ['DRIVER_SESSION_SECRET'], message: 'must be at least 32 characters and differ from JWT_ACCESS_SECRET' });
+      }
+      if (env.TELEGRAM_WEBHOOK_SECRET && !/^[A-Za-z0-9_-]{32,256}$/.test(env.TELEGRAM_WEBHOOK_SECRET)) {
+        ctx.addIssue({ code: 'custom', path: ['TELEGRAM_WEBHOOK_SECRET'], message: 'must be 32-256 characters of A-Z, a-z, 0-9, _ or -' });
       }
       if (env.DEV_ADMIN_EMAIL || env.DEV_ADMIN_PASSWORD) {
         ctx.addIssue({ code: 'custom', path: ['DEV_ADMIN_EMAIL'], message: 'must not be set in production (use npm run create-admin)' });

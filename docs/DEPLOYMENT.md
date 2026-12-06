@@ -37,6 +37,13 @@ Set required environment variables:
   `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the number in `"chat":{"id": ...}`. To alert a group
   instead, add the bot to the group, post a message there and use that chat id (it starts with `-`). The API log
   shows `[shop-alert] Telegram new-order alerts on` at start when both are set.
+- Optional (free): **delivery routes** for delivery people on Telegram — `TELEGRAM_WEBHOOK_SECRET` (32+ random
+  letters/digits/`_`/`-`), `TELEGRAM_BOT_USERNAME` (without `@`), `DRIVER_APP_URL=https://<your-site>/driver`,
+  `DRIVER_SESSION_SECRET` (32+ chars, different from `JWT_ACCESS_SECRET`), `ROUTING_PROVIDER=osrm` (or `none`).
+  Get `TELEGRAM_CHAT_ID` with `getUpdates` **before** registering the webhook (Telegram allows only one of the two),
+  then after deploying run once: `npm run telegram:webhook -w server -- https://<render-app>.onrender.com`.
+  The webhook goes to the API host directly, not through the storefront proxy. Full steps:
+  [DELIVERY_ROUTES.md](DELIVERY_ROUTES.md).
 
 ## 4. Storefront (Cloudflare Pages)
 - Build command: `npm ci && npm run build`

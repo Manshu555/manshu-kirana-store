@@ -158,6 +158,16 @@ export const updateSettingsBodySchema = z
       .optional(),
     deliveryRadiusKm: z.number().finite().min(MIN_DELIVERY_RADIUS_KM).max(MAX_DELIVERY_RADIUS_KM).optional(),
     geofenceEnabled: z.boolean().optional(),
+    // Delivery routes: whole object (optimisation goal + integer-paise cost rates)
+    routing: z
+      .object({
+        objective: z.enum(['distance', 'duration', 'cost']),
+        costPerKmPaise: z.number().int().min(0).max(100_000),
+        costPerHourPaise: z.number().int().min(0).max(1_000_000),
+        staleLocationMinutes: z.number().int().min(1).max(120),
+      })
+      .strict()
+      .optional(),
     deliveryDays: z.array(dayEnum).optional(),
     deliveryBlackoutDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional(),
     acceptOrdersWhenClosed: z.boolean().optional(),

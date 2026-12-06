@@ -1,0 +1,76 @@
+{
+  "loading": "Loading your route",
+  "outside": "Open this page from the Manshu Kirana delivery bot in Telegram.",
+  "hello": "Hello {{name}}",
+  "title": "Route {{id}}",
+  "noRouteTitle": "Deliveries",
+  "noRoute": "You have no active route right now. New routes arrive in the Telegram chat.",
+  "refresh": "Refresh",
+  "progress": "Delivered {{delivered}} · Failed {{failed}} · Left {{remaining}}",
+  "start": "Start delivery",
+  "startFirst": "Tap \"Start delivery\" first.",
+  "nextStop": "Next stop {{n}} of {{total}}",
+  "collectCash": "Collect cash: {{amount}}",
+  "paid": "Already paid",
+  "unreachable": "No road route found to this stop",
+  "navigate": "Navigate",
+  "call": "Call",
+  "delivered": "Delivered",
+  "notDelivered": "Not delivered",
+  "upcoming": "After that",
+  "finished": "Done",
+  "status": { "delivered": "delivered", "failed": "not delivered", "cancelled": "cancelled", "pending": "pending" },
+  "map": {
+    "store": "Store",
+    "you": "You",
+    "label": "Map of the delivery route",
+    "note": "Numbers show the stop order. The dashed line is not the road — use Navigate for directions (Google Maps)."
+  },
+  "location": {
+    "share": "Share my location",
+    "keepSharing": "Keep sharing while open",
+    "saved": "Location saved.",
+    "denied": "Location permission was refused. Allow it, or send your location in the Telegram chat.",
+    "unsupported": "This phone cannot share location here. Send it in the Telegram chat instead."
+  },
+  "confirm": {
+    "start": "Start this delivery route now?",
+    "delivered": "Mark the order for {{name}} as delivered?"
+  },
+  "fail": {
+    "why": "Why could the delivery not be made?",
+    "note": "Note (optional)",
+    "noteRequired": "Describe what happened (required)",
+    "submit": "Save",
+    "cancel": "Cancel"
+  },
+  "reasons": {
+    "customer_unreachable": "Customer unreachable",
+    "customer_not_home": "Customer not home",
+    "address_not_found": "Address not found",
+    "customer_refused": "Customer refused",
+    "payment_issue": "Payment issue",
+    "vehicle_problem": "Vehicle problem",
+    "other": "Other reason"
+  },
+  "notice": {
+    "started": "Delivery started. Ride safe.",
+    "delivered": "Marked delivered.",
+    "failed": "Failed delivery saved. The store has been told.",
+    "alreadyDone": "This was already updated.",
+    "needLocation": "Share a fresh location so the remaining stops can be re-planned. The current order stays until then.",
+    "routingFailed": "The route could not be re-planned right now; the previous order continues."
+  },
+  "errors": {
+    "DRIVER_NOT_LINKED": "This Telegram account is not linked to a delivery person. Ask the store for your link.",
+    "DRIVER_SESSION_EXPIRED": "This page has been open too long. Close it and open it again from the bot.",
+    "DRIVER_SESSION_INVALID": "Close this page and open it again from the Telegram bot.",
+    "TELEGRAM_NOT_CONFIGURED": "The delivery app is not set up yet. Please tell the store.",
+    "ROUTE_NOT_STARTED": "Tap \"Start delivery\" first.",
+    "ROUTE_NOT_ACTIVE": "This route is no longer active.",
+    "STOP_NOT_PENDING": "This stop was already updated.",
+    "NO_ACTIVE_ROUTE": "You have no active route right now.",
+    "NETWORK_ERROR": "No internet connection. Try again in a moment.",
+    "generic": "Something went wrong. Please try again."
+  }
+}

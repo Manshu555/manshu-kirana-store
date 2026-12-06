@@ -12,6 +12,7 @@ Date: 2026-12-05
 | 3 | 2026-12-05 | **Loose (weight/volume-based) products** alongside packaged products, **Hindi + English UI and product content**, **accessibility for customers who cannot read comfortably**, optional browser-native **audio assistance**. New §21–§24; conflicts with existing architecture and Phase 1 code in §24; full change list in §25. Nothing from Revisions 1–2 removed. |
 | 3.1 | 2026-12-05 | Final corrections: verified project status (§0.2), exact-quantity charging and separate weighing adjustments, explicit additive cart merge with summary/undo, Devanagari search via explicit terms and aliases (no vowel folding, no English stemming), bounded BigInt price arithmetic, development / pilot / production deployment stages with owner acceptance, audio privacy notice before permission, picture-first visual shopping, cross-reference check. Change list in §26. |
 | 3.2 | 2026-12-05 | **Phase 6B — admin team & control**: owner / manager / staff roles with a shared permission map enforced on the server, team page (promote, invite link, change role, disable, log out everywhere, last-owner protection), admin activity log, review moderation, role-aware admin navigation and a staff task card. New §27; change list in §27.9. Nothing removed. |
+| 3.3 | 2026-12-06 | **Telegram delivery routes**: delivery people (Telegram only, no website login), routes from packed orders with free OSRM distances and an in-house optimiser, driver Mini App at `/driver`, live sync and owner alerts. New §28; details in `docs/DELIVERY_ROUTES.md`. Nothing removed. |
 
 ---
 
@@ -1194,3 +1195,11 @@ No new paid service. Two small collections (`AdminAuditLog`, `AdminInvite`), bot
 5. **§15.1**: `create-admin` creates an owner; everyone else is added from the Team page.
 6. **§16 Tests**: new rows for Role permissions, Team safety, Activity log and Review moderation.
 7. **New §27** (this section). Nothing from earlier revisions was removed, and the free-tier policy is unchanged.
+
+## 28. Telegram delivery routes  *(Rev 3.3, new)*
+
+Packed home-delivery orders are grouped into a `DeliveryRoute` and assigned to a `DeliveryPerson`, who works it through the existing Telegram bot and a Mini App (`/driver`). Stop order comes from `services/routing/*` (OSRM `table` distances + Held–Karp ≤ 10 stops, heuristics above); order status changes reuse `orderLifecycle.js`; live updates reuse Socket.IO (rooms `admin`, `driver:<id>`). Drivers authenticate with Telegram initData exchanged for a 30-minute driver token — never the customer/admin session. Everything is optional and free; without Telegram or routing settings the feature is off or keeps the admin's order.
+
+- Setup, daily use, API and troubleshooting: [DELIVERY_ROUTES.md](DELIVERY_ROUTES.md)
+- Plan and decisions: [DELIVERY_ROUTES_PHASE0_PLAN.md](DELIVERY_ROUTES_PHASE0_PLAN.md)
+- Security review and accepted risks: [DELIVERY_ROUTES_SECURITY_REVIEW.md](DELIVERY_ROUTES_SECURITY_REVIEW.md)

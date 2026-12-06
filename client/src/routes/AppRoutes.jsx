@@ -25,6 +25,7 @@ const WholesaleCatalogPage = lazy(() => import('../features/wholesale/WholesaleC
 const WholesaleAccountPage = lazy(() => import('../features/wholesale/WholesaleAccountPage.jsx'));
 const WholesaleCheckoutPage = lazy(() => import('../features/wholesale/WholesaleCheckoutPage.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
+const DriverApp = lazy(() => import('../features/driver/DriverApp.jsx'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout.jsx').then((m) => ({ default: m.AdminLayout })));
 const AdminOverviewPage = lazy(() => import('../features/admin/OverviewPage.jsx'));
 const AdminProductsPage = lazy(() => import('../features/admin/ProductsPage.jsx'));
@@ -32,6 +33,7 @@ const AdminCategoriesPage = lazy(() => import('../features/admin/CategoriesPage.
 const AdminInventoryPage = lazy(() => import('../features/admin/InventoryPage.jsx'));
 const AdminOrdersPage = lazy(() => import('../features/admin/OrdersPage.jsx'));
 const AdminPackingPage = lazy(() => import('../features/admin/PackingPage.jsx'));
+const AdminRoutesPage = lazy(() => import('../features/admin/DeliveryRoutesPage.jsx'));
 const AdminCustomersPage = lazy(() => import('../features/admin/CustomersPage.jsx'));
 const AdminWholesalePage = lazy(() => import('../features/admin/WholesaleAdminPage.jsx'));
 const AdminCouponsPage = lazy(() => import('../features/admin/CouponsPage.jsx'));
@@ -78,6 +80,8 @@ export default function AppRoutes() {
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
+        {/* Delivery person's Telegram Mini App: own page, no storefront chrome. The API checks Telegram's signed data. */}
+        <Route path="driver" element={<DriverApp />} />
         {/* Admin (Phase 6): own layout, outside the storefront chrome. The API enforces admin access. */}
         <Route path="admin" element={<AdminRoute />}>
           <Route element={<AdminLayout />}>
@@ -87,6 +91,7 @@ export default function AppRoutes() {
             <Route path="inventory" element={<AdminInventoryPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="packing" element={<AdminPackingPage />} />
+            <Route path="routes" element={<AdminRoutesPage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
             <Route path="wholesale" element={<AdminWholesalePage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />

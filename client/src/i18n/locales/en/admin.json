@@ -16,6 +16,7 @@
     "inventory": "Inventory",
     "orders": "Orders",
     "packing": "Packing",
+    "routes": "Delivery routes",
     "customers": "Customers",
     "wholesale": "Wholesale",
     "coupons": "Coupons",
@@ -578,6 +579,14 @@
       "pinned": "Shop pin: {{lat}}, {{lng}}.",
       "check": "Check on OpenStreetMap",
       "notSet": "Shop location not set: the radius check is off and the old pincode list is used until you place the shop pin and save."
+    },
+    "routing": {
+      "title": "Delivery routes",
+      "hint": "Used when planning routes. Costs are in rupees and only matter for the \"Cheapest\" option.",
+      "objective": "Default route goal",
+      "staleMinutes": "Driver location counts as old after (minutes)",
+      "costPerKm": "Fuel cost per km (₹)",
+      "costPerHour": "Delivery person cost per hour (₹)"
     }
   },
   "importExport": {
@@ -717,6 +726,148 @@
     "toast": {
       "accountUpdated": "Wholesale account status updated",
       "crateRecorded": "Crate ledger movement recorded"
+    }
+  },
+  "routes": {
+    "title": "Delivery routes",
+    "subtitle": "Group packed orders into a route, assign a delivery person, and follow the delivery live.",
+    "tabs": {
+      "plan": "Plan a route",
+      "routes": "Routes",
+      "people": "Delivery people"
+    },
+    "objectives": {
+      "duration": "Fastest (least time)",
+      "distance": "Shortest (least km)",
+      "cost": "Cheapest (fuel + time cost)"
+    },
+    "status": {
+      "assigned": "Assigned",
+      "in_progress": "On the way",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "stopStatus": {
+      "pending": "to deliver",
+      "delivered": "delivered",
+      "failed": "not delivered",
+      "cancelled": "cancelled"
+    },
+    "progress": "Delivered {{delivered}} · Failed {{failed}} · Left {{remaining}} of {{total}}",
+    "unreachable": "no road route found",
+    "reasons": {
+      "customer_unreachable": "Customer unreachable",
+      "customer_not_home": "Customer not home",
+      "address_not_found": "Address not found",
+      "customer_refused": "Customer refused",
+      "payment_issue": "Payment issue",
+      "vehicle_problem": "Vehicle problem",
+      "other": "Other reason"
+    },
+    "sources": {
+      "telegram_once": "Telegram (one-time)",
+      "telegram_live": "Telegram live location",
+      "mini_app": "delivery app",
+      "none": "none"
+    },
+    "optError": {
+      "LOCATION_STALE": "Waiting for a fresh driver location to re-plan the remaining stops.",
+      "ROUTING_FAILED": "Re-planning failed (routing service); the previous order is kept.",
+      "ROUTING_UNAVAILABLE": "Routing was unavailable when this route was created; stops are in the order chosen."
+    },
+    "map": {
+      "store": "Store",
+      "driver": "Delivery person",
+      "label": "Map of the delivery route"
+    },
+    "plan": {
+      "ordersTitle": "Packed home-delivery orders",
+      "ordersHint": "Only orders with a map pin and not on another route are shown. Up to {{max}} per route.",
+      "batchDate": "Batch date",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "emptyTitle": "No orders ready for a route",
+      "emptyMessage": "Pack home-delivery orders first (Packing). Orders without a map pin cannot be routed.",
+      "retry": "Delivery failed before",
+      "kmFromStore": "{{km}} km from store",
+      "cod": "Collect {{amount}}",
+      "paid": "Paid online",
+      "failedBefore": "Last attempt failed on {{route}}: {{reason}}",
+      "assignTitle": "Assign",
+      "selected": "{{count}} of {{max}} orders selected",
+      "codTotal": "cash to collect {{amount}}",
+      "driver": "Delivery person",
+      "chooseDriver": "Choose a delivery person",
+      "busy": "on {{id}}",
+      "noTelegram": "Telegram not linked",
+      "noDrivers": "No active delivery people. Add one in the Delivery people tab.",
+      "noTelegramHint": "This person has not linked Telegram, so they will not get the route message. Send them a link from the Delivery people tab.",
+      "objective": "Plan the route for",
+      "preview": "Preview",
+      "assign": "Create & assign",
+      "previewTitle": "Planned route",
+      "noDistances": "Distances unavailable (route kept in the order chosen).",
+      "toastCreated": "{{id}} assigned to {{name}}."
+    },
+    "list": {
+      "title": "Routes",
+      "refresh": "Refresh",
+      "filter": "Show",
+      "filters": {
+        "active": "Active",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "all": "All"
+      },
+      "emptyTitle": "No routes here",
+      "emptyMessage": "Create one in the Plan a route tab."
+    },
+    "detail": {
+      "pick": "Choose a route to see its stops and the driver's position.",
+      "left": "{{km}} left, about {{time}}",
+      "recalculate": "Re-plan now",
+      "cancel": "Cancel route",
+      "confirmCancel": "Cancel {{id}}? Undelivered orders go back to the list for another route.",
+      "cancelled": "{{id}} cancelled.",
+      "recalculated": "Remaining stops re-planned.",
+      "notRecalculated": {
+        "LOCATION_STALE": "No fresh driver location yet. Ask the driver to share their location.",
+        "ROUTING_FAILED": "The routing service did not respond; the previous order is kept.",
+        "ROUTE_CHANGED": "The route changed meanwhile. Try again.",
+        "NO_PENDING_STOPS": "No stops left to plan.",
+        "ROUTE_NOT_ACTIVE": "This route is no longer active."
+      },
+      "noLocation": "No location from the driver yet.",
+      "locationFresh": "Driver location {{min}} min ago ({{source}}).",
+      "locationStale": "Driver location is old ({{min}} min ago, {{source}}). Re-planning waits for a fresh one."
+    },
+    "people": {
+      "title": "Delivery people",
+      "hint": "Delivery people use Telegram only; they do not get a website login.",
+      "emptyTitle": "No delivery people yet",
+      "emptyMessage": "Add the first one on the right.",
+      "inactive": "inactive",
+      "linked": "Telegram linked {{user}}",
+      "notLinked": "Telegram not linked",
+      "onRoute": "On {{id}}",
+      "getLink": "Telegram link",
+      "relink": "New Telegram link",
+      "unlink": "Unlink",
+      "confirmUnlink": "Unlink {{name}}'s Telegram? They will stop receiving routes until linked again.",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "linkHint": "Send this one-time link to the delivery person (works once, until {{time}}). Opening it in Telegram links their account.",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Could not copy. Select the link and copy it.",
+      "addTitle": "Add a delivery person",
+      "name": "Name",
+      "phone": "Mobile (optional)",
+      "add": "Add",
+      "toastAdded": "{{name}} added.",
+      "toastUnlinked": "Telegram unlinked.",
+      "toastDeactivated": "Deactivated.",
+      "toastActivated": "Activated."
     }
   }
 }

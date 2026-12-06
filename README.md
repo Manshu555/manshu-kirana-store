@@ -48,6 +48,7 @@ npm run seed
 | `npm test` | API test suite (Vitest + Supertest on an in-memory replica set) |
 | `npm run seed` | Wipes and re-seeds catalogue + store settings in the database at `MONGODB_URI` |
 | `node server/src/scripts/resolve-seed-images.js` | (Dev helper) finds freely licensed photos for seed products |
+| `npm run telegram:webhook -w server -- https://<api-host>` | Registers the delivery bot's Telegram webhook (once, after deploying) — see [docs/DELIVERY_ROUTES.md](docs/DELIVERY_ROUTES.md) |
 
 ## Project structure
 
@@ -67,6 +68,10 @@ All variables are documented in [`server/.env.example`](server/.env.example) and
 | `MONGODB_URI` | Production | Atlas M0 (free). Empty in dev = in-memory DB |
 | `CLIENT_ORIGIN` | Always | Allowed browser origins (comma-separated) |
 | `AUTO_SEED` | Optional | Seed automatically when the database is empty |
+
+Delivery routes (Telegram bot + Mini App for delivery people, free OSRM routing) add `TELEGRAM_WEBHOOK_SECRET`,
+`TELEGRAM_BOT_USERNAME`, `DRIVER_APP_URL`, `DRIVER_SESSION_SECRET` and `ROUTING_PROVIDER` — all optional; see
+[docs/DELIVERY_ROUTES.md](docs/DELIVERY_ROUTES.md).
 
 Later phases add JWT secrets (Phase 3), Cloudinary (Phase 6), Razorpay (Phase 7) and others — each is listed in
 `.env.example` with the phase that needs it. Integrations stay switched off until their credentials are set.

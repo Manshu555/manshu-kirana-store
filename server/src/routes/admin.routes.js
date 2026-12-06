@@ -4,6 +4,26 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { adminOnly, checkOrigin, protect } from '../middleware/auth.js';
 import {
+  cancelRouteAdmin,
+  createDeliveryPersonAdmin,
+  deliveryPersonLinkCodeAdmin,
+  createRouteAdmin,
+  createRouteBodySchema,
+  deliveryPersonBodySchema,
+  deliveryPersonPatchSchema,
+  eligibleOrdersAdmin,
+  eligibleOrdersQuerySchema,
+  getRouteAdminCtrl,
+  listDeliveryPersonsAdmin,
+  listRoutesAdmin,
+  listRoutesQuerySchema,
+  previewRouteAdmin,
+  previewRouteBodySchema,
+  recalculateRouteAdmin,
+  routeRefParam,
+  updateDeliveryPersonAdmin,
+} from '../controllers/adminDeliveryRoutes.controller.js';
+import {
   getWholesaleAccountAdmin,
   listAdminWholesaleQuerySchema,
   listWholesaleAccountsAdmin,
@@ -343,5 +363,30 @@ router.post(
   validate({ body: crateMovementBodySchema }),
   recordCrateMovementAdmin,
 );
+
+// ---- Smart delivery routes ----
+router.get('/delivery-persons', listDeliveryPersonsAdmin);
+router.post('/delivery-persons', checkOrigin, adminWriteLimiter, validate({ body: deliveryPersonBodySchema }), createDeliveryPersonAdmin);
+router.patch(
+  '/delivery-persons/:id',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: deliveryPersonPatchSchema }),
+  updateDeliveryPersonAdmin,
+);
+router.post(
+  '/delivery-persons/:id/link-code',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }) }),
+  deliveryPersonLinkCodeAdmin,
+);
+router.get('/routes/eligible-orders', validate({ query: eligibleOrdersQuerySchema }), eligibleOrdersAdmin);
+router.post('/routes/preview', checkOrigin, adminWriteLimiter, validate({ body: previewRouteBodySchema }), previewRouteAdmin);
+router.get('/routes', validate({ query: listRoutesQuerySchema }), listRoutesAdmin);
+router.post('/routes', checkOrigin, adminWriteLimiter, validate({ body: createRouteBodySchema }), createRouteAdmin);
+router.get('/routes/:id', validate({ params: routeRefParam }), getRouteAdminCtrl);
+router.post('/routes/:id/recalculate', checkOrigin, adminWriteLimiter, validate({ params: routeRefParam }), recalculateRouteAdmin);
+router.post('/routes/:id/cancel', checkOrigin, adminWriteLimiter, validate({ params: routeRefParam }), cancelRouteAdmin);
 
 export default router;

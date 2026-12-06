@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+import { DeliveryPerson } from '../models/DeliveryPerson.js';
 
 /**
  * 60-second signed realtime tickets (ARCHITECTURE.md §13).
@@ -62,4 +63,36 @@ export async function verifyTicket(token) {
     throw new TicketError('REALTIME_TICKET_INVALID');
   }
   return { userId: String(user._id), role: user.role };
+}
+
+/**
+ * Driver tickets (delivery Mini App): issued from a valid driver token, same 60 s / single-use rules.
+ * They grant only the `driver:<id>` room.
+ */
+export function issueDriverTicket(person) {
+  const jti = crypto.randomUUID();
+  const token = jwt.sign({ sub: String(person._id), tgu: person.telegramUserId, typ: 'drt' }, secret, {
+    expiresIn: TICKET_TTL_SECONDS,
+    jwtid: jti,
+    audience: AUDIENCE,
+    algorithm: 'HS256',
+  });
+  return { ticket: token, expiresIn: TICKET_TTL_SECONDS };
+}
+
+export async function verifyDriverTicket(token) {
+  if (typeof token !== 'string' || token.length > 2048) throw new TicketError('REALTIME_TICKET_INVALID');
+  let payload;
+  try {
+    payload = jwt.verify(token, secret, { audience: AUDIENCE, algorithms: ['HS256'] });
+  } catch (e) {
+    throw new TicketError(e.name === 'TokenExpiredError' ? 'REALTIME_TICKET_EXPIRED' : 'REALTIME_TICKET_INVALID');
+  }
+  if (payload.typ !== 'drt' || !payload.jti || !payload.sub || !payload.tgu) throw new TicketError('REALTIME_TICKET_INVALID');
+  pruneUsed();
+  if (usedJtis.has(payload.jti)) throw new TicketError('REALTIME_TICKET_USED');
+  usedJtis.set(payload.jti, payload.exp * 1000);
+  const person = await DeliveryPerson.findOne({ _id: payload.sub, telegramUserId: payload.tgu, active: true }).select('_id').lean();
+  if (!person) throw new TicketError('REALTIME_TICKET_INVALID');
+  return { driverId: String(person._id) };
 }

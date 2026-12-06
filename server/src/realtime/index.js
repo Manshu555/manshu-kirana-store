@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import mongoose from 'mongoose';
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
-import { TicketError, verifyTicket } from './ticket.js';
+import { TicketError, verifyDriverTicket, verifyTicket } from './ticket.js';
 
 /**
  * Socket.IO realtime layer (ARCHITECTURE.md §13).
@@ -12,6 +12,7 @@ import { TicketError, verifyTicket } from './ticket.js';
  *                    Receives `stock:update` only — never customer or order data.
  *  - `user:<id>`     joined automatically from a verified ticket; never by request.
  *  - `admin`         joined automatically when the ticket's account is an admin.
+ *  - `driver:<id>`   joined only with a driver ticket (delivery Mini App); gets `route:update` signals.
  *
  * All server-side emits go through `realtimeBus` first, so code can publish
  * without a running Socket.IO server (tests, scripts) and tests can observe events.
@@ -24,7 +25,8 @@ export const MAX_PRODUCT_ROOMS = 120;
 const MAX_IDS_PER_SUBSCRIBE = 60;
 const objectIdRe = /^[a-f\d]{24}$/i;
 
-const ADMIN_EVENTS = new Set(['order:new', 'order:update', 'inventory:low', 'payment:late_capture']);
+const ADMIN_EVENTS = new Set(['order:new', 'order:update', 'inventory:low', 'payment:late_capture', 'route:update']);
+const DRIVER_EVENTS = new Set(['route:update']);
 const USER_EVENTS = new Set(['order:update']);
 
 let io = null;
@@ -57,6 +59,13 @@ export function emitToUser(userId, event, payload) {
   realtimeBus.emit('emit', { room: `user:${userId}`, event, payload });
 }
 
+/** Event for one delivery person's Mini App (`route:update`: a signal to re-fetch, no customer data). */
+export function emitToDriver(driverId, event, payload) {
+  if (!DRIVER_EVENTS.has(event)) throw new Error(`Unknown driver realtime event: ${event}`);
+  if (!objectIdRe.test(String(driverId))) throw new Error('emitToDriver needs a delivery person id');
+  realtimeBus.emit('emit', { room: `driver:${driverId}`, event, payload });
+}
+
 realtimeBus.on('emit', ({ room, event, payload }) => {
   if (io) io.to(room).emit(event, payload);
 });
@@ -84,7 +93,19 @@ export function attachRealtime(httpServer, { origins = env.clientOrigins } = {})
 
   io.use(async (socket, next) => {
     const ticket = socket.handshake.auth?.ticket;
+    const driverTicket = socket.handshake.auth?.driverTicket;
     socket.data.identity = null; // anonymous: public product rooms only
+    socket.data.driver = null;
+    if (driverTicket) {
+      try {
+        socket.data.driver = await verifyDriverTicket(driverTicket);
+        return next();
+      } catch (e) {
+        const err = new Error('Realtime authentication failed');
+        err.data = { code: e instanceof TicketError ? e.code : 'REALTIME_TICKET_INVALID' };
+        return next(err);
+      }
+    }
     if (ticket === undefined || ticket === null || ticket === '') return next();
     try {
       socket.data.identity = await verifyTicket(ticket);
@@ -102,6 +123,7 @@ export function attachRealtime(httpServer, { origins = env.clientOrigins } = {})
       socket.join(`user:${identity.userId}`);
       if (identity.role === 'admin') socket.join('admin');
     }
+    if (socket.data.driver) socket.join(`driver:${socket.data.driver.driverId}`);
 
     const productRooms = () => [...socket.rooms].filter((r) => r.startsWith('product:'));
 

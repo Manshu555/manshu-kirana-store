@@ -5,10 +5,17 @@ import { connectDB, disconnectDB, verifyTransactions } from './config/db.js';
 import { createApp } from './app.js';
 import { Product } from './models/Product.js';
 import { runSeed } from './seed/seed.js';
+import { syncExpandedCatalogueOnce } from './seed/syncExpandedCatalogue.js';
 import { syncHouseholdCatalogOnce } from './seed/syncHousehold.js';
 import { sweepExpiredPendingOrders } from './services/expirySweep.service.js';
 import { attachRealtime, closeRealtime } from './realtime/index.js';
 import { isShopAlertConfigured, startShopAlerts } from './services/shopAlert.service.js';
+import { startDriverBot } from './services/telegram/driverBot.service.js';
+import { startRouteNotifier } from './services/routeNotifier.service.js';
+import { setRoutePlanner } from './services/deliveryRoute.service.js';
+import { createOsrmProvider } from './services/routing/osrmProvider.js';
+import { createMatrixPlanner } from './services/routing/planner.js';
+import { isBotConfigured, telegramConfig } from './services/telegram/botApi.js';
 import { ensureAdminAccount } from './services/adminAccount.service.js';
 
 async function main() {
@@ -46,20 +53,36 @@ async function main() {
   console.log(
     `[shop-alert] Telegram new-order alerts ${isShopAlertConfigured() ? 'on' : 'off (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)'}`,
   );
+  // Delivery route optimisation on real roads (OSRM table + in-house optimiser)
+  if (env.ROUTING_PROVIDER === 'osrm') {
+    const provider = createOsrmProvider({ baseUrl: env.OSRM_BASE_URL || undefined, timeoutMs: env.ROUTING_TIMEOUT_MS });
+    setRoutePlanner(createMatrixPlanner(provider));
+    console.log(`[routing] OSRM road routing on (${env.OSRM_BASE_URL ? 'custom server' : 'public demo server'})`);
+  } else {
+    console.log('[routing] off (ROUTING_PROVIDER=none): routes keep the order the admin chose');
+  }
+  // Delivery bot: route messages to linked drivers; inbound updates arrive on /api/v1/telegram/webhook
+  startDriverBot();
+  startRouteNotifier(); // live route signals + Telegram card sync + owner alerts (best effort)
+  console.log(
+    `[driver-bot] ${isBotConfigured() && telegramConfig().webhookSecret ? 'on' : 'off (set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET)'}`,
+  );
   server.listen(env.PORT, () => {
     console.log(`[api] Manshu Kirana Store API on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
     if (!inMemory && env.NODE_ENV !== 'test') {
+      const creds = {
+        cloudName: env.CLOUDINARY_CLOUD_NAME,
+        apiKey: env.CLOUDINARY_API_KEY,
+        apiSecret: env.CLOUDINARY_API_SECRET,
+      };
       void syncHouseholdCatalogOnce({
-        cloudinaryCreds: {
-          cloudName: env.CLOUDINARY_CLOUD_NAME,
-          apiKey: env.CLOUDINARY_API_KEY,
-          apiSecret: env.CLOUDINARY_API_SECRET,
-        },
+        cloudinaryCreds: creds,
         log: (msg) => console.log(`[migration] ${msg}`),
-      }).then(
-        (res) => !res.skipped && console.log('[migration] household catalog synced:', JSON.stringify(res.report)),
-        (err) => console.error('[migration] household sync failed:', err.message),
-      );
+      })
+        .then((res) => !res.skipped && console.log('[migration] household catalog synced:', JSON.stringify(res.report)))
+        .then(() => syncExpandedCatalogueOnce({ cloudinaryCreds: creds, log: (msg) => console.log(`[migration] ${msg}`) }))
+        .then((res) => !res.skipped && console.log('[migration] expanded catalog synced:', JSON.stringify(res.report)))
+        .catch((err) => console.error('[migration] startup sync failed:', err.message));
     }
   });
 

@@ -14,7 +14,8 @@
     "backup": "node src/scripts/backup.js",
     "attach-images": "node src/scripts/attach-product-images.js",
     "catalogue-update": "node src/scripts/catalogue-update-dec-2026.js",
-    "sync-household": "node src/scripts/sync-household-catalog.js"
+    "sync-household": "node src/scripts/sync-household-catalog.js",
+    "telegram:webhook": "node src/scripts/telegram-set-webhook.js"
   },
   "dependencies": {
     "@mks/shared": "0.1.0",

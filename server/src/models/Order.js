@@ -208,13 +208,29 @@ const orderSchema = new mongoose.Schema(
       codCollected: { type: Boolean, default: false },
     },
     status: { type: String, enum: ORDER_STATUSES, default: 'Pending' },
+    // Active delivery route holding this order (null when not on a route). Set with an atomic
+    // conditional update so an order can never be on two active routes.
+    deliveryRoute: { type: mongoose.Schema.Types.ObjectId, ref: 'DeliveryRoute', default: null },
+    lastDeliveryFailure: {
+      type: new mongoose.Schema(
+        {
+          reason: { type: String, required: true },
+          note: { type: String, default: '', maxlength: 300 },
+          at: { type: Date, required: true },
+          routeId: { type: String, default: '' },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     statusHistory: {
       type: [
         {
           status: { type: String, enum: ORDER_STATUSES, required: true },
           at: { type: Date, default: Date.now },
           by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-          actorType: { type: String, enum: ['customer', 'admin', 'system'], required: true },
+          actorType: { type: String, enum: ['customer', 'admin', 'system', 'delivery'], required: true },
+          deliveryPerson: { type: mongoose.Schema.Types.ObjectId, ref: 'DeliveryPerson', default: null },
           note: { type: String, default: '' },
         },
       ],
@@ -283,6 +299,7 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ user: 1, idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ deliveryRoute: 1 }, { partialFilterExpression: { deliveryRoute: { $type: 'objectId' } } });
 orderSchema.index({ 'payment.razorpayOrderId': 1 });
 orderSchema.index({ 'deliverySlot.date': 1, status: 1 });
 orderSchema.index({ 'deliveryBatch.date': 1, status: 1 });

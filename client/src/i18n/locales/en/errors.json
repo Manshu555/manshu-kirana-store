@@ -105,5 +105,17 @@
   "PAYMENT_NOT_COD": "Only Cash on Delivery orders can be manually marked paid.",
   "ORDER_NOT_ELIGIBLE": "This order is not eligible for this action.",
   "OUTSIDE_DELIVERY_AREA": "This address is {{distanceKm}} km from the store. We deliver within {{radiusKm}} km — choose Store Pickup instead.",
-  "ADDRESS_LOCATION_REQUIRED": "Pin this address on the map so we can check it is within our {{radiusKm}} km delivery area."
+  "ADDRESS_LOCATION_REQUIRED": "Pin this address on the map so we can check it is within our {{radiusKm}} km delivery area.",
+  "ORDER_NOT_ASSIGNABLE": "Some orders can no longer be added to a route (already on another route or not packed). The list has been refreshed.",
+  "DELIVERY_PERSON_BUSY": "This delivery person already has an active route. Finish or cancel it first.",
+  "DELIVERY_PERSON_INACTIVE": "Choose an active delivery person.",
+  "DELIVERY_PERSON_NOT_FOUND": "Delivery person not found.",
+  "STORE_LOCATION_REQUIRED": "Set the store location on the map in Store settings before planning routes.",
+  "ROUTING_UNAVAILABLE": "Route planning is unavailable right now. You can still assign the route in the order shown, or try again shortly.",
+  "ROUTE_NOT_ACTIVE": "This route is no longer active.",
+  "ROUTE_SIZE_INVALID": "A route needs 1 to {{max}} orders.",
+  "DUPLICATE_ORDER": "Each order can be added only once.",
+  "TELEGRAM_NOT_CONFIGURED": "Telegram is not set up on the server yet (TELEGRAM_BOT_USERNAME).",
+  "STOP_NOT_PENDING": "This stop was already updated.",
+  "ROUTE_NOT_STARTED": "The route has not been started yet."
 }

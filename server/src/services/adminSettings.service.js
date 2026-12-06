@@ -34,6 +34,12 @@ export function toAdminSettingsDTO(s) {
     storeCoordinates: s.storeCoordinates && Number.isFinite(s.storeCoordinates.lat) ? { lat: s.storeCoordinates.lat, lng: s.storeCoordinates.lng } : null,
     deliveryRadiusKm: s.deliveryRadiusKm ?? 10,
     geofenceEnabled: s.geofenceEnabled !== false,
+    routing: {
+      objective: s.routing?.objective || 'duration',
+      costPerKmPaise: s.routing?.costPerKmPaise ?? 500,
+      costPerHourPaise: s.routing?.costPerHourPaise ?? 0,
+      staleLocationMinutes: s.routing?.staleLocationMinutes ?? 10,
+    },
     deliveryDays: [...(s.deliveryDays || [])],
     deliveryBlackoutDates: [...(s.deliveryBlackoutDates || [])],
     acceptOrdersWhenClosed: s.acceptOrdersWhenClosed !== false,

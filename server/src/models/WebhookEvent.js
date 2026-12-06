@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const webhookEventSchema = new mongoose.Schema(
   {
-    provider: { type: String, enum: ['razorpay'], default: 'razorpay' },
+    provider: { type: String, enum: ['razorpay', 'telegram'], default: 'razorpay' },
     eventId: { type: String, required: true, unique: true, trim: true },
     event: { type: String, required: true, trim: true },
     payloadHash: { type: String, required: true },

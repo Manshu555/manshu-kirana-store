@@ -1,8 +1,10 @@
 import mongoose from 'mongoose';
+import { DeliveryRoute } from '../models/DeliveryRoute.js';
 import { Order } from '../models/Order.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { emitToAdmins, emitToUser } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
+import { recordCollectionInTxn } from './deliveryCash.service.js';
 import { syncRouteStopForOrder } from './deliveryRoute.service.js';
 import {
   backfillOrderDeliveryOtpIfNeeded,
@@ -247,14 +249,32 @@ export async function deliverOrderByBoy(
             : 'Paid online';
     const noteSuffix = collectionNote ? ` · ${collectionNote}` : '';
 
+    const now = new Date();
     applyOrderTransition(doc, 'Delivered', {
       actorId: actorUser._id,
       actorType: 'delivery',
       paymentMode: needsCollection ? paymentMode : null,
       collectionNote,
       note: `Delivered by ${actorUser.name} (${modeLabel}${noteSuffix})`,
+      now,
     });
     await doc.save({ session });
+
+    if (needsCollection && paymentMode === 'cash' && doc.deliveryRoute && (doc.payment?.collectedAmountPaise || 0) > 0) {
+      const routeDoc = await DeliveryRoute.findById(doc.deliveryRoute).select('deliveryPerson').session(session);
+      if (routeDoc?.deliveryPerson) {
+        await recordCollectionInTxn({
+          order: doc,
+          routeId: doc.deliveryRoute,
+          driverId: routeDoc.deliveryPerson,
+          amountPaise: doc.payment.collectedAmountPaise,
+          now,
+          actorType: 'delivery',
+          actorId: actorUser._id,
+          session,
+        });
+      }
+    }
     return doc;
   });
 

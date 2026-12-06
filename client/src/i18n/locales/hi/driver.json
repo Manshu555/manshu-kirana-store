@@ -70,6 +70,7 @@
     "ROUTE_NOT_ACTIVE": "यह रूट अब सक्रिय नहीं है।",
     "STOP_NOT_PENDING": "यह स्टॉप पहले ही अपडेट हो चुका है।",
     "NO_ACTIVE_ROUTE": "अभी आपके पास कोई सक्रिय रूट नहीं है।",
+    "CASH_AMOUNT_REQUIRED": "₹0 से ज़्यादा सही नकद राशि डालें।",
     "NETWORK_ERROR": "इंटरनेट नहीं है। थोड़ी देर में फिर कोशिश करें।",
     "generic": "कुछ गड़बड़ हुई। फिर कोशिश करें।"
   },
@@ -116,5 +117,22 @@
     "logout": "लॉग आउट",
     "toastStarted": "{{orderId}} डिलीवरी के लिए निकल चुका दर्ज हुआ",
     "toastDelivered": "{{orderId}} डिलीवर दर्ज हुआ"
+  },
+  "cash": {
+    "title": "मेरा नकद हिसाब",
+    "showHistory": "खाता देखें",
+    "hideHistory": "छुपाएँ",
+    "todayCollected": "आज का नकद",
+    "todayOrders": "{{count}} COD ऑर्डर",
+    "previousUnsettled": "पिछला बकाया",
+    "totalOutstanding": "कुल बकाया",
+    "recentSettlements": "एडमिन द्वारा पुष्ट जमा",
+    "recentCollections": "हाल के COD ऑर्डर",
+    "noSettlements": "अभी कोई जमा दर्ज नहीं है।",
+    "noCollections": "अभी कोई नकद वसूली दर्ज नहीं है।",
+    "readOnlyNote": "नकद जमा और सुधार केवल स्टोर एडमिन ही दर्ज कर सकते हैं।",
+    "enterCustomAmount": "अलग नकद राशि मिली?",
+    "useFullAmount": "पूरी ऑर्डर राशि चुनें",
+    "collectedAmountLabel": "मिला हुआ नकद (₹)"
   }
 }

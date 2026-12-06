@@ -185,7 +185,7 @@ const orderSchema = new mongoose.Schema(
       method: { type: String, enum: ['cod', 'razorpay', 'upi'], required: true },
       status: {
         type: String,
-        enum: ['pending', 'paid', 'failed', 'partially_refunded', 'refunded'],
+        enum: ['pending', 'partially_paid', 'paid', 'failed', 'partially_refunded', 'refunded'],
         default: 'pending',
       },
       razorpayOrderId: { type: String, default: null },
@@ -219,6 +219,15 @@ const orderSchema = new mongoose.Schema(
       paidAt: { type: Date, default: null },
       expiresAt: { type: Date, default: null },
       codCollected: { type: Boolean, default: false },
+      collectedAmountPaise: {
+        type: Number,
+        default: null,
+        min: 0,
+        validate: {
+          validator: (v) => v == null || (Number.isSafeInteger(v) && v >= 0),
+          message: 'Money values must be safe non-negative integers in paise',
+        },
+      },
       collectionMethod: { type: String, enum: ['cash', 'upi_qr', 'online', null], default: null },
       collectedAt: { type: Date, default: null },
       collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

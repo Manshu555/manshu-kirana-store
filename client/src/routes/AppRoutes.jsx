@@ -36,6 +36,8 @@ const AdminInventoryPage = lazy(() => import('../features/admin/InventoryPage.js
 const AdminOrdersPage = lazy(() => import('../features/admin/OrdersPage.jsx'));
 const AdminPackingPage = lazy(() => import('../features/admin/PackingPage.jsx'));
 const AdminRoutesPage = lazy(() => import('../features/admin/DeliveryRoutesPage.jsx'));
+const AdminCashCollectionPage = lazy(() => import('../features/admin/CashCollectionPage.jsx'));
+const AdminDriverCashDetailPage = lazy(() => import('../features/admin/DriverCashDetailPage.jsx'));
 const AdminCustomersPage = lazy(() => import('../features/admin/CustomersPage.jsx'));
 const AdminWholesalePage = lazy(() => import('../features/admin/WholesaleAdminPage.jsx'));
 const AdminCouponsPage = lazy(() => import('../features/admin/CouponsPage.jsx'));
@@ -98,6 +100,8 @@ export default function AppRoutes() {
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="packing" element={<AdminPackingPage />} />
             <Route path="routes" element={<AdminRoutesPage />} />
+            <Route path="cash-collections" element={<AdminCashCollectionPage />} />
+            <Route path="cash-collections/drivers/:driverId" element={<AdminDriverCashDetailPage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
             <Route path="wholesale" element={<AdminWholesalePage />} />
             <Route path="coupons" element={<AdminCouponsPage />} />

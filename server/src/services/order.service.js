@@ -84,6 +84,7 @@ export function toOrderDTO(o) {
             }
           : null,
       codCollected: Boolean(o.payment?.codCollected),
+      collectedAmountPaise: o.payment?.collectedAmountPaise ?? null,
       collectionMethod: o.payment?.collectionMethod || null,
       collectedAt: o.payment?.collectedAt ? new Date(o.payment.collectedAt).toISOString() : null,
       collectionNote: o.payment?.collectionNote || '',

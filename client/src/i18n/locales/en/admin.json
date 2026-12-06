@@ -17,6 +17,7 @@
     "orders": "Orders",
     "packing": "Packing",
     "routes": "Delivery routes",
+    "cashCollection": "Cash collection",
     "customers": "Customers",
     "wholesale": "Wholesale",
     "coupons": "Coupons",
@@ -927,6 +928,117 @@
       "toastUnlinked": "Telegram unlinked.",
       "toastDeactivated": "Deactivated.",
       "toastActivated": "Activated."
+    }
+  },
+  "cashCollection": {
+    "breadcrumb": "Delivery Management → Cash Collection",
+    "title": "Driver Cash Collection",
+    "subtitle": "Daily COD cash reconciliation, carried-forward balances, and admin settlements.",
+    "exportCsv": "Export CSV",
+    "settleCashBtn": "Settle cash",
+    "addAdjustment": "Add adjustment",
+    "pendingShort": "due",
+    "previousPendingTitle": "Pending settlements from previous dates",
+    "pendingFrom": "Oldest unpaid: {{date}} · {{count}} order(s)",
+    "settleAction": "Record deposit",
+    "driverBreakdownTitle": "Driver balances",
+    "viewDriver": "Driver ledger",
+    "partialBadge": "Partial cash",
+    "backToList": "Back to Cash Collection",
+    "emptyTitle": "No cash collections for this filter",
+    "emptyMessage": "COD cash collected by drivers will appear here once deliveries complete.",
+    "emptyOrders": "No COD collection orders in this filter",
+    "emptySettlements": "No settlements recorded yet",
+    "emptySettlementsMsg": "Confirmed cash deposits from drivers appear here in chronological order.",
+    "emptyAdjustments": "No ledger adjustments recorded",
+    "filters": {
+      "from": "From date",
+      "to": "To date",
+      "driver": "Delivery person",
+      "allDrivers": "All drivers",
+      "status": "Settlement status",
+      "clear": "Clear"
+    },
+    "statuses": {
+      "all": "All statuses",
+      "settled": "Settled",
+      "partial": "Partial",
+      "pending": "Pending"
+    },
+    "colStatuses": {
+      "unsettled": "Unsettled",
+      "partially_settled": "Partially settled",
+      "settled": "Settled",
+      "reversed": "Reversed"
+    },
+    "kpis": {
+      "collected": "COD cash collected",
+      "deposited": "Cash deposited",
+      "outstanding": "Total outstanding cash",
+      "previousPending": "Previous unsettled"
+    },
+    "tabs": {
+      "daily": "Daily breakdown",
+      "orders": "Individual COD orders",
+      "settlements": "Settlement history",
+      "adjustments": "Adjustments"
+    },
+    "cols": {
+      "date": "Date",
+      "driver": "Driver",
+      "ordersDelivered": "Orders Delivered",
+      "collected": "Cash Collected",
+      "deposited": "Cash Deposited",
+      "pending": "Pending Amount",
+      "status": "Settlement Status",
+      "order": "Order",
+      "settledAmount": "Allocated",
+      "balanceChange": "Balance change",
+      "receivedBy": "Confirmed by",
+      "amount": "Amount"
+    },
+    "fields": {
+      "driver": "Driver",
+      "settlementDate": "Settlement date",
+      "adjustmentDate": "Adjustment date",
+      "amountRupees": "Amount received (INR)",
+      "reference": "Reference / receipt no (optional)",
+      "referencePlaceholder": "e.g. Register #14 or UPI slip",
+      "notes": "Notes (optional)",
+      "direction": "Direction",
+      "reason": "Reason (required)",
+      "reasonPlaceholder": "Explain why this adjustment is being recorded"
+    },
+    "settleModal": {
+      "title": "Confirm Driver Cash Settlement",
+      "outstandingBefore": "Total outstanding cash",
+      "depositing": "Amount being deposited",
+      "remainingAfter": "Remaining balance after settlement",
+      "confirmBtn": "Confirm Cash Received"
+    },
+    "adjustModal": {
+      "title": "Record Ledger Adjustment",
+      "hint": "Historical settlements cannot be edited. Record an authorized adjustment with a reason instead.",
+      "decrease": "Decrease balance (-)",
+      "increase": "Increase balance (+)",
+      "confirmBtn": "Save Adjustment"
+    },
+    "driverDetail": {
+      "dailyHistory": "Daily collection history",
+      "runningLedger": "Running balance ledger",
+      "entry": "Entry",
+      "runningBalance": "Running balance"
+    },
+    "toasts": {
+      "settled": "Settlement of {{amount}} confirmed",
+      "adjusted": "Cash adjustment recorded"
+    },
+    "errors": {
+      "selectDriver": "Select a delivery person.",
+      "invalidAmount": "Enter a valid amount greater than ₹0.",
+      "exceedsOutstanding": "Amount exceeds the driver's outstanding cash balance.",
+      "exceedsShort": "Exceeds outstanding",
+      "reasonRequired": "Enter a reason of at least 3 characters."
     }
   }
 }

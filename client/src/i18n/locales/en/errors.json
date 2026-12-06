@@ -124,5 +124,9 @@
   "PAYMENT_NOT_UPI": "This order is not paid by UPI.",
   "DELIVERY_OTP_REQUIRED": "Ask the customer for the 4-digit delivery OTP shown in their My Orders page.",
   "INVALID_DELIVERY_OTP": "Incorrect delivery OTP. Ask the customer to check My Orders.",
-  "OTP_ATTEMPTS_EXCEEDED": "Too many wrong OTP attempts for this order."
+  "OTP_ATTEMPTS_EXCEEDED": "Too many wrong OTP attempts for this order.",
+  "CASH_AMOUNT_REQUIRED": "Collected cash amount must be greater than ₹0.",
+  "OVERSETTLEMENT_PREVENTED": "Settlement amount cannot exceed the driver's outstanding cash balance.",
+  "NOTHING_TO_SETTLE": "This driver has no outstanding cash balance to settle.",
+  "CONCURRENT_SETTLEMENT_CONFLICT": "Another settlement happened at the same time. Please refresh and try again."
 }

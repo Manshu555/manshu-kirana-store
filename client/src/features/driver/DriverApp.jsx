@@ -1,10 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, LoaderCircle, LocateFixed, MapPin, Navigation, Phone, Play, RefreshCw, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  Banknote,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  LoaderCircle,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Phone,
+  Play,
+  RefreshCw,
+  XCircle,
+} from 'lucide-react';
 import { Button } from '../../components/ui/Button.jsx';
 import { setLanguage } from '../../i18n/index.js';
 import { cn, formatPrice } from '../../utils/format.js';
 import { connectRouteUpdates } from '../../realtime/routeUpdates.js';
+import { parseRupees } from '../admin/rupees.js';
 import { RouteMap } from './RouteMap.jsx';
 import { driverApi, endSession, startSession } from './driverApi.js';
 import { addressLine, finishedStops, formatKm, formatMinutes, mergeRoute, navigateUrl, pendingStops, shouldSendLocation } from './routeState.js';
@@ -22,6 +37,7 @@ const KNOWN_ERRORS = new Set([
   'ROUTE_NOT_ACTIVE',
   'STOP_NOT_PENDING',
   'NO_ACTIVE_ROUTE',
+  'CASH_AMOUNT_REQUIRED',
   'NETWORK_ERROR',
 ]);
 
@@ -36,6 +52,10 @@ export default function DriverApp() {
   const [errorCode, setErrorCode] = useState(null);
   const [driver, setDriver] = useState(null);
   const [route, setRoute] = useState(undefined); // undefined = not loaded, null = no active route
+  const [cashSummary, setCashSummary] = useState(null);
+  const [cashOpen, setCashOpen] = useState(false);
+  const [cashInputStopId, setCashInputStopId] = useState(null);
+  const [cashAmountStr, setCashAmountStr] = useState('');
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null); // { tone, text }
   const [failFor, setFailFor] = useState(null);
@@ -56,13 +76,18 @@ export default function DriverApp() {
     });
   }, []);
 
+  const refreshCashSummary = useCallback(() => {
+    driverApi.cashSummary().then(setCashSummary).catch(() => {});
+  }, []);
+
   const refresh = useCallback(
     async ({ full = false } = {}) => {
+      if (full) refreshCashSummary();
       const data = await driverApi.route(full ? null : versionRef.current);
       if (data.unchanged) return;
       applyRoute(data.route);
     },
-    [applyRoute],
+    [applyRoute, refreshCashSummary],
   );
 
   // Sign in through Telegram
@@ -172,6 +197,7 @@ export default function DriverApp() {
       try {
         const data = await fn();
         if (data?.route !== undefined) applyRoute(data.route);
+        refreshCashSummary();
         const extra = data?.recalculation === 'LOCATION_STALE' ? t('notice.needLocation') : data?.recalculation === 'ROUTING_FAILED' ? t('notice.routingFailed') : '';
         setNotice({ tone: data?.alreadyDone ? 'info' : 'ok', text: [data?.alreadyDone ? t('notice.alreadyDone') : okText, extra].filter(Boolean).join(' ') });
         tgRef.current?.HapticFeedback?.notificationOccurred?.('success');
@@ -228,6 +254,84 @@ export default function DriverApp() {
         <p role="status" className={cn('mt-3 rounded-xl px-3 py-2 text-sm', notice.tone === 'warn' ? 'bg-amber-50 text-amber-900' : notice.tone === 'ok' ? 'bg-brand-50 text-brand-900' : 'bg-ink-100 text-ink-800')}>
           {notice.text}
         </p>
+      )}
+
+      {cashSummary && (
+        <section className="mt-3 rounded-2xl border border-brand-200 bg-white p-3.5 shadow-sm" aria-label={t('cash.title')}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-ink-900">
+              <Banknote className="h-4 w-4 text-brand-700" aria-hidden="true" />
+              <span>{t('cash.title')}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCashOpen((v) => !v)}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-700 hover:bg-brand-50"
+            >
+              <span>{t(cashOpen ? 'cash.hideHistory' : 'cash.showHistory')}</span>
+              {cashOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-brand-50/70 px-2 py-2">
+              <span className="block text-[11px] font-semibold text-ink-600">{t('cash.todayCollected')}</span>
+              <strong className="text-sm font-extrabold tabular text-ink-900">{formatPrice(cashSummary.todayCollectedPaise)}</strong>
+              <span className="block text-[11px] text-ink-600">{t('cash.todayOrders', { count: cashSummary.todayCodOrdersCount })}</span>
+            </div>
+            <div className="rounded-xl bg-amber-50/80 px-2 py-2">
+              <span className="block text-[11px] font-semibold text-ink-600">{t('cash.previousUnsettled')}</span>
+              <strong className="text-sm font-extrabold tabular text-amber-900">{formatPrice(cashSummary.previousUnsettledPaise)}</strong>
+            </div>
+            <div className="rounded-xl bg-surface px-2 py-2">
+              <span className="block text-[11px] font-semibold text-ink-600">{t('cash.totalOutstanding')}</span>
+              <strong className={cn('text-sm font-extrabold tabular', cashSummary.totalOutstandingPaise > 0 ? 'text-red-700' : 'text-brand-800')}>
+                {formatPrice(cashSummary.totalOutstandingPaise)}
+              </strong>
+            </div>
+          </div>
+
+          {cashOpen && (
+            <div className="mt-3 space-y-3 border-t border-ink-100 pt-3 text-xs">
+              <div>
+                <p className="font-bold text-ink-700">{t('cash.recentSettlements')}</p>
+                {cashSummary.recentSettlements?.length ? (
+                  <ul className="mt-1 space-y-1">
+                    {cashSummary.recentSettlements.slice(0, 5).map((s) => (
+                      <li key={s.id} className="flex items-center justify-between rounded-lg bg-brand-50/60 px-2.5 py-1.5">
+                        <span>
+                          <strong>{s.settlementDate}</strong>
+                          {s.settlementReference ? ` · ${s.settlementReference}` : ''}
+                        </span>
+                        <span className="font-bold tabular text-brand-800">-{formatPrice(s.amountPaise)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-ink-500">{t('cash.noSettlements')}</p>
+                )}
+              </div>
+              <div>
+                <p className="font-bold text-ink-700">{t('cash.recentCollections')}</p>
+                {cashSummary.recentCollections?.length ? (
+                  <ul className="mt-1 space-y-1">
+                    {cashSummary.recentCollections.slice(0, 5).map((c) => (
+                      <li key={c.id} className="flex items-center justify-between rounded-lg bg-surface px-2.5 py-1.5">
+                        <span>
+                          <strong>{c.orderNumber}</strong> · {c.collectionDate}
+                          {c.customerFirstName ? ` · ${c.customerFirstName}` : ''}
+                        </span>
+                        <span className="font-bold tabular text-ink-900">{formatPrice(c.amountPaise)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-ink-500">{t('cash.noCollections')}</p>
+                )}
+              </div>
+              <p className="text-[11px] text-ink-500">{t('cash.readOnlyNote')}</p>
+            </div>
+          )}
+        </section>
       )}
 
       {!route && <p className="mt-6 rounded-2xl bg-white p-5 text-center text-ink-700">{t('noRoute')}</p>}
@@ -291,6 +395,37 @@ export default function DriverApp() {
               <p className={cn('mt-2 text-base font-bold', next.payment?.codAmountPaise ? 'text-red-700' : 'text-brand-800')}>
                 {next.payment?.codAmountPaise ? t('collectCash', { amount: formatPrice(next.payment.codAmountPaise) }) : t('paid')}
               </p>
+              {next.payment?.codAmountPaise > 0 && (
+                <div className="mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (cashInputStopId === next.id) {
+                        setCashInputStopId(null);
+                        setCashAmountStr('');
+                      } else {
+                        setCashInputStopId(next.id);
+                        setCashAmountStr(String((next.payment.codAmountPaise / 100).toFixed(2)).replace(/\.00$/, ''));
+                      }
+                    }}
+                    className="text-xs font-semibold text-brand-700 hover:underline"
+                  >
+                    {cashInputStopId === next.id ? t('cash.useFullAmount') : t('cash.enterCustomAmount')}
+                  </button>
+                  {cashInputStopId === next.id && (
+                    <label className="mt-1.5 block text-xs">
+                      <span className="font-semibold text-ink-700">{t('cash.collectedAmountLabel')}</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={cashAmountStr}
+                        onChange={(e) => setCashAmountStr(e.target.value)}
+                        className="mt-1 min-h-10 w-full rounded-lg border border-ink-200 px-2.5 text-sm font-bold tabular"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
               {next.unreachable && <p className="mt-1 text-sm text-amber-800">⚠️ {t('unreachable')}</p>}
 
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -308,7 +443,23 @@ export default function DriverApp() {
                   loading={busy === `dl:${next.id}`}
                   disabled={route.status !== 'in_progress' || Boolean(busy)}
                   onClick={async () => {
-                    if (await confirmAction(tgRef.current, t('confirm.delivered', { name: next.customer.name }))) act(`dl:${next.id}`, () => driverApi.deliver(next.id), t('notice.delivered'));
+                    let body = {};
+                    if (next.payment?.codAmountPaise > 0 && cashInputStopId === next.id) {
+                      try {
+                        const paise = parseRupees(cashAmountStr.trim());
+                        body = { collectedAmountPaise: paise };
+                      } catch {
+                        setNotice({ tone: 'warn', text: t('errors.CASH_AMOUNT_REQUIRED') });
+                        return;
+                      }
+                    }
+                    if (await confirmAction(tgRef.current, t('confirm.delivered', { name: next.customer.name }))) {
+                      const ok = await act(`dl:${next.id}`, () => driverApi.deliver(next.id, body), t('notice.delivered'));
+                      if (ok) {
+                        setCashInputStopId(null);
+                        setCashAmountStr('');
+                      }
+                    }
                   }}
                 >
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />

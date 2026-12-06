@@ -13,6 +13,7 @@ import { Order } from '../models/Order.js';
 import { StoreSettings } from '../models/StoreSettings.js';
 import { emitToAdmins, emitToUser } from '../realtime/index.js';
 import { ApiError } from '../utils/ApiError.js';
+import { recordCollectionInTxn } from './deliveryCash.service.js';
 import { applyOrderTransition } from './orderLifecycle.js';
 
 /**
@@ -468,7 +469,20 @@ function clearLocation(route) {
  * returns { alreadyDone: true } and changes nothing. The order goes Delivered through the shared
  * lifecycle; then the remaining stops are re-planned from the driver's current location.
  */
-export async function completeStop(routeId, stopId, { deliveryPersonId }) {
+export async function completeStop(
+  routeId,
+  stopId,
+  {
+    deliveryPersonId,
+    collectedAmountPaise = undefined,
+    paymentMode = 'cash',
+    idempotencyKey = undefined,
+    now = new Date(),
+  },
+) {
+  const settings = await StoreSettings.get();
+  const timezone = settings?.timezone || 'Asia/Kolkata';
+
   const result = await runTxn(async (session) => {
     const route = await loadDriverRoute(routeId, deliveryPersonId, session);
     const stop = route.stops.id(stopId);
@@ -480,14 +494,43 @@ export async function completeStop(routeId, stopId, { deliveryPersonId }) {
 
     const order = await Order.findOne({ _id: stop.order, deliveryRoute: route._id }).session(session);
     if (!order) throw ApiError.coded(409, 'STOP_NOT_PENDING', 'This order is no longer on the route', { status: 'detached' });
+
     if (order.status === 'Delivered') {
-      // Already delivered elsewhere (admin screen): just close the stop.
+      // Already delivered elsewhere (admin screen): just close the stop without duplicating cash ledger entries.
     } else {
-      applyOrderTransition(order, 'Delivered', { actorType: 'delivery', deliveryPersonId, note: `Delivered on ${route.routeId}` });
+      const wasAlreadyPaid = order.payment?.status === 'paid' || Boolean(order.payment?.codCollected);
+      applyOrderTransition(order, 'Delivered', {
+        actorType: 'delivery',
+        deliveryPersonId,
+        paymentMode: paymentMode === 'upi_qr' ? 'upi_qr' : 'cash',
+        collectedAmountPaise,
+        note: `Delivered on ${route.routeId}`,
+        now,
+      });
       await order.save({ session });
+
+      if (
+        !wasAlreadyPaid &&
+        order.payment?.method === 'cod' &&
+        order.payment?.collectionMethod === 'cash' &&
+        (order.payment?.collectedAmountPaise || 0) > 0
+      ) {
+        await recordCollectionInTxn({
+          order,
+          routeId: route._id,
+          driverId: deliveryPersonId,
+          amountPaise: order.payment.collectedAmountPaise,
+          now,
+          timezone,
+          idempotencyKey,
+          actorType: 'delivery',
+          actorId: deliveryPersonId,
+          session,
+        });
+      }
     }
     stop.status = 'delivered';
-    stop.completedAt = new Date();
+    stop.completedAt = now;
     route.routeVersion += 1;
     await route.save({ session });
     const finished = await finishRouteIfDone(route, session);

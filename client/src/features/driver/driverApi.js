@@ -68,8 +68,9 @@ async function call(method, url, body, retried = false) {
 
 export const driverApi = {
   route: (since) => call('get', since == null ? '/route' : `/route?since=${since}`),
+  cashSummary: () => call('get', '/cash-summary'),
   start: () => call('post', '/route/start', {}),
-  deliver: (stopId) => call('post', `/stops/${stopId}/deliver`, {}),
+  deliver: (stopId, body = {}) => call('post', `/stops/${stopId}/deliver`, body),
   fail: (stopId, reason, note) => call('post', `/stops/${stopId}/fail`, { reason, note }),
   realtimeTicket: () => call('post', '/realtime-ticket', {}),
   location: (lat, lng, accuracyMeters) => call('post', '/location', { lat, lng, accuracyMeters: accuracyMeters ?? null }),

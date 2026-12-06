@@ -70,6 +70,7 @@
     "ROUTE_NOT_ACTIVE": "This route is no longer active.",
     "STOP_NOT_PENDING": "This stop was already updated.",
     "NO_ACTIVE_ROUTE": "You have no active route right now.",
+    "CASH_AMOUNT_REQUIRED": "Enter a valid cash amount greater than ₹0.",
     "NETWORK_ERROR": "No internet connection. Try again in a moment.",
     "generic": "Something went wrong. Please try again."
   },
@@ -116,5 +117,22 @@
     "logout": "Log out",
     "toastStarted": "{{orderId}} marked Out for Delivery",
     "toastDelivered": "{{orderId}} marked Delivered"
+  },
+  "cash": {
+    "title": "My Cash Summary",
+    "showHistory": "View ledger",
+    "hideHistory": "Hide ledger",
+    "todayCollected": "Today's COD",
+    "todayOrders": "{{count}} COD order(s)",
+    "previousUnsettled": "Prev. unsettled",
+    "totalOutstanding": "Total due",
+    "recentSettlements": "Admin-confirmed deposits",
+    "recentCollections": "Recent COD orders",
+    "noSettlements": "No deposits confirmed yet.",
+    "noCollections": "No COD cash recorded yet.",
+    "readOnlyNote": "Only the Store Admin can confirm cash deposits and adjustments.",
+    "enterCustomAmount": "Collected different cash amount?",
+    "useFullAmount": "Use full order amount",
+    "collectedAmountLabel": "Actual cash collected (INR)"
   }
 }

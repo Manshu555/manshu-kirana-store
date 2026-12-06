@@ -8,6 +8,7 @@ import {
   startRoute,
   toRouteDTO,
 } from '../services/deliveryRoute.service.js';
+import { getDriverOwnCashSummary } from '../services/deliveryCash.service.js';
 import { createDriverSession, driverView, issueDriverToken } from '../services/driverSession.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { issueDriverTicket } from '../realtime/ticket.js';
@@ -15,6 +16,13 @@ import { issueDriverTicket } from '../realtime/ticket.js';
 export const sessionBodySchema = z.object({ initData: z.string().min(1).max(4096) }).strict();
 export const routeQuerySchema = z.object({ since: z.coerce.number().int().min(0).max(1e9).optional() }).strict();
 export const stopParamSchema = z.object({ stopId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid stop') }).strict();
+export const deliverBodySchema = z
+  .object({
+    collectedAmountPaise: z.number().int().min(0).optional(),
+    paymentMode: z.enum(['cash', 'upi_qr']).optional().default('cash'),
+    idempotencyKey: z.string().trim().min(6).max(120).optional(),
+  })
+  .strict();
 export const failBodySchema = z
   .object({ reason: z.enum(DELIVERY_FAILURE_REASONS), note: z.string().trim().max(200).optional().default('') })
   .strict()
@@ -70,9 +78,20 @@ export async function postStart(req, res) {
 
 export async function postDeliver(req, res) {
   const route = await currentRoute(req.driver);
-  const result = await completeStop(route._id, req.valid.params.stopId, { deliveryPersonId: req.driver._id });
+  const { collectedAmountPaise, paymentMode, idempotencyKey } = req.valid.body || {};
+  const result = await completeStop(route._id, req.valid.params.stopId, {
+    deliveryPersonId: req.driver._id,
+    collectedAmountPaise,
+    paymentMode,
+    idempotencyKey,
+  });
   const latest = (await getActiveRouteForDriver(req.driver._id)) || result.route;
   res.json({ success: true, data: { alreadyDone: result.alreadyDone, recalculation: result.recalculation?.reason || null, route: await driverRouteDTO(latest) } });
+}
+
+export async function getCashSummary(req, res) {
+  const summary = await getDriverOwnCashSummary(req.driver._id);
+  res.json({ success: true, data: summary });
 }
 
 export async function postFail(req, res) {

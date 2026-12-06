@@ -17,6 +17,7 @@
     "orders": "ऑर्डर",
     "packing": "पैकिंग",
     "routes": "डिलीवरी रूट",
+    "cashCollection": "नकद हिसाब",
     "customers": "ग्राहक",
     "wholesale": "थोक प्रबंधन",
     "coupons": "कूपन",
@@ -927,6 +928,117 @@
       "toastUnlinked": "Telegram अलग किया गया।",
       "toastDeactivated": "निष्क्रिय किया गया।",
       "toastActivated": "सक्रिय किया गया।"
+    }
+  },
+  "cashCollection": {
+    "breadcrumb": "डिलीवरी प्रबंधन → नकद वसूली",
+    "title": "ड्राइवर नकद वसूली",
+    "subtitle": "रोज़ाना COD नकद हिसाब, पिछला बकाया और एडमिन जमा।",
+    "exportCsv": "CSV डाउनलोड",
+    "settleCashBtn": "नकद जमा करें",
+    "addAdjustment": "सुधार दर्ज करें",
+    "pendingShort": "बकाया",
+    "previousPendingTitle": "पिछली तारीख़ों का बकाया",
+    "pendingFrom": "सबसे पुराना बकाया: {{date}} · {{count}} ऑर्डर",
+    "settleAction": "जमा दर्ज करें",
+    "driverBreakdownTitle": "ड्राइवर के अनुसार बकाया",
+    "viewDriver": "पूरा खाता देखें",
+    "partialBadge": "आंशिक नकद",
+    "backToList": "नकद वसूली पर वापस",
+    "emptyTitle": "इस फ़िल्टर में कोई नकद वसूली नहीं है",
+    "emptyMessage": "डिलीवरी पूरी होने पर ड्राइवरों द्वारा लिया गया COD नकद यहाँ दिखेगा।",
+    "emptyOrders": "इस फ़िल्टर में कोई COD ऑर्डर नहीं है",
+    "emptySettlements": "अभी कोई जमा दर्ज नहीं हुआ है",
+    "emptySettlementsMsg": "एडमिन द्वारा पुष्ट किए गए सभी नकद जमा यहाँ दिखेंगे।",
+    "emptyAdjustments": "अभी कोई सुधार प्रविष्टि नहीं है",
+    "filters": {
+      "from": "शुरुआती तारीख़",
+      "to": "आखिरी तारीख़",
+      "driver": "डिलीवरी व्यक्ति",
+      "allDrivers": "सभी ड्राइवर",
+      "status": "जमा स्थिति",
+      "clear": "साफ़ करें"
+    },
+    "statuses": {
+      "all": "सभी स्थितियाँ",
+      "settled": "जमा पूरा",
+      "partial": "आंशिक जमा",
+      "pending": "बकाया"
+    },
+    "colStatuses": {
+      "unsettled": "बकाया",
+      "partially_settled": "आंशिक जमा",
+      "settled": "जमा पूरा",
+      "reversed": "रिवर्स किया गया"
+    },
+    "kpis": {
+      "collected": "COD नकद वसूली",
+      "deposited": "जमा किया गया नकद",
+      "outstanding": "कुल बकाया नकद",
+      "previousPending": "पिछला बकाया"
+    },
+    "tabs": {
+      "daily": "दैनिक विवरण",
+      "orders": "ऑर्डर के अनुसार",
+      "settlements": "जमा इतिहास",
+      "adjustments": "सुधार प्रविष्टियाँ"
+    },
+    "cols": {
+      "date": "तारीख़",
+      "driver": "ड्राइवर",
+      "ordersDelivered": "डिलीवर ऑर्डर",
+      "collected": "नकद लिया",
+      "deposited": "नकद जमा",
+      "pending": "बकाया राशि",
+      "status": "जमा स्थिति",
+      "order": "ऑर्डर",
+      "settledAmount": "समायोजित",
+      "balanceChange": "बकाया बदलाव",
+      "receivedBy": "पुष्टकर्ता",
+      "amount": "राशि"
+    },
+    "fields": {
+      "driver": "ड्राइवर",
+      "settlementDate": "जमा की तारीख़",
+      "adjustmentDate": "सुधार की तारीख़",
+      "amountRupees": "प्राप्त राशि (₹)",
+      "reference": "रसीद / संदर्भ नंबर (वैकल्पिक)",
+      "referencePlaceholder": "जैसे रजिस्टर #14 या पर्ची",
+      "notes": "नोट्स (वैकल्पिक)",
+      "direction": "प्रकार",
+      "reason": "कारण (ज़रूरी)",
+      "reasonPlaceholder": "सुधार दर्ज करने का कारण लिखें"
+    },
+    "settleModal": {
+      "title": "ड्राइवर नकद जमा की पुष्टि करें",
+      "outstandingBefore": "कुल बकाया नकद",
+      "depositing": "जमा की जा रही राशि",
+      "remainingAfter": "जमा के बाद बचा बकाया",
+      "confirmBtn": "नकद प्राप्त होने की पुष्टि करें"
+    },
+    "adjustModal": {
+      "title": "खाता सुधार दर्ज करें",
+      "hint": "पुराने जमा रिकॉर्ड बदले नहीं जा सकते। किसी भी बदलाव के लिए कारण सहित सुधार प्रविष्टि दर्ज करें।",
+      "decrease": "बकाया घटाएँ (-)",
+      "increase": "बकाया बढ़ाएँ (+)",
+      "confirmBtn": "सुधार सेव करें"
+    },
+    "driverDetail": {
+      "dailyHistory": "दैनिक वसूली इतिहास",
+      "runningLedger": "क्रमवार खाता बही",
+      "entry": "विवरण",
+      "runningBalance": "शेष बकाया"
+    },
+    "toasts": {
+      "settled": "{{amount}} का नकद जमा पुष्ट हुआ",
+      "adjusted": "खाता सुधार दर्ज हो गया"
+    },
+    "errors": {
+      "selectDriver": "कृपया डिलीवरी व्यक्ति चुनें।",
+      "invalidAmount": "₹0 से ज़्यादा सही राशि डालें।",
+      "exceedsOutstanding": "राशि ड्राइवर के कुल बकाया नकद से ज़्यादा है।",
+      "exceedsShort": "बकाया से ज़्यादा",
+      "reasonRequired": "कम से कम 3 अक्षरों का कारण लिखें।"
     }
   }
 }

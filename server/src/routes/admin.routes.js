@@ -24,6 +24,17 @@ import {
   updateDeliveryPersonAdmin,
 } from '../controllers/adminDeliveryRoutes.controller.js';
 import {
+  cashOverviewAdmin,
+  cashOverviewQuerySchema,
+  confirmSettlementAdmin,
+  createAdjustmentAdmin,
+  createAdjustmentBodySchema,
+  createSettlementBodySchema,
+  driverCashLedgerAdmin,
+  driverLedgerQuerySchema,
+  exportCashCsvAdmin,
+} from '../controllers/adminCash.controller.js';
+import {
   getWholesaleAccountAdmin,
   listAdminWholesaleQuerySchema,
   listWholesaleAccountsAdmin,
@@ -424,5 +435,28 @@ router.post('/routes', checkOrigin, adminWriteLimiter, validate({ body: createRo
 router.get('/routes/:id', validate({ params: routeRefParam }), getRouteAdminCtrl);
 router.post('/routes/:id/recalculate', checkOrigin, adminWriteLimiter, validate({ params: routeRefParam }), recalculateRouteAdmin);
 router.post('/routes/:id/cancel', checkOrigin, adminWriteLimiter, validate({ params: routeRefParam }), cancelRouteAdmin);
+
+// ---- Delivery cash collection & settlements ----
+router.get('/cash-collections', validate({ query: cashOverviewQuerySchema }), cashOverviewAdmin);
+router.get('/cash-collections/export.csv', validate({ query: cashOverviewQuerySchema }), exportCashCsvAdmin);
+router.get(
+  '/cash-collections/drivers/:driverId',
+  validate({ params: z.object({ driverId: objectId }), query: driverLedgerQuerySchema }),
+  driverCashLedgerAdmin,
+);
+router.post(
+  '/cash-collections/settlements',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ body: createSettlementBodySchema }),
+  confirmSettlementAdmin,
+);
+router.post(
+  '/cash-collections/adjustments',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ body: createAdjustmentBodySchema }),
+  createAdjustmentAdmin,
+);
 
 export default router;

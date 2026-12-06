@@ -26,6 +26,7 @@ const deliveryPersonSchema = new mongoose.Schema(
     },
     linkCodeHash: { type: String, default: null, select: false },
     linkCodeExpiresAt: { type: Date, default: null, select: false },
+    cashLedgerVersion: { type: Number, default: 0, min: 0 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },

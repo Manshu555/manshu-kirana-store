@@ -150,6 +150,9 @@ export default function SettingsPage() {
         codMaxAmount,
         onlinePaymentEnabled: s.onlinePaymentEnabled,
         paymentTimeoutMinutes: Number(s.paymentTimeoutMinutes) || 30,
+        upiId: s.upiId || '',
+        upiPayeeName: s.upiPayeeName || '',
+        upiQrUrl: s.upiQrUrl || '',
         defaultLowStockThreshold: Number(s.defaultLowStockThreshold) || 5,
         hindiFuzzySearchEnabled: s.hindiFuzzySearchEnabled,
         routing: {
@@ -548,6 +551,35 @@ export default function SettingsPage() {
               type="text"
               value={s.pickupInstructionsHi || ''}
               onChange={(e) => setS({ ...s, pickupInstructionsHi: e.target.value })}
+              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.upiId')}</span>
+            <input
+              type="text"
+              placeholder="e.g. 9907857157@ybl"
+              value={s.upiId || ''}
+              onChange={(e) => setS({ ...s, upiId: e.target.value })}
+              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.upiPayeeName')}</span>
+            <input
+              type="text"
+              value={s.upiPayeeName || ''}
+              onChange={(e) => setS({ ...s, upiPayeeName: e.target.value })}
+              className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-xs font-semibold text-ink-700">{t('settings.upiQrUrl')}</span>
+            <input
+              type="text"
+              placeholder="https://..."
+              value={s.upiQrUrl || ''}
+              onChange={(e) => setS({ ...s, upiQrUrl: e.target.value })}
               className="min-h-11 w-full rounded-xl border border-ink-200 px-3 text-sm"
             />
           </label>

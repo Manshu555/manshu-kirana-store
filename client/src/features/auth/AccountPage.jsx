@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { Building2, Heart, LayoutDashboard, LogOut, MapPin, Package, User as UserIcon } from 'lucide-react';
+import { Building2, Heart, LayoutDashboard, LogOut, MapPin, Package, Truck, User as UserIcon } from 'lucide-react';
 import { Button } from '../../components/ui/Button.jsx';
 import { logoutUser } from './authSlice.js';
 
@@ -49,6 +49,12 @@ export default function AccountPage() {
             <Button as={Link} to="/admin" size="lg" className="w-full justify-start">
               <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
               {t('admin:openDashboard')}
+            </Button>
+          )}
+          {(user.role === 'delivery' || user.role === 'admin') && (
+            <Button as={Link} to="/delivery" variant={user.role === 'delivery' ? 'primary' : 'secondary'} size="lg" className="w-full justify-start">
+              <Truck className="h-5 w-5" aria-hidden="true" />
+              {t('driver:portal.openPortalBtn')}
             </Button>
           )}
           <Button as={Link} to="/orders" variant="secondary" size="lg" className="w-full justify-start">

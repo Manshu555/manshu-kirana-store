@@ -73,6 +73,9 @@ export function toOrderDTO(o) {
       paidAt: o.payment?.paidAt ? new Date(o.payment.paidAt).toISOString() : null,
       expiresAt: o.payment?.expiresAt ? new Date(o.payment.expiresAt).toISOString() : null,
       codCollected: Boolean(o.payment?.codCollected),
+      collectionMethod: o.payment?.collectionMethod || null,
+      collectedAt: o.payment?.collectedAt ? new Date(o.payment.collectedAt).toISOString() : null,
+      collectionNote: o.payment?.collectionNote || '',
     },
     status: o.status,
     statusHistory: (o.statusHistory || []).map((h) => ({

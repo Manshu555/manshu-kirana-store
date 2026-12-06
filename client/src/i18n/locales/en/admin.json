@@ -402,6 +402,7 @@
       "payment": "Payment",
       "codLabel": "Cash on Delivery",
       "codCollected": "Cash collected",
+      "upiQrCollected": "Paid via Admin UPI QR",
       "onlineLabel": "Online (Razorpay)",
       "refund": "Refund",
       "refundManualBadge": "Refunded manually (confirmed by admin)",
@@ -474,7 +475,12 @@
     "resetLinkBtn": "Generate one-time password reset link",
     "resetLinkReady": "One-time reset link (expires in 15 min — share privately with the customer):",
     "copyLink": "Copy link",
-    "copied": "Reset link copied"
+    "copied": "Reset link copied",
+    "roleBadgeDelivery": "Delivery Boy",
+    "makeDeliveryBtn": "Assign Delivery Boy role",
+    "makeCustomerBtn": "Switch back to Customer",
+    "roleUpdatedDelivery": "{{name}} can now access the Delivery Portal",
+    "roleUpdatedCustomer": "{{name}} switched back to Customer"
   },
   "coupons": {
     "title": "Coupons",
@@ -568,6 +574,9 @@
     "codMaxAmount": "Max COD order (₹, 0 = no limit)",
     "onlinePaymentEnabled": "Online payment (Razorpay) enabled",
     "paymentTimeoutMinutes": "Online payment expiry (minutes)",
+    "upiId": "Admin UPI ID (for Delivery Boy QR)",
+    "upiPayeeName": "UPI payee name (optional)",
+    "upiQrUrl": "Static UPI QR image URL (optional fallback)",
     "hoursTitle": "Weekly business hours",
     "closed": "Closed",
     "remove": "Remove",

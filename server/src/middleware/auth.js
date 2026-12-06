@@ -50,6 +50,13 @@ export function adminOnly(req, _res, next) {
   return next();
 }
 
+/** Requires an authenticated delivery boy (`role === 'delivery'`) or store admin (`role === 'admin'`). */
+export function deliveryOrAdminOnly(req, _res, next) {
+  if (!req.user) return next(ApiError.unauthorized());
+  if (req.user.role !== 'delivery' && req.user.role !== 'admin') return next(ApiError.forbidden());
+  return next();
+}
+
 /** Checks Origin header on state-changing cookie-authenticated requests (§15.3 CSRF defence). */
 export function checkOrigin(req, _res, next) {
   const origin = req.get('origin');

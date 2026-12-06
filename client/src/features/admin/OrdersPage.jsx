@@ -251,6 +251,15 @@ function OrderDetailModal({ order, onClose }) {
               {order.payment?.method === 'cod' ? t('orders.detail.codLabel') : t('orders.detail.onlineLabel')} ·{' '}
               {formatPrice(order.pricing?.grandTotal)}
             </p>
+            {order.payment?.collectionMethod === 'upi_qr' && (
+              <p className="mt-0.5 text-xs font-semibold text-brand-800">
+                {t('orders.detail.upiQrCollected')}
+                {order.payment.collectionNote ? ` (${order.payment.collectionNote})` : ''}
+              </p>
+            )}
+            {order.payment?.collectionMethod === 'cash' && (
+              <p className="mt-0.5 text-xs font-semibold text-brand-800">{t('orders.detail.codCollected')}</p>
+            )}
           </div>
         </div>
 

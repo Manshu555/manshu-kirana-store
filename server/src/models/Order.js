@@ -206,6 +206,10 @@ const orderSchema = new mongoose.Schema(
       paidAt: { type: Date, default: null },
       expiresAt: { type: Date, default: null },
       codCollected: { type: Boolean, default: false },
+      collectionMethod: { type: String, enum: ['cash', 'upi_qr', 'online', null], default: null },
+      collectedAt: { type: Date, default: null },
+      collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      collectionNote: { type: String, default: '', maxlength: 120 },
     },
     status: { type: String, enum: ORDER_STATUSES, default: 'Pending' },
     // Active delivery route holding this order (null when not on a route). Set with an atomic

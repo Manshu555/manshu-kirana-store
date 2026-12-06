@@ -166,6 +166,9 @@ const storeSettingsSchema = new mongoose.Schema(
     codMaxAmount: { type: Number, default: 0 }, // 0 = no limit
     onlinePaymentEnabled: { type: Boolean, default: true },
     paymentTimeoutMinutes: { type: Number, default: 30, min: 5, max: 120 },
+    upiId: { type: String, trim: true, default: '' },
+    upiPayeeName: { type: String, trim: true, default: '' },
+    upiQrUrl: { type: String, trim: true, default: '' },
 
     // Inventory
     defaultLowStockThreshold: { type: Number, default: 5, min: 0 },

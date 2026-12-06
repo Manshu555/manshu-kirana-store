@@ -402,6 +402,7 @@
       "payment": "भुगतान",
       "codLabel": "कैश ऑन डिलीवरी (COD)",
       "codCollected": "नकद प्राप्त",
+      "upiQrCollected": "एडमिन UPI QR से भुगतान",
       "onlineLabel": "ऑनलाइन (Razorpay)",
       "refund": "रिफ़ंड",
       "refundManualBadge": "मैन्युअल रिफ़ंड किया गया (एडमिन द्वारा पुष्ट)",
@@ -474,7 +475,12 @@
     "resetLinkBtn": "एक बार का पासवर्ड रीसेट लिंक बनाएँ",
     "resetLinkReady": "एक बार का रीसेट लिंक (15 मिनट में समाप्त — केवल ग्राहक को निजी रूप से भेजें):",
     "copyLink": "लिंक कॉपी करें",
-    "copied": "रीसेट लिंक कॉपी हो गया"
+    "copied": "रीसेट लिंक कॉपी हो गया",
+    "roleBadgeDelivery": "डिलीवरी बॉय",
+    "makeDeliveryBtn": "डिलीवरी बॉय भूमिका दें",
+    "makeCustomerBtn": "वापस ग्राहक बनाएँ",
+    "roleUpdatedDelivery": "{{name}} अब डिलीवरी पोर्टल खोल सकते हैं",
+    "roleUpdatedCustomer": "{{name}} को वापस ग्राहक बनाया गया"
   },
   "coupons": {
     "title": "कूपन",
@@ -568,6 +574,9 @@
     "codMaxAmount": "अधिकतम COD ऑर्डर (₹, 0 = कोई सीमा नहीं)",
     "onlinePaymentEnabled": "ऑनलाइन भुगतान (Razorpay) चालू है",
     "paymentTimeoutMinutes": "ऑनलाइन भुगतान समय सीमा (मिनट)",
+    "upiId": "एडमिन UPI ID (डिलीवरी बॉय QR के लिए)",
+    "upiPayeeName": "UPI प्राप्तकर्ता नाम (वैकल्पिक)",
+    "upiQrUrl": "स्टैटिक UPI QR इमेज URL (वैकल्पिक)",
     "hoursTitle": "साप्ताहिक दुकान का समय",
     "closed": "बंद",
     "remove": "हटाएँ",

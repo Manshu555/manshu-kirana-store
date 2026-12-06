@@ -21,14 +21,16 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  const from = location.state?.from?.pathname || '/';
+  const from = location.state?.from?.pathname || null;
 
   useEffect(() => {
     document.title = t('common:pageTitle', { title: t('login.title') });
   }, [t]);
 
   useEffect(() => {
-    if (user) navigate(from, { replace: true });
+    if (user) {
+      navigate(from || (user.role === 'delivery' ? '/delivery' : '/'), { replace: true });
+    }
   }, [user, navigate, from]);
 
   const submit = async (e) => {

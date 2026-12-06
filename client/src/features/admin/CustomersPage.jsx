@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, KeyRound, Search, Users } from 'lucide-react';
-import { get, post } from '../../api/client.js';
+import { Copy, KeyRound, Search, Truck, Users } from 'lucide-react';
+import { get, patch, post } from '../../api/client.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -11,12 +11,13 @@ import { useErrorText } from '../../hooks/useErrorText.js';
 import { formatPrice } from '../../utils/format.js';
 import { useAdminToast } from './AdminToast.jsx';
 
-function CustomerDetailModal({ detail, onClose }) {
+function CustomerDetailModal({ detail, onClose, onRoleChange }) {
   const { t, i18n } = useTranslation('admin');
   const errorText = useErrorText();
   const toast = useAdminToast();
   const [resetLink, setResetLink] = useState(null);
   const [generating, setGenerating] = useState(false);
+  const [updatingRole, setUpdatingRole] = useState(false);
 
   useEffect(() => {
     setResetLink(null);
@@ -51,6 +52,24 @@ function CustomerDetailModal({ detail, onClose }) {
     }
   };
 
+  const toggleDeliveryRole = async () => {
+    const nextRole = customer.role === 'delivery' ? 'customer' : 'delivery';
+    setUpdatingRole(true);
+    try {
+      const res = await patch(`/admin/customers/${customer.id}/role`, { role: nextRole });
+      toast(
+        t(nextRole === 'delivery' ? 'customers.roleUpdatedDelivery' : 'customers.roleUpdatedCustomer', {
+          name: customer.name,
+        }),
+      );
+      onRoleChange?.(res.customer);
+    } catch (err) {
+      toast(errorText(err), 'error');
+    } finally {
+      setUpdatingRole(false);
+    }
+  };
+
   return (
     <Modal
       open={Boolean(detail)}
@@ -60,7 +79,14 @@ function CustomerDetailModal({ detail, onClose }) {
     >
       <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 text-sm">
         <div className="rounded-2xl border border-ink-200 bg-surface p-3">
-          <p className="font-bold text-ink-900">{customer.name}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-bold text-ink-900">{customer.name}</p>
+            {customer.role === 'delivery' && (
+              <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-800">
+                {t('customers.roleBadgeDelivery')}
+              </span>
+            )}
+          </div>
           <p className="text-ink-700">
             {customer.email} {customer.phone ? `· ${customer.phone}` : ''}
           </p>
@@ -71,10 +97,16 @@ function CustomerDetailModal({ detail, onClose }) {
         </div>
 
         <div className="space-y-2 rounded-2xl border border-ink-200 p-3">
-          <Button variant="secondary" size="sm" loading={generating} onClick={generateReset}>
-            <KeyRound className="h-4 w-4" aria-hidden="true" />
-            {t('customers.resetLinkBtn')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" loading={updatingRole} onClick={toggleDeliveryRole}>
+              <Truck className="h-4 w-4 text-brand-700" aria-hidden="true" />
+              {t(customer.role === 'delivery' ? 'customers.makeCustomerBtn' : 'customers.makeDeliveryBtn')}
+            </Button>
+            <Button variant="secondary" size="sm" loading={generating} onClick={generateReset}>
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              {t('customers.resetLinkBtn')}
+            </Button>
+          </div>
           {resetLink && (
             <div className="space-y-2 rounded-xl bg-brand-50 p-3">
               <p className="text-xs font-semibold text-brand-900">{t('customers.resetLinkReady')}</p>
@@ -205,7 +237,14 @@ export default function CustomersPage() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-100 bg-white p-4"
             >
               <div>
-                <h2 className="font-extrabold text-ink-900">{c.name}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-extrabold text-ink-900">{c.name}</h2>
+                  {c.role === 'delivery' && (
+                    <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-800">
+                      {t('customers.roleBadgeDelivery')}
+                    </span>
+                  )}
+                </div>
                 <p className="text-sm text-ink-600">
                   {c.email} {c.phone ? `· ${c.phone}` : ''}
                 </p>
@@ -234,7 +273,14 @@ export default function CustomersPage() {
         </div>
       )}
 
-      <CustomerDetailModal detail={detail} onClose={() => setDetail(null)} />
+      <CustomerDetailModal
+        detail={detail}
+        onClose={() => setDetail(null)}
+        onRoleChange={(updated) => {
+          setDetail((cur) => (cur ? { ...cur, customer: { ...cur.customer, role: updated.role } } : cur));
+          load();
+        }}
+      />
     </div>
   );
 }

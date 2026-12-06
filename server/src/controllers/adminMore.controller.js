@@ -7,6 +7,7 @@ import {
   generateAdminCustomerResetLink,
   getAdminCustomer,
   listAdminCustomers,
+  setAdminUserDeliveryRole,
 } from '../services/adminCustomers.service.js';
 import {
   createAdminCoupon,
@@ -45,6 +46,17 @@ export async function getCustomerAdmin(req, res) {
 export async function createCustomerResetLinkAdmin(req, res) {
   const data = await generateAdminCustomerResetLink(req.valid.params.id);
   res.json({ success: true, data });
+}
+
+export const customerRoleBodySchema = z
+  .object({
+    role: z.enum(['customer', 'delivery']),
+  })
+  .strict();
+
+export async function setCustomerRoleAdmin(req, res) {
+  const customer = await setAdminUserDeliveryRole(req.valid.params.id, req.valid.body.role);
+  res.json({ success: true, data: { customer } });
 }
 
 // ---- Coupons ----
@@ -195,6 +207,21 @@ export const updateSettingsBodySchema = z
     codMaxAmount: z.number().int().min(0).max(LIMITS.ORDER_TOTAL_MAX).optional(),
     onlinePaymentEnabled: z.boolean().optional(),
     paymentTimeoutMinutes: z.number().int().min(5).max(120).optional(),
+    upiId: z
+      .string()
+      .trim()
+      .max(100)
+      .regex(/^$|^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9]{2,32}$/, 'Enter a valid UPI ID (e.g. name@okaxis)')
+      .optional()
+      .default(''),
+    upiPayeeName: z.string().trim().max(100).optional().default(''),
+    upiQrUrl: z
+      .string()
+      .trim()
+      .max(400)
+      .regex(/^$|^https?:\/\/\S+|^\/\S+$/, 'Must be an http(s) or relative image URL')
+      .optional()
+      .default(''),
     defaultLowStockThreshold: z.number().int().min(0).max(LIMITS.STOCK_MAX).optional(),
     defaultLooseLowStock: z
       .object({

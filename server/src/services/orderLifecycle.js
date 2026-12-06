@@ -23,18 +23,30 @@ export function assertTransition(from, to) {
 
 /**
  * Applies a forward status change to an order document (mongoose doc, not saved here).
- * Delivered + COD marks the cash as collected, as before.
+ * Delivered + COD marks the cash or UPI QR payment as collected.
  * @param {object} order
  * @param {string} nextStatus
- * @param {{ actorId?: any, actorType: 'admin'|'system'|'delivery', note?: string, deliveryPersonId?: any, now?: Date }} actor
+ * @param {{ actorId?: any, actorType: 'admin'|'system'|'delivery', note?: string, deliveryPersonId?: any, paymentMode?: 'cash'|'upi_qr'|null, collectionNote?: string, now?: Date }} actor
  */
-export function applyOrderTransition(order, nextStatus, { actorId = null, actorType, note = '', deliveryPersonId = null, now = new Date() }) {
+export function applyOrderTransition(
+  order,
+  nextStatus,
+  { actorId = null, actorType, note = '', deliveryPersonId = null, paymentMode = null, collectionNote = '', now = new Date() },
+) {
   assertTransition(order.status, nextStatus);
   order.status = nextStatus;
-  if (nextStatus === 'Delivered' && order.payment?.method === 'cod') {
-    order.payment.codCollected = true;
-    order.payment.status = 'paid';
-    order.payment.paidAt = order.payment.paidAt || now;
+  if (nextStatus === 'Delivered') {
+    if (order.payment?.method === 'cod') {
+      order.payment.codCollected = true;
+      order.payment.status = 'paid';
+      order.payment.paidAt = order.payment.paidAt || now;
+      order.payment.collectionMethod = paymentMode === 'upi_qr' ? 'upi_qr' : 'cash';
+      order.payment.collectedAt = order.payment.collectedAt || now;
+      order.payment.collectedBy = actorId || order.payment.collectedBy || null;
+      if (collectionNote) order.payment.collectionNote = String(collectionNote).trim().slice(0, 120);
+    } else if (!order.payment?.collectionMethod) {
+      order.payment.collectionMethod = 'online';
+    }
   }
   order.statusHistory.push({
     status: nextStatus,

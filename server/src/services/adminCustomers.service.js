@@ -14,6 +14,7 @@ function toSafeCustomerDTO(u, stats = null) {
     name: u.name,
     email: u.email,
     phone: u.phone || '',
+    role: u.role || 'customer',
     isActive: u.isActive !== false,
     whatsappOptIn: {
       granted: Boolean(u.whatsappOptIn?.granted),
@@ -32,7 +33,7 @@ function toSafeCustomerDTO(u, stats = null) {
 }
 
 export async function listAdminCustomers({ q = '', page = 1, limit = 20 }) {
-  const filter = { role: 'customer' };
+  const filter = { role: { $in: ['customer', 'delivery'] } };
   if (q && q.trim()) {
     const re = new RegExp(escapeRegex(q.trim()), 'i');
     filter.$or = [{ name: re }, { email: re }, { phone: re }];
@@ -41,7 +42,7 @@ export async function listAdminCustomers({ q = '', page = 1, limit = 20 }) {
   const skip = (page - 1) * limit;
   const [users, total] = await Promise.all([
     User.find(filter)
-      .select('name email phone isActive whatsappOptIn preferences createdAt')
+      .select('name email phone role isActive whatsappOptIn preferences createdAt')
       .sort({ createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(limit)
@@ -83,8 +84,8 @@ export async function listAdminCustomers({ q = '', page = 1, limit = 20 }) {
 }
 
 export async function getAdminCustomer(id) {
-  const user = await User.findOne({ _id: new mongoose.Types.ObjectId(id), role: 'customer' })
-    .select('name email phone isActive whatsappOptIn preferences addresses createdAt')
+  const user = await User.findOne({ _id: new mongoose.Types.ObjectId(id), role: { $in: ['customer', 'delivery'] } })
+    .select('name email phone role isActive whatsappOptIn preferences addresses createdAt')
     .lean();
   if (!user) throw ApiError.notFound('Customer not found', 'NOT_FOUND');
 
@@ -132,7 +133,7 @@ export async function getAdminCustomer(id) {
 
 /** Generates a single-use 15-min password-reset URL for WhatsApp-assisted reset (§15.2). */
 export async function generateAdminCustomerResetLink(id) {
-  const user = await User.findOne({ _id: new mongoose.Types.ObjectId(id), role: 'customer' });
+  const user = await User.findOne({ _id: new mongoose.Types.ObjectId(id), role: { $in: ['customer', 'delivery'] } });
   if (!user) throw ApiError.notFound('Customer not found', 'NOT_FOUND');
 
   const rawToken = crypto.randomBytes(32).toString('hex');
@@ -145,4 +146,22 @@ export async function generateAdminCustomerResetLink(id) {
     resetUrl: `${origin.replace(/\/$/, '')}/reset-password/${rawToken}`,
     expiresAt: user.resetPasswordExpires.toISOString(),
   };
+}
+
+/** Promotes or demotes a non-admin account between `customer` and `delivery` (delivery boy). */
+export async function setAdminUserDeliveryRole(id, role) {
+  if (!['customer', 'delivery'].includes(role)) {
+    throw ApiError.badRequest('Role must be customer or delivery', undefined, 'VALIDATION_FAILED');
+  }
+  const user = await User.findById(new mongoose.Types.ObjectId(id));
+  if (!user) throw ApiError.notFound('User not found', 'NOT_FOUND');
+  if (user.role === 'admin') {
+    throw ApiError.forbidden('Admin role cannot be changed here', 'FORBIDDEN');
+  }
+  if (user.role !== role) {
+    user.role = role;
+    user.refreshTokenVersion += 1;
+    await user.save();
+  }
+  return toSafeCustomerDTO(user.toObject());
 }

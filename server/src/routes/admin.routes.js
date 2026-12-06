@@ -78,6 +78,7 @@ import {
   acceptLaunchBodySchema,
   createCouponAdmin,
   createCustomerResetLinkAdmin,
+  customerRoleBodySchema,
   deleteCouponAdmin,
   getCustomerAdmin,
   getSettingsAdmin,
@@ -89,6 +90,7 @@ import {
   pauseStoreAdmin,
   pauseStoreBodySchema,
   resumeStoreAdmin,
+  setCustomerRoleAdmin,
   updateCouponAdmin,
   updateSettingsAdmin,
   updateSettingsBodySchema,
@@ -291,6 +293,13 @@ router.post(
   adminWriteLimiter,
   validate({ params: z.object({ id: objectId }) }),
   createCustomerResetLinkAdmin,
+);
+router.patch(
+  '/customers/:id/role',
+  checkOrigin,
+  adminWriteLimiter,
+  validate({ params: z.object({ id: objectId }), body: customerRoleBodySchema }),
+  setCustomerRoleAdmin,
 );
 
 // ---- 6.8 coupons ----

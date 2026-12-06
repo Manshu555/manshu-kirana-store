@@ -51,7 +51,7 @@ const userSchema = new mongoose.Schema(
       sparse: true,
     },
     password: { type: String, required: true, select: false },
-    role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
+    role: { type: String, enum: ['customer', 'delivery', 'admin'], default: 'customer' },
     customerType: { type: String, enum: ['retail', 'wholesale'], default: 'retail' },
     isActive: { type: Boolean, default: true },
     whatsappOptIn: {

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
 import { StoreLayout } from '../layouts/StoreLayout.jsx';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
+import { DeliveryRoute } from './DeliveryRoute.jsx';
 import { AdminRoute } from './AdminRoute.jsx';
 import HomePage from '../features/catalog/HomePage.jsx';
 import { LoaderCircle } from 'lucide-react';
@@ -26,6 +27,7 @@ const WholesaleAccountPage = lazy(() => import('../features/wholesale/WholesaleA
 const WholesaleCheckoutPage = lazy(() => import('../features/wholesale/WholesaleCheckoutPage.jsx'));
 const NotFound = lazy(() => import('../features/misc/NotFound.jsx'));
 const DriverApp = lazy(() => import('../features/driver/DriverApp.jsx'));
+const DeliveryPortalPage = lazy(() => import('../features/delivery/DeliveryPortalPage.jsx'));
 const AdminLayout = lazy(() => import('../layouts/AdminLayout.jsx').then((m) => ({ default: m.AdminLayout })));
 const AdminOverviewPage = lazy(() => import('../features/admin/OverviewPage.jsx'));
 const AdminProductsPage = lazy(() => import('../features/admin/ProductsPage.jsx'));
@@ -82,6 +84,10 @@ export default function AppRoutes() {
         </Route>
         {/* Delivery person's Telegram Mini App: own page, no storefront chrome. The API checks Telegram's signed data. */}
         <Route path="driver" element={<DriverApp />} />
+        {/* Delivery Boy web portal (role=delivery or admin): strict scoped delivery & payment collection */}
+        <Route path="delivery" element={<DeliveryRoute />}>
+          <Route index element={<DeliveryPortalPage />} />
+        </Route>
         {/* Admin (Phase 6): own layout, outside the storefront chrome. The API enforces admin access. */}
         <Route path="admin" element={<AdminRoute />}>
           <Route element={<AdminLayout />}>

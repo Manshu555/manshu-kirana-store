@@ -246,5 +246,36 @@ describe('Delivery boy role, Admin-only packing & UPI QR / Cash collection', () 
     const custView = await customer.agent.get(`/api/v1/orders/${o1.orderId}`).expect(200);
     expect(custView.body.data.order.status).toBe('Delivered');
     expect(custView.body.data.order.payment.collectionMethod).toBe('upi_qr');
+
+    // Out for Delivery order with store_pickup & null shippingAddress also appears and delivers cleanly
+    const pickupSlotRes = await customer.agent.get('/api/v1/store/slots?method=store_pickup').expect(200);
+    const pickupSlot = pickupSlotRes.body.data.slots.find((s) => s.available);
+    const pkg3 = await pickPackaged();
+    await setStock(pkg3.variantId, 20);
+    await customer.agent
+      .put('/api/v1/cart')
+      .set('Origin', ORIGIN)
+      .send({ items: [{ variantId: pkg3.variantId, qty: 2 }] })
+      .expect(200);
+    const pickupOrdRes = await customer.agent
+      .post('/api/v1/orders')
+      .set('Origin', ORIGIN)
+      .send({
+        deliveryMethod: 'store_pickup',
+        slot: { date: pickupSlot.date, windowId: pickupSlot.windowId },
+        paymentMethod: 'cod',
+        idempotencyKey: 'dboy-key-pickup-ofd',
+      })
+      .expect(201);
+    const o3 = pickupOrdRes.body.data.order;
+    await admin.agent.patch(`/api/v1/admin/orders/${o3.orderId}/status`).set('Origin', ORIGIN).send({ status: 'Confirmed' }).expect(200);
+    await admin.agent.patch(`/api/v1/admin/orders/${o3.orderId}/status`).set('Origin', ORIGIN).send({ status: 'Packed' }).expect(200);
+    await admin.agent.patch(`/api/v1/admin/orders/${o3.orderId}/status`).set('Origin', ORIGIN).send({ status: 'Out for Delivery' }).expect(200);
+
+    const listOfd = await boy.agent.get('/api/v1/delivery-boy/orders').expect(200);
+    const found3 = listOfd.body.data.items.find((x) => x.orderId === o3.orderId);
+    expect(found3).toBeTruthy();
+    expect(found3.status).toBe('Out for Delivery');
+    expect(found3.shippingAddress).toBeNull();
   });
 });
